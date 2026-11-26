@@ -76,7 +76,7 @@ function updateLocationUI() {
   const miles = form.elements.radius.value;
   $("#radiusField").classList.toggle("hidden", remote);
   $("#locLabel").textContent = remote ? "Country or region (optional)" : "Office location";
-  form.elements.location.placeholder = remote ? "United States" : "Lansdale, PA";
+  form.elements.location.placeholder = remote ? "United States" : "New York, NY";
   $("#locNote").innerHTML = remote
     ? "Anyone in this country or region can match. Location doesn't affect the score."
     : place
