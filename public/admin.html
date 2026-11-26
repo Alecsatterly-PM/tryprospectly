@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Search Log</title>
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="admin.css" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><span class="logo">◎</span> Sourcing Agent <span class="muted admin-crumb">/ Admin</span></div>
+<div class="backdrop" aria-hidden="true"></div>
+<header class="topbar glass-bar">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Sourcing Agent <span class="muted admin-crumb">/ Admin</span></a>
   <div class="topbar-right"><a class="toplink" href="/">← Back to search</a></div>
 </header>
 
@@ -21,7 +22,7 @@
     </div>
     <div class="toolbar">
       <input id="filter" type="search" placeholder="Filter by title or location" />
-      <button id="refresh" class="ghost">Refresh</button>
+      <button id="refresh" class="btn-secondary">Refresh</button>
     </div>
   </div>
 
@@ -29,7 +30,7 @@
 
   <div id="locked" class="panel hidden">
     <p><strong>Admin passcode required.</strong> This page is locked with <code>ADMIN_PASSCODE</code>.</p>
-    <form id="passForm" class="row"><input id="pass" type="password" placeholder="Passcode" /><button class="primary">Unlock</button></form>
+    <form id="passForm" class="row"><input id="pass" type="password" placeholder="Passcode" /><button class="btn-primary" style="padding:9px 18px;font-size:14px">Unlock</button></form>
   </div>
   <div id="error" class="panel error hidden"></div>
 

@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 const form = $("#jobForm");
 const DRAFT_KEY = "sourcing-agent:draft";
 const STAR_KEY = "sourcing-agent:starred";
+const CREDITS_KEY = "sourcing-agent:credits";
 
 let lastResult = null;
 let filter = "all";
@@ -19,20 +20,80 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 function readForm() {
   const fd = new FormData(form);
   const job = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]));
-  job.remote = form.remote.checked;
+  job.remote = job.arrangement === "remote";
   return job;
 }
 function restoreDraft() {
   const d = load(DRAFT_KEY, null);
-  if (!d) return;
-  for (const [k, v] of Object.entries(d)) {
-    const el = form.elements[k];
-    if (!el) continue;
-    if (el.type === "checkbox") el.checked = !!v; else el.value = v;
+  if (d) {
+    if (d.remote && !d.arrangement) d.arrangement = "remote"; // drafts from the old form
+    for (const [k, v] of Object.entries(d)) {
+      const el = form.elements[k];
+      if (el && el.type !== "checkbox" && typeof v === "string") el.value = v;
+    }
   }
+  syncSeg("#arrangementSeg", form.elements.arrangement.value || "onsite");
+  syncSeg("#radiusSeg", form.elements.radius.value || "20");
+  updateLocationUI();
 }
-form.addEventListener("input", () => save(DRAFT_KEY, readForm()));
-$("#clearBtn").addEventListener("click", () => { form.reset(); save(DRAFT_KEY, null); });
+const saveDraft = () => save(DRAFT_KEY, readForm());
+form.addEventListener("input", saveDraft);
+$("#clearBtn").addEventListener("click", () => {
+  form.reset();
+  save(DRAFT_KEY, null);
+  syncSeg("#arrangementSeg", "onsite");
+  syncSeg("#radiusSeg", "20");
+  updateLocationUI();
+});
+
+// ---- Segmented controls & steppers -------------------------------------------
+function syncSeg(sel, value) {
+  document.querySelectorAll(`${sel} button`).forEach((b) => {
+    const on = b.dataset.v === String(value);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-checked", on);
+  });
+}
+function bindSeg(sel, field) {
+  $(sel).addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b) return;
+    form.elements[field].value = b.dataset.v;
+    syncSeg(sel, b.dataset.v);
+    updateLocationUI();
+    saveDraft();
+  });
+}
+bindSeg("#arrangementSeg", "arrangement");
+bindSeg("#radiusSeg", "radius");
+
+function updateLocationUI() {
+  const mode = form.elements.arrangement.value;
+  const remote = mode === "remote";
+  const place = form.elements.location.value.trim();
+  const miles = form.elements.radius.value;
+  $("#radiusField").classList.toggle("hidden", remote);
+  $("#locLabel").textContent = remote ? "Country or region (optional)" : "Office location";
+  form.elements.location.placeholder = remote ? "United States" : "Lansdale, PA";
+  $("#locNote").innerHTML = remote
+    ? "Anyone in this country or region can match. Location doesn't affect the score."
+    : place
+      ? `Candidates who live within <strong>${esc(miles)} miles</strong> of <strong>${esc(place)}</strong>${mode === "hybrid" ? ", for a hybrid schedule" : ""}. Wider areas are only searched if there aren't enough.`
+      : `Candidates who live within <strong>${esc(miles)} miles</strong> of the office.`;
+}
+form.elements.location.addEventListener("input", updateLocationUI);
+
+document.querySelectorAll(".stepper").forEach((st) => {
+  const input = st.querySelector("input");
+  st.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-d]");
+    if (!b) return;
+    const v = Math.min(Number(input.max), Math.max(Number(input.min), (Number(input.value) || 0) + Number(b.dataset.d)));
+    input.value = v;
+    saveDraft();
+  });
+});
+
 restoreDraft();
 
 let SCORING = null;
@@ -59,8 +120,7 @@ function updateWeightTotals() {
     row.querySelector("output").textContent = `${Math.round((Number(i.value) / total) * 100)}%`;
   });
   const top = SCORING.criteria.slice().sort((a, b) => w[b.key] - w[a.key]).slice(0, 2).map((c) => c.label.toLowerCase());
-  $("#weightsSummary").textContent = `· ${top.join(", ")} count most`;
-  $("#weightsTotal").textContent = "Percentages are relative; they're rescaled to 100%.";
+  $("#weightsSummary").textContent = `${top[0][0].toUpperCase()}${top[0].slice(1)} & ${top[1]} first`;
 }
 document.addEventListener("input", (e) => {
   if (!e.target.matches("[data-w]")) return;
@@ -73,12 +133,14 @@ fetch("/api/config").then((r) => r.json()).then((c) => {
   SCORING = c.scoring;
   if (SCORING) renderWeights(load(WEIGHTS_KEY, null) || SCORING.defaults);
   const b = $("#modeBadge");
-  if (c.demo) { b.textContent = "Demo mode: sample data"; b.classList.remove("hidden"); }
+  if (c.demo) { b.textContent = "Demo data"; b.classList.remove("hidden"); }
   else if (!c.hasPdlKey || !c.hasAnthropicKey) {
-    b.textContent = `Missing ${[!c.hasPdlKey && "PDL_API_KEY", !c.hasAnthropicKey && "ANTHROPIC_API_KEY"].filter(Boolean).join(" & ")}`;
+    b.textContent = `Missing ${[!c.hasPdlKey && "PDL key", !c.hasAnthropicKey && "Claude key"].filter(Boolean).join(" & ")}`;
     b.classList.remove("hidden");
   }
 }).catch(() => {});
+const lastCredits = load(CREDITS_KEY, null);
+if (lastCredits != null) showCredits(lastCredits);
 
 // ---- Run the agent ---------------------------------------------------------
 form.addEventListener("submit", async (e) => {
@@ -128,9 +190,19 @@ async function pollRun(id) {
   }
 }
 
+const STEP_ORDER = ["plan", "search", "rank", "done"];
+function setStep(step) {
+  const idx = STEP_ORDER.indexOf(step);
+  if (idx < 0) return;
+  document.querySelectorAll("#steps li").forEach((li, i) => {
+    li.classList.toggle("done", i < idx || step === "done");
+    li.classList.toggle("active", i === idx && step !== "done");
+  });
+}
+
 function setRunning(on) {
   $("#runBtn").disabled = on;
-  $("#runBtn").textContent = on ? "Sourcing…" : "Find candidates";
+  $("#runBtn").textContent = on ? "Searching…" : "Find candidates";
   if (on) {
     $("#empty").classList.add("hidden");
     $("#error").classList.add("hidden");
@@ -138,8 +210,11 @@ function setRunning(on) {
     $("#resultsHead").classList.add("hidden");
     $("#cards").innerHTML = "";
     $("#progressLog").innerHTML = "";
-    $("#progressTitle").textContent = "Working…";
+    $("#progressTitle").textContent = "Reading your brief…";
     $("#progress").classList.remove("hidden", "done");
+    setStep("plan");
+    // On phones the results are below the form: take the recruiter there.
+    if (matchMedia("(max-width: 980px)").matches) $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 
@@ -153,26 +228,29 @@ function handleEvent(evt) {
   switch (evt.type) {
     case "status":
       $("#progressTitle").textContent = evt.message;
+      if (evt.step) setStep(evt.step);
       if (evt.step !== "rank" || evt.message.startsWith("Screening")) log(evt.message);
       break;
     case "plan":
-      log(`Plan ready: ${evt.plan.title_variants.length} title variants, ${evt.plan.must_have_skills.length} must-have skills.`);
+      log(`Search plan ready: ${evt.plan.title_variants.length} job titles${evt.plan.domain?.name ? `, ${evt.plan.domain.companies.length} ${evt.plan.domain.name} companies` : ""}.`);
       renderPlan(evt.plan, []);
       break;
     case "cache":
-      log(`You have ${evt.saved.toLocaleString()} saved profiles; ${evt.relevant.toLocaleString()} have relevant titles and will be skipped in PDL.`);
+      log(`${evt.saved.toLocaleString()} profiles in your library; ${evt.relevant.toLocaleString()} won't be paid for again.`);
       break;
     case "search":
-      if (evt.source === "saved") log(`→ ${evt.returned} matching profiles reused from your saved profiles (free). Pool: ${evt.poolSoFar}.`);
-      else log(`→ ${evt.returned} new profiles bought from PDL (${evt.total.toLocaleString()} unbought matches at this step). Pool: ${evt.poolSoFar}.`);
+      if (evt.source === "saved") log(`Reused ${evt.returned} matching profiles from your library (free).`);
+      else log(`Unlocked ${evt.returned} new profiles: ${evt.label}.`);
       if (evt.creditsRemaining != null) showCredits(evt.creditsRemaining);
       break;
     case "result":
       lastResult = evt;
+      setStep("done");
       $("#progress").classList.add("done");
-      $("#progressTitle").textContent = `Done in ${(evt.stats.ms / 1000).toFixed(0)}s`;
+      $("#progressTitle").textContent = `Done in ${(evt.stats.ms / 1000).toFixed(0)} seconds`;
       renderPlan(evt.plan, evt.queries);
       renderResults();
+      if (matchMedia("(max-width: 980px)").matches) $("#resultsHead").scrollIntoView({ behavior: "smooth", block: "start" });
       break;
     case "error":
       showError(evt.message);
@@ -196,7 +274,7 @@ function renderPlan(plan, queries) {
   const locStr = [loc.locality, loc.region, loc.country].filter(Boolean).join(", ") + (loc.remote_ok ? " · remote OK" : "");
   const yrs = plan.min_years_experience != null || plan.max_years_experience != null
     ? `${plan.min_years_experience ?? 0}${plan.max_years_experience != null ? "–" + plan.max_years_experience : "+"} yrs` : "any";
-  $("#planSummary").textContent = `· ${plan.role_summary}`;
+  $("#planSummary").textContent = plan.role_summary;
   $("#planBody").innerHTML = `
     <p>${esc(plan.explanation)}</p>
     <div class="plan-grid">
@@ -226,7 +304,12 @@ document.querySelectorAll("#filterSeg button").forEach((b) =>
 );
 
 function showCredits(n) {
-  $("#creditsLeft").textContent = `PDL credits left on your account: ${n.toLocaleString()}.`;
+  save(CREDITS_KEY, n);
+  const p = $("#creditsPill");
+  p.textContent = `${n.toLocaleString()} credits`;
+  p.classList.toggle("low", n < 20);
+  p.classList.remove("hidden");
+  $("#creditHint").textContent = `1 credit each · ${n.toLocaleString()} left. Profiles you've unlocked before are free.`;
 }
 
 function renderResults() {
@@ -235,25 +318,28 @@ function renderResults() {
   $("#resultsHead").classList.remove("hidden");
   if (!shortlist.length) {
     $("#resultsTitle").textContent = "No candidates found";
-    $("#resultsStats").textContent = "Try a broader title, a wider location, or fewer must-haves.";
+    $("#resultsStats").innerHTML = `<span class="muted">Try a broader title, a bigger radius, or fewer must-haves.</span>`;
     $("#cards").innerHTML = "";
     return;
   }
   const c = stats.counts;
   const mc = stats.matchCount;
   $("#resultsTitle").textContent = mc
-    ? `Top ${shortlist.length} of ${mc.total.toLocaleString()} people who match`
+    ? `Top ${shortlist.length} of ${mc.total.toLocaleString()} ${mc.total === 1 ? "match" : "matches"}`
     : `Top ${shortlist.length} candidates`;
-  const parts = [];
-  if (mc) parts.push(`${mc.total.toLocaleString()} people in People Data Labs match (${mc.label.toLowerCase()})`);
-  else if (stats.bought === 0) parts.push("Total match count not available: your saved profiles covered this search, so PDL wasn't called");
-  parts.push(`Screened ${stats.screened}: ${stats.fromSaved ?? 0} saved (free) + ${stats.bought ?? 0} new (${stats.creditsSpent ?? stats.bought ?? 0} credits)`);
-  parts.push(`${c.strong} strong · ${c.good} good · ${c.possible} possible${c.weak ? ` · ${c.weak} weak` : ""}`);
-  $("#resultsStats").textContent = parts.join(" · ");
+  const stat = (v, label, title = "") => `<span class="stat" title="${esc(title)}"><b>${v}</b> ${esc(label)}</span>`;
+  const chipsHtml = [];
+  if (mc) chipsHtml.push(stat(mc.total.toLocaleString(), "matches", `People in People Data Labs matching: ${mc.label}`));
+  chipsHtml.push(stat(stats.screened, "screened"));
+  if (stats.fromSaved) chipsHtml.push(stat(stats.fromSaved, "from library", "Unlocked in earlier searches, reused for free"));
+  chipsHtml.push(stat(stats.creditsSpent ?? stats.bought ?? 0, (stats.creditsSpent ?? stats.bought) === 1 ? "credit" : "credits", "PDL credits used by this search"));
+  if (c.strong) chipsHtml.push(stat(c.strong, "strong"));
+  if (c.good) chipsHtml.push(stat(c.good, "good"));
+  $("#resultsStats").innerHTML = chipsHtml.join("");
   if (stats.creditsRemaining != null) showCredits(stats.creditsRemaining);
   const items = shortlist.filter((s) =>
     filter === "all" ? true : filter === "starred" ? starred.has(s.profile.id) : s.evaluation.verdict === filter);
-  $("#cards").innerHTML = items.length ? items.map(cardHtml).join("") : `<p class="muted">No candidates in this filter.</p>`;
+  $("#cards").innerHTML = items.length ? items.map(cardHtml).join("") : `<p class="muted" style="padding:0 6px">No candidates in this filter.</p>`;
 }
 
 const LOC_HELP = {
@@ -270,42 +356,55 @@ function fmtDate(d) {
   return m ? new Date(+y, +m - 1).toLocaleString(undefined, { month: "short", year: "numeric" }) : y;
 }
 
+const ICON = {
+  pin: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  clock: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  building: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/></svg>',
+  star: '<svg class="ico" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  starOn: '<svg class="ico fill" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  link: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+};
+const starBtn = (on) => `${on ? ICON.starOn : ICON.star}${on ? "Starred" : "Star"}`;
+
 function cardHtml(s) {
   const { evaluation: e, profile: p, contact: ct } = s;
   const isStar = starred.has(p.id);
   const links = [
-    ct.linkedin && `<a href="${esc(ct.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>`,
-    ct.github && `<a href="${esc(ct.github)}" target="_blank" rel="noopener">GitHub ↗</a>`,
+    ct.linkedin && `<a href="${esc(ct.linkedin)}" target="_blank" rel="noopener">${ICON.link}LinkedIn</a>`,
+    ct.github && `<a href="${esc(ct.github)}" target="_blank" rel="noopener">${ICON.link}GitHub</a>`,
   ].filter(Boolean).join("");
+  const unverified = p.location_source && p.location_source !== "home" && p.location_source !== "home (verified by search)";
   return `
   <article class="card" data-id="${esc(p.id)}">
     <div class="card-main">
-      <div class="score v-${e.verdict}" style="--p:${e.fit_score}" title="Fit score"><span>${e.fit_score}</span></div>
+      <div class="score v-${e.verdict}" style="--p:${e.fit_score}" title="Fit score out of 100"><span>${e.fit_score}</span></div>
       <div>
         <div class="name-row">
-          <span class="rank">#${s.rank}</span>
+          <span class="rank">${s.rank}</span>
           <span class="name">${esc(p.name)}</span>
           <span class="verdict ${e.verdict}">${e.verdict}</span>
-          ${e.meets_must_haves ? "" : `<span class="mh">⚠ missing a must-have</span>`}
-          ${s.saved ? `<span class="saved-tag" title="Already paid for in an earlier search; reused at no cost">Saved</span>` : `<span class="new-tag" title="Bought from People Data Labs in this search">New</span>`}
+          ${e.meets_must_haves ? "" : `<span class="tag warn">Missing a must-have</span>`}
+          ${s.saved ? `<span class="tag" title="Unlocked in an earlier search; reused at no cost">From library</span>` : `<span class="tag new" title="Unlocked in this search">New</span>`}
         </div>
         <div class="role">${esc(p.title || "—")}${p.company ? ` · <strong>${esc(p.company)}</strong>` : ""}</div>
         <div class="meta">
-          ${p.location ? `<span title="${esc(LOC_HELP[p.location_source] || "")}">📍 ${esc(p.location)}${p.location_source && p.location_source !== "home" && p.location_source !== "home (verified by search)" ? ` <span class="loc-src">(${esc(p.location_source)})</span>` : ""}</span>` : ""}
-          ${p.years_experience != null ? `<span ${p.years_estimated ? `title="Estimated from their earliest job"` : ""}>${p.years_estimated ? "~" : ""}${p.years_experience} yrs experience</span>` : ""}
-          ${p.company_industry ? `<span>${esc(p.company_industry)}</span>` : ""}
+          ${p.location ? `<span title="${esc(LOC_HELP[p.location_source] || "")}">${ICON.pin}${esc(p.location)}${unverified ? ` <span class="loc-src">(${esc(p.location_source)})</span>` : ""}</span>` : ""}
+          ${p.years_experience != null ? `<span ${p.years_estimated ? `title="Estimated from their earliest job"` : ""}>${ICON.clock}${p.years_estimated ? "~" : ""}${p.years_experience} yrs</span>` : ""}
+          ${p.company_industry ? `<span>${ICON.building}${esc(p.company_industry)}</span>` : ""}
         </div>
-        ${p.found_by ? `<div class="found-by ${/widened/i.test(p.found_by) ? "wide" : ""}">Found by: ${esc(p.found_by)}</div>` : ""}
-        <div class="headline">${esc(e.headline)}</div>
-        <p class="rationale">${esc(e.rationale)}</p>
+        ${p.found_by ? `<div class="matched ${/widened/i.test(p.found_by) ? "wide" : ""}">${/widened/i.test(p.found_by) ? "Outside your radius: " : "Matched on: "}${esc(p.found_by.replace(/^(Exact|Broader) titles/, (m) => m.toLowerCase()))}</div>` : ""}
+        <div class="why">
+          <div class="headline">${esc(e.headline)}</div>
+          <p class="rationale">${esc(e.rationale)}</p>
+        </div>
         ${breakdownHtml(e)}
         <div class="sg">
           <div class="pos"><h5>Strengths</h5><ul>${e.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-          <div class="neg"><h5>Gaps / questions</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">None noted</span>`}</div>
+          <div class="neg"><h5>Probe in the call</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">Nothing noted</span>`}</div>
         </div>
       </div>
       <div class="card-actions">
-        <button class="star ${isStar ? "on" : ""}" data-act="star">${isStar ? "★ Starred" : "☆ Star"}</button>
+        <button class="star ${isStar ? "on" : ""}" data-act="star">${starBtn(isStar)}</button>
         ${links}
         <button data-act="details">Full profile</button>
       </div>
@@ -341,7 +440,7 @@ function detailsHtml(p, ct) {
     <h5>Education</h5>
     ${p.education.length ? p.education.map((x) => `<div>${esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</div>`).join("") : `<span class="muted">Not listed</span>`}
     <h5>Skills</h5>${chips(p.skills)}
-    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">${ct.masked ? "This person has contact details in PDL, but your PDL plan doesn't include them" : "No contact details in this PDL record"}</span>`}</div>`;
+    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">${ct.masked ? "Contact details exist but aren't included in your PDL plan" : "No contact details on record"}</span>`}</div>`;
 }
 
 $("#cards").addEventListener("click", (e) => {
@@ -358,7 +457,7 @@ $("#cards").addEventListener("click", (e) => {
     save(STAR_KEY, [...starred]);
     const on = starred.has(id);
     btn.classList.toggle("on", on);
-    btn.textContent = on ? "★ Starred" : "☆ Star";
+    btn.innerHTML = starBtn(on);
   }
 });
 

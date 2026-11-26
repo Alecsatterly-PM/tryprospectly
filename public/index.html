@@ -2,104 +2,165 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f2f3f7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
 <title>Sourcing Agent</title>
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><span class="logo">◎</span> Sourcing Agent</div>
-  <div class="topbar-right"><span id="modeBadge" class="badge hidden"></span> <a class="toplink" href="/admin.html">Admin</a></div>
+<div class="backdrop" aria-hidden="true"></div>
+
+<header class="topbar glass-bar">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Sourcing Agent</a>
+  <div class="topbar-right">
+    <span id="modeBadge" class="pill warn hidden"></span>
+    <span id="creditsPill" class="pill hidden" title="People Data Labs credits left on your account"></span>
+    <a class="toplink" href="/admin.html">Admin</a>
+  </div>
 </header>
 
 <main class="layout">
-  <!-- Job brief -->
-  <section class="panel brief">
-    <h2>Job brief</h2>
-    <p class="muted">Describe the role like you would to a recruiter. The more specific, the better the shortlist.</p>
+  <!-- Search form -->
+  <section class="brief">
+    <div class="brief-head">
+      <h1>New search</h1>
+      <p class="muted">Describe the role. The agent finds people, screens every profile, and ranks the best fits with its reasoning.</p>
+    </div>
+
     <form id="jobForm" autocomplete="off">
-      <label>Job title <span class="req">*</span>
-        <input name="title" required placeholder="e.g. Senior Backend Engineer" />
-      </label>
-      <div class="row">
-        <label>Location
-          <input name="location" placeholder="e.g. Austin, Texas" />
+      <fieldset class="group">
+        <legend>Role</legend>
+        <label class="field">
+          <span class="flabel">Job title</span>
+          <input name="title" required placeholder="Director of Product Management" />
         </label>
-        <label class="radius">Within (miles)
-          <input type="number" name="radius" min="1" max="100" value="20" />
+        <label class="field">
+          <span class="flabel">What the job is</span>
+          <textarea name="description" rows="5" required placeholder="What they'll own, who they'll work with, what success looks like in year one."></textarea>
         </label>
-        <label class="check"><input type="checkbox" name="remote" /> Remote OK</label>
-      </div>
-      <label>Experience level
-        <input name="experience" placeholder="e.g. 5+ years, senior IC" />
-      </label>
-      <label>Job description <span class="req">*</span>
-        <textarea name="description" rows="8" required placeholder="What will this person own? What does success look like in the first year? What kind of team and company is it?"></textarea>
-      </label>
-      <label>Must-haves
-        <textarea name="mustHaves" rows="2" placeholder="Comma separated, e.g. Go, PostgreSQL, distributed systems"></textarea>
-      </label>
-      <label>Nice-to-haves
-        <textarea name="niceToHaves" rows="2" placeholder="e.g. fintech background, startup experience"></textarea>
-      </label>
-      <label>Dealbreakers / exclude
-        <input name="exclusions" placeholder="e.g. no consultants, not current employees of Acme" />
-      </label>
-      <details class="more">
-        <summary>More details</summary>
-        <label>About your company
+        <label class="field">
+          <span class="flabel">Experience</span>
+          <input name="experience" placeholder="10+ years, people manager" />
+        </label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Location</legend>
+        <div class="seg seg-full" id="arrangementSeg" role="radiogroup" aria-label="Work arrangement">
+          <button type="button" data-v="onsite" role="radio">On-site</button>
+          <button type="button" data-v="hybrid" role="radio">Hybrid</button>
+          <button type="button" data-v="remote" role="radio">Remote</button>
+        </div>
+        <input type="hidden" name="arrangement" value="onsite" />
+        <label class="field">
+          <span class="flabel" id="locLabel">Office location</span>
+          <input name="location" placeholder="Lansdale, PA" />
+        </label>
+        <div class="field" id="radiusField">
+          <span class="flabel">Commute radius</span>
+          <div class="seg seg-full" id="radiusSeg" role="radiogroup" aria-label="Commute radius">
+            <button type="button" data-v="10" role="radio">10 mi</button>
+            <button type="button" data-v="20" role="radio">20 mi</button>
+            <button type="button" data-v="30" role="radio">30 mi</button>
+            <button type="button" data-v="50" role="radio">50 mi</button>
+          </div>
+          <input type="hidden" name="radius" value="20" />
+        </div>
+        <p class="note" id="locNote"></p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Requirements</legend>
+        <label class="field">
+          <span class="flabel">Must-haves</span>
+          <textarea name="mustHaves" rows="2" placeholder="HR tech, AI products, agile"></textarea>
+          <span class="fhint">Separate with commas. Missing one costs a candidate points.</span>
+        </label>
+        <label class="field">
+          <span class="flabel">Nice-to-haves</span>
+          <textarea name="niceToHaves" rows="2" placeholder="Recruiting background, startup experience"></textarea>
+        </label>
+        <label class="field">
+          <span class="flabel">Leave out</span>
+          <input name="exclusions" placeholder="Consultants, current employees of Acme" />
+        </label>
+      </fieldset>
+
+      <details class="group disclosure">
+        <summary><span>Company &amp; pay</span><span class="muted sm">Optional</span></summary>
+        <label class="field">
+          <span class="flabel">About the company</span>
           <textarea name="company" rows="2" placeholder="Stage, size, industry, culture"></textarea>
         </label>
-        <label>Compensation
-          <input name="compensation" placeholder="e.g. $160-190k + equity" />
+        <label class="field">
+          <span class="flabel">Compensation</span>
+          <input name="compensation" placeholder="$180–210k + bonus" />
         </label>
-        <div class="row">
-          <label>Shortlist size
-            <input type="number" name="shortlistSize" min="5" max="50" value="10" />
-          </label>
-        </div>
       </details>
-      <details class="more" id="weightsBox">
-        <summary>Scoring weights <span class="muted" id="weightsSummary"></span></summary>
-        <p class="hint">How much each factor counts toward a candidate's score. Location is ignored automatically for remote roles. Missing a must-have costs <span id="penalty">15</span> points.</p>
+
+      <details class="group disclosure" id="weightsBox">
+        <summary><span>What matters most</span><span class="muted sm" id="weightsSummary"></span></summary>
+        <p class="fhint">Drag to change how much each factor counts. Missing a must-have costs <span id="penalty">15</span> points.</p>
         <div id="weights" class="weights"></div>
-        <div class="weights-foot"><span id="weightsTotal" class="muted"></span><button type="button" id="resetWeights" class="ghost small">Reset to defaults</button></div>
+        <button type="button" id="resetWeights" class="text-btn">Reset to defaults</button>
       </details>
-      <label class="credit-cap">Max new profiles to buy from PDL
-        <input type="number" name="maxNew" min="1" max="100" value="10" />
-      </label>
-      <p class="hint">1 credit per new profile. Profiles you already bought are reused for free and don't count toward this. <span id="creditsLeft"></span></p>
+
+      <fieldset class="group">
+        <legend>Budget</legend>
+        <div class="stepper-row">
+          <div>
+            <div class="flabel">New profiles to unlock</div>
+            <div class="fhint" id="creditHint">1 credit each. Profiles you've unlocked before are free.</div>
+          </div>
+          <div class="stepper" data-for="maxNew">
+            <button type="button" data-d="-1" aria-label="Fewer">−</button>
+            <input type="number" name="maxNew" min="1" max="100" value="10" inputmode="numeric" />
+            <button type="button" data-d="1" aria-label="More">+</button>
+          </div>
+        </div>
+        <div class="stepper-row">
+          <div><div class="flabel">Shortlist size</div></div>
+          <div class="stepper" data-for="shortlistSize">
+            <button type="button" data-d="-1" aria-label="Fewer">−</button>
+            <input type="number" name="shortlistSize" min="5" max="50" value="10" inputmode="numeric" />
+            <button type="button" data-d="1" aria-label="More">+</button>
+          </div>
+        </div>
+      </fieldset>
+
       <div class="actions">
-        <button type="submit" id="runBtn" class="primary">Find candidates</button>
-        <button type="button" id="clearBtn" class="ghost">Clear</button>
+        <button type="submit" id="runBtn" class="btn-primary">Find candidates</button>
+        <button type="button" id="clearBtn" class="text-btn">Clear form</button>
       </div>
     </form>
   </section>
 
   <!-- Results -->
-  <section class="results">
-    <div id="empty" class="empty">
-      <div class="empty-icon">◎</div>
-      <h3>Your shortlist will appear here</h3>
-      <p class="muted">Fill in the job brief and the agent will plan a search, pull candidates from People Data Labs, screen every profile against your requirements and return the best matches, with its reasoning.</p>
+  <section class="results" id="results">
+    <div id="empty" class="empty glass">
+      <div class="empty-mark" aria-hidden="true"></div>
+      <h3>Your shortlist shows up here</h3>
+      <p class="muted">Each candidate comes with a fit score, why they match, and what to probe in a first call.</p>
     </div>
 
-    <div id="progress" class="panel progress hidden">
-      <div class="progress-head"><span class="spinner"></span><strong id="progressTitle">Working…</strong></div>
-      <ol id="progressLog" class="log"></ol>
+    <div id="progress" class="glass progress hidden">
+      <ol class="steps" id="steps">
+        <li data-step="plan"><span class="dot"></span>Plan</li>
+        <li data-step="search"><span class="dot"></span>Search</li>
+        <li data-step="rank"><span class="dot"></span>Screen</li>
+        <li data-step="done"><span class="dot"></span>Shortlist</li>
+      </ol>
+      <div class="progress-now" id="progressTitle">Starting…</div>
+      <details class="progress-log"><summary>Details</summary><ol id="progressLog" class="log"></ol></details>
     </div>
 
-    <div id="error" class="panel error hidden"></div>
-
-    <details id="planBox" class="panel plan hidden">
-      <summary><strong>How I searched</strong> <span class="muted" id="planSummary"></span></summary>
-      <div id="planBody"></div>
-    </details>
+    <div id="error" class="glass error hidden"></div>
 
     <div id="resultsHead" class="results-head hidden">
       <div>
         <h2 id="resultsTitle">Shortlist</h2>
-        <p class="muted" id="resultsStats"></p>
+        <div class="stat-row" id="resultsStats"></div>
       </div>
       <div class="toolbar">
         <div class="seg" id="filterSeg">
@@ -107,13 +168,18 @@
           <button data-f="strong">Strong</button>
           <button data-f="good">Good</button>
           <button data-f="possible">Possible</button>
-          <button data-f="starred">★ Starred</button>
+          <button data-f="starred">Starred</button>
         </div>
-        <button id="exportBtn" class="ghost">Export CSV</button>
+        <button id="exportBtn" class="btn-secondary">Export CSV</button>
       </div>
     </div>
 
     <div id="cards" class="cards"></div>
+
+    <details id="planBox" class="glass plan hidden">
+      <summary><strong>How the agent searched</strong><span class="muted" id="planSummary"></span></summary>
+      <div id="planBody"></div>
+    </details>
   </section>
 </main>
 
