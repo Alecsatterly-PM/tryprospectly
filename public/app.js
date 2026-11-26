@@ -479,7 +479,11 @@ if (againId) {
     .catch(() => showChooser());
 }
 // Resume where the recruiter left off: their job, and their last search if there was one.
-if (againId) {
+const startNew = new URLSearchParams(location.search).has("new");
+if (startNew) {
+  history.replaceState(null, "", "/app");
+  showChooser("ats");
+} else if (againId) {
   // the job/project's brief loads above
 } else if (currentSource && form.elements.title.value) {
   showForm(currentSource);

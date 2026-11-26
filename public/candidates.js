@@ -61,7 +61,7 @@
     <div class="cx-empty">
       <h3>${esc(title)}</h3>
       <p class="muted">${esc(text)}</p>
-      <a class="btn-primary cx-empty-btn" href="/app">Start sourcing</a>
+      <a class="btn-primary cx-empty-btn" href="/app?new=1">Start sourcing</a>
     </div>`;
 
   // ---- Candidate rows ---------------------------------------------------------------
@@ -167,7 +167,7 @@
           <span class="k-added"><b>${totals.a}</b> added to projects</span>
           ${totals.s ? `<span class="k-strong"><b>${totals.s}</b> strong ${totals.s === 1 ? "fit" : "fits"}</span>` : ""}
         </div>
-        <a class="btn-primary jb-new" href="/app">+ New search</a>
+        <a class="btn-primary jb-new" href="/app?new=1">+ New search</a>
       </div>` : "";
     $("#projectList").innerHTML = projects.length
       ? strip + `<div class="jb-grid">${projects.map((p) => {
@@ -284,7 +284,7 @@
       if (!p.insights) {
         box.innerHTML = `<div class="cx-empty"><h3>No market snapshot</h3><p class="muted">Market insights are saved with each search. Run a new search for this job to capture one.</p></div>`;
       } else {
-        box.innerHTML = `<p class="muted sm jd-snap">Snapshot from the search on ${esc(fmtDay(p.insightsAt || p.updatedAt))}. Figures aren't updated live.</p><div id="insBox"></div>`;
+        box.innerHTML = `<p class="muted sm jd-snap">Snapshot from the search on ${esc(fmtDay(p.insightsAt || p.updatedAt))}. Figures aren't updated live.</p><div id="insBox" class="insights"></div>`;
         window.renderInsights?.($("#insBox"), p.insights);
       }
     }

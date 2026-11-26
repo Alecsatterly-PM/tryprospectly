@@ -173,3 +173,12 @@
 .cx-head-actions .cx-source-link { margin-top: 0; }
 
 #projectList.cx-projects { display: block; }
+/* Job/project view spacing */
+.cx-project-head h2 { margin-bottom: 8px; }
+.cx-project-head .muted { line-height: 1.5; }
+.cx-head-actions { margin-top: 18px; }
+.cx-jtabs { margin: 6px 0 22px; }
+.jd-snap { margin: 0 4px 16px; }
+#insBox .ins-head { padding: 0 4px; }
+#insBox .ins-hero-label { max-width: 640px; }
+#insBox .ins-tiles { margin-top: 4px; }
