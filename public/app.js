@@ -206,6 +206,7 @@ function renderPlan(plan, queries) {
       <div><h4>Seniority · Experience</h4>${chips([...plan.seniority_levels, yrs])}</div>
       <div><h4>Location</h4>${chips([locStr || "anywhere"])}</div>
       <div><h4>Industries</h4>${chips(plan.industries)}</div>
+      ${plan.domain?.name ? `<div style="grid-column:1/-1"><h4>${esc(plan.domain.name)} experience${plan.domain.required ? " (required)" : ""}: people who worked at</h4>${chips(plan.domain.companies)}</div>` : ""}
       <div><h4>Excluded</h4>${chips([...plan.exclude_titles, ...plan.exclude_companies])}</div>
       <div><h4>Screening criteria</h4><ol style="margin:0;padding-left:18px">${plan.evaluation_criteria.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></div>
     </div>

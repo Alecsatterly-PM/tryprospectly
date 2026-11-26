@@ -91,3 +91,19 @@ test("nobody is ever bought twice across runs", async () => {
   assert.equal(new Set(idx).size, idx.length);
   assert.equal(idx.length, 23);
 });
+
+test("domain tiers require experience at a domain company, current or past", async () => {
+  const { indexEntry, matchesTier } = await import(root + "/lib/profile-cache.js");
+  const { buildTiers } = await import(root + "/lib/pdl.js");
+  const p = { ...plan, title_variants: ["director of product management"], domain: { name: "HR tech", required: true, companies: ["phenom", "smartrecruiters"], industries: ["computer software"] } };
+  const tiers = buildTiers(p);
+  assert.equal(tiers[0].domain, true);
+  assert.match(tiers[0].label, /HR tech experience/);
+  const person = (employers) => ({
+    ...raw, job_title: "Director of Product Management", job_company_name: employers[0],
+    experience: employers.map((name, i) => ({ is_primary: i === 0, company: { name }, location_names: ["Austin, Texas, United States"] })),
+  });
+  assert.equal(matchesTier(indexEntry(person(["Korn Ferry", "SmartRecruiters"])), p, tiers[0]), true, "past employer counts");
+  assert.equal(matchesTier(indexEntry(person(["Acme Bank"])), p, tiers[0]), false);
+  assert.equal(matchesTier(indexEntry(person(["Acme Bank"])), p, tiers.find((t) => !t.domain)), true, "still eligible in non-domain tiers");
+});

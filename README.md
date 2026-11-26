@@ -71,9 +71,12 @@ reasoning for each one.
 1. **Plan:** Claude reads your job brief and writes a search plan: title variants and synonyms,
    must-have vs. nice-to-have skills, seniority, years of experience, location, exclusions, and
    the criteria it will use to judge fit.
-2. **Search:** The plan becomes a People Data Labs Person Search (Elasticsearch) query. It starts
-   strict (exact titles, your city, experience range) and widens one step at a time
-   (broader titles, then state, then country) only if the pool is too small.
+2. **Search:** The plan becomes a People Data Labs Person Search (Elasticsearch) query. When the role
+   needs domain experience (e.g. HR tech), Claude lists the companies that define that domain and the
+   first search steps require having worked at one of them, current or past. PDL tags most companies
+   with generic industries and skills lists are self-reported, so employers are the reliable signal; this
+   turns thousands of generic matches into a short, relevant list. It then widens one step at a time
+   (titles without the domain, then state, then country) only if the pool is too small.
 3. **Screen:** Claude reviews every profile it pulled (10 new by default, plus any saved matches) against your brief, using
    a consistent rubric: current role, trajectory, recency, seniority, must-haves and location.
    Title keyword matches alone don't count as a fit.
