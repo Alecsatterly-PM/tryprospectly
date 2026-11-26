@@ -53,35 +53,44 @@ form.addEventListener("submit", async (e) => {
 
   setRunning(true);
   try {
-    const res = await fetch("/api/source", {
+    // Start the run in the background, then poll for progress. A run can take a few
+    // minutes, longer than a single serverless request is allowed to stay open.
+    const id = crypto.randomUUID();
+    const res = await fetch("/api/source/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ job, options }),
+      body: JSON.stringify({ id, job, options }),
     });
-    if (!res.ok) {
+    if (!res.ok && res.status !== 202) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.error || `Request failed (${res.status})`);
     }
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = "";
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let nl;
-      while ((nl = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, nl).trim();
-        buf = buf.slice(nl + 1);
-        if (line) handleEvent(JSON.parse(line));
-      }
-    }
+    await pollRun(id);
   } catch (err) {
     showError(err.message);
   } finally {
     setRunning(false);
   }
 });
+
+async function pollRun(id) {
+  const started = Date.now();
+  let seen = 0;
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const res = await fetch(`/api/source/status?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (res.status === 404) {
+      if (Date.now() - started > 60_000) throw new Error("The sourcing run never started. Check the server logs.");
+      continue;
+    }
+    if (!res.ok) throw new Error(`Status check failed (${res.status})`);
+    const run = await res.json();
+    for (const evt of run.events.slice(seen)) handleEvent(evt);
+    seen = run.events.length;
+    if (run.status !== "running") return;
+    if (Date.now() - run.updatedAt > 5 * 60_000) throw new Error("The sourcing run stopped responding. Please try again.");
+  }
+}
 
 function setRunning(on) {
   $("#runBtn").disabled = on;
