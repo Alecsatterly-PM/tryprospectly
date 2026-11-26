@@ -251,3 +251,10 @@ first sign-in, a one-time step asks for name, company and role and saves it to `
   the Google provider with a Google OAuth client, and add custom SMTP (e.g. Resend) so magic-link
   emails reach everyone, not just your Supabase team.
 - Without the two variables (local dev, demo mode) sign-in is off and the app is open.
+
+### Branded sign-in emails
+
+`supabase/templates/confirm-signup.html` and `magic-link.html` are the Prospectly-branded emails. Paste
+them into Supabase → Authentication → Email Templates ("Confirm signup" and "Magic Link"). Subjects:
+"Confirm your email for Prospectly" and "Your Prospectly sign-in link". The sender name and address
+come from custom SMTP (Authentication → Emails → SMTP settings), e.g. Resend with `hello@tryprospectly.com`.
