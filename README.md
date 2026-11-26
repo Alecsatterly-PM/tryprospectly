@@ -276,17 +276,19 @@ come from custom SMTP (Authentication → Emails → SMTP settings), e.g. Resend
 
 ## Payments (Stripe)
 
-Recruiters buy credit packs on Stripe-hosted Checkout; bigger customers can be invoiced from the
-Stripe Dashboard. Credits are added only by the verified webhook, once per payment.
+Recruiters buy credit packs in Prospectly (Stripe-hosted Checkout) and can turn on **auto
+top-up**: when their balance drops below a level they pick (5, 10, 25 or 50 credits), their saved
+card is charged off-session for the pack they chose. If a top-up charge fails, auto top-up pauses
+and the reason is shown in the Buy credits window. No invoices or subscriptions.
 
-- `lib/billing.js`: packs, Checkout Sessions (`/api/billing/checkout`), webhook handling
-  (`/api/stripe/webhook`: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-  `checkout.session.async_payment_failed`, `invoice.paid`).
-- `scripts/stripe-setup.mjs`: creates the Products/Prices (lookup keys `prospectly_credits_*`, with
-  `credits` metadata) and the webhook endpoint. Safe to re-run.
+- `lib/billing.js`: packs, Checkout Sessions (`/api/billing/checkout`, with `setup_future_usage`
+  when auto top-up is ticked), auto top-up (`/api/billing/auto-topup`, checked after every search),
+  and webhooks (`/api/stripe/webhook`: `checkout.session.completed`,
+  `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+  `payment_intent.succeeded`, `payment_intent.payment_failed`). Every credit grant is keyed to the
+  Stripe object id, so it applies once.
+- `scripts/stripe-setup.mjs`: creates the Products/Prices (lookup keys `prospectly_credits_*`) and
+  the webhook endpoint, or updates its events. Safe to re-run.
 - Netlify env: `STRIPE_SECRET_KEY` (secret; a restricted `rk_` key is better), `STRIPE_WEBHOOK_SECRET`
-  (secret), `STRIPE_PUBLISHABLE_KEY`. Optional `STRIPE_MANAGED_PAYMENTS=true` to make Stripe the
-  merchant of record (it then handles sales tax; Checkout receipt invoices are off).
-- **Invoicing a customer for credits:** in the Dashboard, create an invoice for their Stripe customer
-  (same email as their Prospectly account) using one of the Prospectly credit products, or add an
-  invoice metadata field `credits` = number of credits. When it's paid, the credits are added.
+  (secret), `STRIPE_PUBLISHABLE_KEY`, `ADMIN_PASSCODE` (secret; admin is locked without it).
+  Optional `STRIPE_MANAGED_PAYMENTS=true` to make Stripe the merchant of record.

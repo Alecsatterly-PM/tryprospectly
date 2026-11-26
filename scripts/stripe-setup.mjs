@@ -6,7 +6,7 @@ import Stripe from "stripe";
 import { PACKS, API_VERSION } from "../lib/billing.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: API_VERSION, httpClient: Stripe.createFetchHttpClient() });
-const WEBHOOK_EVENTS = ["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "invoice.paid"];
+const WEBHOOK_EVENTS = ["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "payment_intent.succeeded", "payment_intent.payment_failed"];
 
 for (const pack of PACKS) {
   const found = await stripe.prices.list({ lookup_keys: [pack.lookupKey], limit: 1 });

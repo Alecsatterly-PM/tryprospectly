@@ -12,7 +12,7 @@ import { handleAtsJobs, importAtsJob } from "./lib/ats.js";
 import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 import { expressAuth } from "./lib/auth.js";
-import { createCheckout, verifyEvent, handleEvent } from "./lib/billing.js";
+import { createCheckout, verifyEvent, handleEvent, setAutoTopup, publicAutoTopup } from "./lib/billing.js";
 import { canSee, publicRun } from "./lib/runs.js";
 import { getAccount, publicAccount, listProjects, getProject, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
 import { getUserState, patchUserState } from "./lib/user-state.js";
@@ -60,7 +60,7 @@ function fileStore(dir) {
 const profileCache = () => createProfileCache(fileStore(path.join(__dirname, ".data", "pdl-profiles")), fileStore(path.join(__dirname, ".data", "enrichment-needed")));
 
 const accountsStore = () => fileStore(path.join(__dirname, ".data", "accounts"));
-app.get("/api/me/account", async (req, res) => res.json(publicAccount(await getAccount(accountsStore(), req.user))));
+app.get("/api/me/account", async (req, res) => { const a = await getAccount(accountsStore(), req.user); res.json({ ...publicAccount(a), autoTopup: publicAutoTopup(a) }); });
 app.get("/api/me/projects", async (req, res) => {
   if (req.query.id) { const p = await getProject(accountsStore(), req.user, String(req.query.id)); return p ? res.json(p) : res.status(404).json({ error: "Not found." }); }
   res.json({ projects: await listProjects(accountsStore(), req.user) });
@@ -81,11 +81,14 @@ app.post("/api/admin/accounts", async (req, res) => {
 app.post("/api/billing/checkout", async (req, res) => {
   try {
     const origin = process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
-    res.json(await createCheckout({ store: accountsStore(), user: req.user || { id: "local" }, packKey: req.body?.pack, origin }));
+    res.json(await createCheckout({ store: accountsStore(), user: req.user || { id: "local" }, packKey: req.body?.pack, origin, autoTopup: req.body?.autoTopup }));
   } catch (err) {
     console.error(err);
     res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Couldn't start checkout. Please try again." });
   }
+});
+app.post("/api/billing/auto-topup", async (req, res) => {
+  try { res.json(await setAutoTopup(accountsStore(), req.user || { id: "local" }, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Couldn't update auto top-up." }); }
 });
 app.post("/api/stripe/webhook", async (req, res) => {
   let event;

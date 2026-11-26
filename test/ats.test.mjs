@@ -120,12 +120,21 @@ test("billing webhooks grant credits once per payment", async () => {
   assert.ok((await handleEvent({ type: "checkout.session.completed", data: { object: pending } }, store)).ignored);
   await handleEvent({ type: "checkout.session.async_payment_succeeded", data: { object: { ...pending, payment_status: "paid" } } }, store);
   assert.equal(acc.balanceOf(await acc.getAccount(store, user)), 210);
-  // Checkout's own receipt invoice is ignored; a Dashboard invoice with credits counts once.
-  assert.ok((await handleEvent({ type: "invoice.paid", data: { object: { id: "in_1", metadata: { source: "checkout", credits: "100", prospectly_user_id: "buyer1" } } } }, store)).ignored);
-  const inv = { id: "in_2", number: "PRO-0001", metadata: { credits: "1000", prospectly_user_id: "buyer1" } };
-  await handleEvent({ type: "invoice.paid", data: { object: inv } }, store);
-  await handleEvent({ type: "invoice.paid", data: { object: inv } }, store);
-  assert.equal(acc.balanceOf(await acc.getAccount(store, user)), 1210);
+  // Auto top-up charges: granted once (webhook + immediate grant share the same ref).
+  const pi = { id: "pi_auto_1", metadata: { auto_topup: "true", prospectly_user_id: "buyer1", pack: "starter", credits: "25" } };
+  await handleEvent({ type: "payment_intent.succeeded", data: { object: pi } }, store);
+  await handleEvent({ type: "payment_intent.succeeded", data: { object: pi } }, store);
+  assert.equal(acc.balanceOf(await acc.getAccount(store, user)), 235);
+  // Checkout's own PaymentIntent isn't double-counted.
+  assert.ok((await handleEvent({ type: "payment_intent.succeeded", data: { object: { id: "pi_checkout", metadata: { credits: "100", prospectly_user_id: "buyer1" } } } }, store)).ignored);
+  // A failed auto top-up pauses it with the reason.
+  const a0 = await acc.getAccount(store, user);
+  await store.setJSON("a/buyer1", { ...a0, autoTopup: { enabled: true, pack: "starter", threshold: 10, paymentMethodId: "pm_x" } });
+  await handleEvent({ type: "payment_intent.payment_failed", data: { object: { id: "pi_auto_2", metadata: pi.metadata, last_payment_error: { message: "Your card was declined." } } } }, store);
+  const a1 = await acc.getAccount(store, user);
+  assert.equal(a1.autoTopup.enabled, false);
+  assert.equal(a1.autoTopup.lastError, "Your card was declined.");
+  assert.equal(acc.balanceOf(a1), 235);
 });
 
 test("admin requires a passcode in production", async () => {

@@ -1014,3 +1014,14 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
   padding: 12px 18px; border-radius: 14px; background: var(--ink); color: var(--on-ink); font-size: 14.5px; font-weight: 550; box-shadow: 0 12px 32px rgba(0,0,0,.2);
 }
 .inline-buy { padding: 0; font-size: inherit; }
+
+.buy-auto { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--fill); font-size: 14px; line-height: 1.5; cursor: pointer; }
+.buy-auto input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.buy-auto select, .buy-auto-edit select { border: 0; border-radius: 8px; padding: 3px 6px; background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--glass-edge); color: var(--text); font: inherit; font-size: 13.5px; }
+.buy-auto-on { padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); font-size: 14px; }
+.buy-auto-on p { margin: 6px 0 0; line-height: 1.5; }
+.buy-auto-title { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.buy-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--strong); box-shadow: 0 0 0 3px var(--strong-soft); }
+.buy-auto-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; font-size: 13.5px; }
+.buy-auto-edit label { display: inline-flex; align-items: center; gap: 6px; }
+.buy-auto-edit .btn-secondary { padding: 7px 14px; font-size: 13.5px; }

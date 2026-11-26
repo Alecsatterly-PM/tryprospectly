@@ -26,8 +26,15 @@
           <span class="buy-credits">${p.credits} credits</span>
           <span class="buy-per">${per(p)}</span>
         </button>`).join("")}</div>
+      <label class="buy-auto" id="buyAutoOpt">
+        <input type="checkbox" id="buyAuto" />
+        <span><b>Auto top-up</b> when I drop below
+          <select id="buyAutoAt" aria-label="Top up when credits drop below">${[5, 10, 25, 50].map((n) => `<option value="${n}" ${n === 10 ? "selected" : ""}>${n}</option>`).join("")}</select>
+          credits, buy the same pack again with this card. Turn it off anytime.</span>
+      </label>
+      <div class="buy-auto-on hidden" id="buyAutoOn"></div>
       <p class="buy-err note err hidden"></p>
-      <p class="buy-foot muted">Secure checkout by Stripe. Need an invoice for a bigger package? Email hello@tryprospectly.com.</p>
+      <p class="buy-foot muted">Secure checkout by Stripe. Your card details never touch Prospectly.</p>
     </div>`;
   document.body.appendChild(sheet);
 
@@ -42,7 +49,71 @@
     showToast.t = setTimeout(() => toast.classList.add("hidden"), ms);
   }
 
-  function open() { sheet.classList.remove("hidden"); sheet.querySelector(".buy-err").classList.add("hidden"); sheet.querySelector(".buy-pack.pop")?.focus(); }
+  function open() {
+    sheet.classList.remove("hidden");
+    sheet.querySelector(".buy-err").classList.add("hidden");
+    sheet.querySelector(".buy-pack.pop")?.focus();
+    loadAuto();
+  }
+
+  // ---- Auto top-up status ------------------------------------------------------------
+  let auto = null;
+  const $s = (sel) => sheet.querySelector(sel);
+  async function loadAuto() {
+    try {
+      const r = await fetch("/api/me/account", { cache: "no-store" });
+      if (!r.ok) return;
+      const a = await r.json();
+      auto = a.autoTopup || null;
+      renderAuto();
+    } catch {}
+  }
+  function renderAuto() {
+    const box = $s("#buyAutoOn");
+    const on = auto?.enabled;
+    $s("#buyAutoOpt").classList.toggle("hidden", !!on);
+    if (!auto || (!on && !auto.lastError && !auto.cardOnFile)) { box.classList.add("hidden"); return; }
+    const card = auto.card ? `${auto.card.brand[0].toUpperCase()}${auto.card.brand.slice(1)} •••• ${esc(auto.card.last4 || "")}` : "your saved card";
+    const packOpts = PACKS.map((p) => `<option value="${p.key}" ${p.key === auto.pack ? "selected" : ""}>${esc(p.name)}: ${p.credits} credits for $${p.price}</option>`).join("");
+    const atOpts = [5, 10, 25, 50].map((n) => `<option value="${n}" ${n === auto.threshold ? "selected" : ""}>${n}</option>`).join("");
+    box.classList.remove("hidden");
+    box.innerHTML = on
+      ? `<div class="buy-auto-title"><span class="buy-dot"></span>Auto top-up is on</div>
+         <p>When you drop below <b>${auto.threshold}</b> credits, we charge ${card} <b>$${auto.price}</b> for <b>${auto.credits}</b> credits.</p>
+         <div class="buy-auto-edit">
+           <label>Pack <select id="autoPack">${packOpts}</select></label>
+           <label>Below <select id="autoAt">${atOpts}</select> credits</label>
+           <button type="button" class="btn-secondary" id="autoSave">Save</button>
+           <button type="button" class="text-btn" id="autoOff">Turn off</button>
+         </div>`
+      : `<div class="buy-auto-title">${auto.lastError ? "Auto top-up is paused" : "Auto top-up is off"}</div>
+         ${auto.lastError ? `<p class="err-text">${esc(auto.lastError)}</p>` : ""}
+         ${auto.cardOnFile ? `<p>Turn it back on with ${card}, or buy a pack with auto top-up ticked to use a different card.</p>
+         <div class="buy-auto-edit">
+           <label>Pack <select id="autoPack">${packOpts}</select></label>
+           <label>Below <select id="autoAt">${atOpts}</select> credits</label>
+           <button type="button" class="btn-secondary" id="autoOnBtn">Turn on</button>
+         </div>` : ""}`;
+  }
+  async function saveAuto(body) {
+    const err = $s(".buy-err");
+    err.classList.add("hidden");
+    try {
+      const r = await fetch("/api/billing/auto-topup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Couldn't update auto top-up.");
+      auto = d;
+      renderAuto();
+      showToast(d.enabled ? `Auto top-up on: below ${d.threshold} credits, we'll add ${d.credits}.` : "Auto top-up turned off.");
+    } catch (e) {
+      err.textContent = e.message;
+      err.classList.remove("hidden");
+    }
+  }
+  sheet.addEventListener("click", (e) => {
+    if (e.target.id === "autoOff") saveAuto({ enabled: false });
+    if (e.target.id === "autoSave" || e.target.id === "autoOnBtn") saveAuto({ enabled: true, pack: $s("#autoPack").value, threshold: Number($s("#autoAt").value) });
+  });
   function close() { sheet.classList.add("hidden"); }
   sheet.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
@@ -52,7 +123,8 @@
     err.classList.add("hidden");
     if (btn) { btn.disabled = true; btn.classList.add("loading"); }
     try {
-      const res = await fetch("/api/billing/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pack }) });
+      const withAuto = $s("#buyAuto")?.checked && !auto?.enabled;
+      const res = await fetch("/api/billing/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pack, ...(withAuto ? { autoTopup: { threshold: Number($s("#buyAutoAt").value) } } : {}) }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || "Couldn't start checkout.");
       location.href = data.url;
