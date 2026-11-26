@@ -228,7 +228,7 @@ function cardHtml(s) {
         </div>
         <div class="role">${esc(p.title || "—")}${p.company ? ` · <strong>${esc(p.company)}</strong>` : ""}</div>
         <div class="meta">
-          ${p.location ? `<span>📍 ${esc(p.location)}</span>` : ""}
+          ${p.location ? `<span title="${p.location_source === "home" ? "Where they live" : p.location_source === "current job" ? "Location of their current job (home location not included in your PDL plan)" : "Only the country is available on your PDL plan"}">📍 ${esc(p.location)}${p.location_source && p.location_source !== "home" ? ` <span class="loc-src">(${esc(p.location_source)})</span>` : ""}</span>` : ""}
           ${p.years_experience != null ? `<span>${p.years_experience} yrs experience</span>` : ""}
           ${p.company_industry ? `<span>${esc(p.company_industry)}</span>` : ""}
         </div>
@@ -257,12 +257,12 @@ function detailsHtml(p, ct) {
     <h5>Experience</h5>
     ${p.experience.length ? `<ul class="timeline">${p.experience.map((x) => `
       <li><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${esc(x.company)}` : ""}</div>
-      <div class="when">${fmtDate(x.start)}${x.start || x.end ? " – " : ""}${fmtDate(x.end)}${x.company_size ? ` · ${esc(x.company_size)} employees` : ""}</div>
+      <div class="when">${x.location ? `${esc(x.location)} · ` : ""}${fmtDate(x.start)}${x.start || x.end ? " – " : ""}${fmtDate(x.end)}${x.company_size ? ` · ${esc(x.company_size)} employees` : ""}</div>
       ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}</li>`).join("")}</ul>` : `<span class="muted">Not listed</span>`}
     <h5>Education</h5>
     ${p.education.length ? p.education.map((x) => `<div>${esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</div>`).join("") : `<span class="muted">Not listed</span>`}
     <h5>Skills</h5>${chips(p.skills)}
-    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">No contact details in this PDL record</span>`}</div>`;
+    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">${ct.masked ? "This person has contact details in PDL, but your PDL plan doesn't include them" : "No contact details in this PDL record"}</span>`}</div>`;
 }
 
 $("#cards").addEventListener("click", (e) => {

@@ -164,3 +164,4 @@ button.ghost:hover { background: var(--bg); }
 .timeline .when { color: var(--muted); font-size: 12px; }
 .timeline .sum { color: var(--muted); font-size: 13px; margin-top: 2px; }
 .contact a { color: var(--accent); }
+.loc-src { font-size: 12px; opacity: .8; }
