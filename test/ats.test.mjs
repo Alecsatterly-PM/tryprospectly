@@ -127,3 +127,13 @@ test("billing webhooks grant credits once per payment", async () => {
   await handleEvent({ type: "invoice.paid", data: { object: inv } }, store);
   assert.equal(acc.balanceOf(await acc.getAccount(store, user)), 1210);
 });
+
+test("admin requires a passcode in production", async () => {
+  const { adminAllowed } = await import("../lib/runs.js");
+  const prod = (pass) => (k) => ({ SUPABASE_URL: "https://x.supabase.co", ADMIN_PASSCODE: pass })[k];
+  assert.equal(adminAllowed(prod(undefined), ""), false);
+  assert.equal(adminAllowed(prod(undefined), "anything"), false);
+  assert.equal(adminAllowed(prod("s3cret-code"), "nope"), false);
+  assert.equal(adminAllowed(prod("s3cret-code"), "s3cret-code"), true);
+  assert.equal(adminAllowed((k) => ({ DEMO_MODE: "true" })[k], undefined), true);
+});
