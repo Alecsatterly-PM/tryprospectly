@@ -138,6 +138,22 @@ profile counts; the recruiter taps one to swap it in or keeps their own. If they
 unusual title, the button first asks them to confirm ("Search anyway"). The search planner is also told
 to base the search on what the job is, not on unusual wording in the title.
 
+### Market insights (no credits)
+
+After a search, **Shortlist | Market insights** switches to a dashboard built without spending credits:
+
+- **Market size:** people matching each search step (totals returned free with the search's paid call).
+- **Title market:** how many profiles carry each title in the search (free autocomplete).
+- **Talent profile** from profiles already unlocked (this search plus matching profiles in the library):
+  current and past employers, industries, top skills, time in current role, typical time per job, total
+  experience, seniority, education and where they live. Labeled as a sample; it grows with the library.
+- **Salary:** official US Bureau of Labor Statistics (OEWS) wage percentiles and employment for the role's
+  occupation in the job's metro area when `BLS_API_KEY` is set (free key: https://data.bls.gov/registrationEngine/),
+  cached 30 days; otherwise a clearly labeled Claude estimate. Claude maps the role to its SOC occupation
+  code and the location to its metro (CBSA) code.
+
+Open job postings (true demand) aren't included; employer lists show who currently employs the talent.
+
 ### Weighted scoring
 
 Claude grades every candidate 0–100 on each factor separately; the app combines the grades with

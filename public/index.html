@@ -197,6 +197,13 @@
 
     <div id="error" class="glass error hidden"></div>
 
+    <div class="seg view-seg hidden" id="viewSeg" role="tablist" aria-label="Results view">
+      <button type="button" data-v="shortlist" role="tab" class="on">Shortlist</button>
+      <button type="button" data-v="insights" role="tab">Market insights</button>
+    </div>
+
+    <section id="insights" class="insights hidden" aria-label="Market insights"></section>
+
     <div id="resultsHead" class="results-head hidden">
       <div>
         <h2 id="resultsTitle">Shortlist</h2>
@@ -225,5 +232,6 @@
 
 <script src="app.js"></script>
 <script src="assist.js"></script>
+<script src="insights.js"></script>
 </body>
 </html>

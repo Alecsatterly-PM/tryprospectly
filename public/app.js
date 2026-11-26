@@ -340,6 +340,9 @@ function setRunning(on) {
     $("#error").classList.add("hidden");
     $("#planBox").classList.add("hidden");
     $("#resultsHead").classList.add("hidden");
+    $("#viewSeg").classList.add("hidden");
+    $("#insights").classList.add("hidden");
+    $("#insights").innerHTML = "";
     $("#cards").innerHTML = "";
     $("#progressLog").innerHTML = "";
     $("#progressTitle").textContent = "Reading your brief…";
@@ -435,6 +438,21 @@ document.querySelectorAll("#filterSeg button").forEach((b) =>
   }),
 );
 
+// Shortlist / Market insights switch.
+let view = "shortlist";
+function setView(v) {
+  view = v;
+  syncSeg("#viewSeg", v);
+  const ins = v === "insights";
+  $("#insights").classList.toggle("hidden", !ins);
+  $("#cards").classList.toggle("hidden", ins);
+  $("#resultsHead").classList.toggle("hidden", ins);
+}
+$("#viewSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (b) setView(b.dataset.v);
+});
+
 function showCredits(n) {
   save(CREDITS_KEY, n);
   const p = $("#creditsPill");
@@ -448,6 +466,9 @@ function renderResults() {
   if (!lastResult) return;
   const { shortlist, stats } = lastResult;
   $("#resultsHead").classList.remove("hidden");
+  $("#viewSeg").classList.remove("hidden");
+  window.renderInsights?.($("#insights"), lastResult.insights);
+  setView(view);
   if (!shortlist.length) {
     $("#resultsTitle").textContent = "No candidates found";
     $("#resultsStats").innerHTML = `<span class="muted">Try a broader title, a bigger radius, or fewer must-haves.</span>`;

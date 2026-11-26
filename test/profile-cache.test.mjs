@@ -16,6 +16,7 @@ const raw = {
 const plan = { role_summary:"", title_variants:["senior backend engineer"], title_keywords:["backend"], seniority_levels:[], must_have_skills:["go"], nice_to_have_skills:[], industries:[], min_years_experience:null, max_years_experience:null,
   location:{remote_ok:false, locality:"austin", metro:"austin, texas", region:"texas", country:"united states"}, exclude_titles:["intern"], exclude_companies:[], evaluation_criteria:["x"], explanation:"" };
 mock.module(root + "/lib/claude.js", { namedExports: {
+  extractStructured: async () => { throw new Error("no Claude in this test"); }, // insights must cope
   planSearch: async () => plan,
   rankBatch: async (_j, _p, batch) => batch.map((c, i) => ({ id: c.id, scores: { current_title: 80 - i, location: 80, past_titles: 80, skills: 80, education: 80, experience: 80, industry: 80 }, meets_must_haves: true, headline: "", rationale: "", strengths: [], gaps: [] })),
 }});
@@ -58,6 +59,11 @@ test("first search buys only 10 and reports the full match count for free", asyn
   assert.equal(r.stats.matchCount.total, 100);
   assert.equal(r.shortlist.length, 10);
   assert.equal(r.shortlist.every((s) => !s.saved), true);
+  // Market insights come back without extra credits, even when salary data is unavailable.
+  assert.equal(r.insights.talent.sampleSize, 10);
+  assert.equal(r.insights.talent.employers[0].name, "Example Co");
+  assert.equal(r.insights.salary, null);
+  assert.deepEqual(calls, [{ size: 10, excluded: 0 }], "no extra paid calls for insights");
 });
 
 test("second search reuses the 10 saved, buys 10 different ones, count still 100", async () => {

@@ -465,3 +465,47 @@ button { font: inherit; cursor: pointer; }
 @media (max-width: 980px) {
   input:not([type=range]):not([type=checkbox]), textarea, select { font-size: 16px !important; }
 }
+
+/* Market insights ------------------------------------------------------------- */
+.view-seg { align-self: flex-start; }
+.view-seg button { padding: 8px 18px; }
+.insights { display: flex; flex-direction: column; gap: 14px; }
+.ins-empty { padding: 28px; text-align: center; color: var(--muted); }
+.ins-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 4px 4px 0; }
+.ins-hero { font-family: var(--font-display); font-size: 52px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+.ins-hero-label { margin-top: 6px; color: var(--muted); font-size: 14px; max-width: 520px; }
+.ins-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1180px) { .ins-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ins-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ins-hero { font-size: 44px; } }
+.ins-tile { padding: 14px 16px; border-radius: 18px; }
+.t-val { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.t-label { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.t-sub { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+.ins-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .ins-grid { grid-template-columns: 1fr; } }
+.ins-card { padding: 16px 18px; border-radius: var(--r-lg); min-width: 0; }
+.ins-card h4 { margin: 0 0 12px; font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+.ins-note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.ins-note .est { color: var(--possible); font-weight: 600; }
+.ins-foot { margin: 2px 6px 8px; font-size: 12.5px; color: var(--muted); }
+
+/* Meter list: name, bar, figure per row */
+.meters { display: flex; flex-direction: column; gap: 9px; }
+.meter { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(60px, 1fr) auto; align-items: center; gap: 12px; font-size: 13.5px; }
+.m-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-track { height: 8px; border-radius: 0 4px 4px 0; background: var(--fill); overflow: hidden; }
+.m-fill { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.m-fig { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12.5px; min-width: 34px; text-align: right; }
+@media (max-width: 420px) { .meter { grid-template-columns: minmax(0, 1fr) auto; } .m-track { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Salary range */
+.sal-bar { position: relative; height: 26px; margin: 6px 0 4px; }
+.sal-track { position: absolute; left: 0; right: 0; top: 11px; height: 4px; border-radius: 4px; background: var(--fill-strong); }
+.sal-iqr { position: absolute; top: 7px; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.sal-mid { position: absolute; top: 3px; width: 4px; height: 20px; margin-left: -2px; border-radius: 4px; background: var(--accent); box-shadow: 0 0 0 2px var(--glass-strong); }
+.sal-axis { position: relative; display: flex; justify-content: space-between; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; min-height: 36px; }
+.sal-axis small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.sal-axis > span:last-child { text-align: right; }
+.sal-axis-mid { position: absolute; transform: translateX(-50%); text-align: center; color: var(--accent); }
+.sal-posted { margin: 10px 0 0; font-size: 13.5px; }
+@media (max-width: 420px) { .meters { gap: 12px; } .meter { row-gap: 5px; } }
