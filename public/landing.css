@@ -138,3 +138,10 @@
 .l-copy { font-size: 13px; }
 .l-footer { align-items: flex-end; }
 @media (max-width: 760px) { .l-footer { flex-direction: column; align-items: flex-start; gap: 14px; } }
+
+/* Supported ATSs strip */
+.l-works { max-width: var(--maxw); margin: 0 auto; padding: 8px 24px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.l-works p { margin: 0; color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+.ats-logos-lg { justify-content: center; gap: 10px; }
+.ats-logos-lg li { padding: 7px 16px 7px 8px; font-size: 15px; gap: 10px; }
+.ats-logos-lg img { width: 28px; height: 28px; border-radius: 8px; }

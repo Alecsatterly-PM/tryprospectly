@@ -215,6 +215,9 @@ const fmtAgo = (d) => {
   return days <= 0 ? "Posted today" : days === 1 ? "Posted yesterday" : days < 31 ? `Posted ${days} days ago` : `Posted ${fmtPosted(d)}`;
 };
 
+const ATS_LOGOS = { greenhouse: "greenhouse.svg", lever: "lever.png", smartrecruiters: "smartrecruiters.png", ashby: "ashby.png", workable: "workable.png", recruitee: "recruitee.png" };
+const atsLogo = (ats) => (ATS_LOGOS[ats] ? `<img class="ats-logo" src="/brand/ats/${ATS_LOGOS[ats]}" alt="" width="16" height="16" />` : "");
+
 function renderJobList() {
   const list = $("#reqList");
   if (atsConn?.sample) {
@@ -254,7 +257,7 @@ function showAtsState() {
 
 async function loadAtsJobs() {
   const q = $("#atsFilter").value.trim();
-  $("#atsSub").textContent = `${atsConn.atsName} · loading jobs…`;
+  $("#atsSub").innerHTML = `${atsLogo(atsConn.ats)}${esc(atsConn.atsName)} · loading jobs…`;
   if (!atsJobsList.length) $("#reqList").innerHTML = `<div class="muted sm">Loading open jobs…</div>`;
   try {
     const params = new URLSearchParams({ ats: atsConn.ats, company: atsConn.company, q });
@@ -264,13 +267,13 @@ async function loadAtsJobs() {
     if ($("#atsFilter").value.trim() !== q) return; // a newer filter is on its way
     atsJobsList = data.jobs || [];
     const n = data.total;
-    $("#atsSub").textContent = `${data.atsName} · ${q ? `${n} matching` : `${n} open`} job${n === 1 ? "" : "s"}`;
+    $("#atsSub").innerHTML = `${atsLogo(data.ats)}${esc(data.atsName)} · ${q ? `${n} matching` : `${n} open`} job${n === 1 ? "" : "s"}`;
     const more = $("#atsMore");
     more.classList.toggle("hidden", n <= atsJobsList.length);
     more.textContent = `Showing the ${atsJobsList.length} newest. Filter to find a specific job.`;
     renderJobList();
   } catch (e) {
-    $("#atsSub").textContent = atsConn.atsName;
+    $("#atsSub").innerHTML = `${atsLogo(atsConn.ats)}${esc(atsConn.atsName)}`;
     $("#reqList").innerHTML = `<div class="note err">${esc(e.message)}</div>`;
   }
 }
