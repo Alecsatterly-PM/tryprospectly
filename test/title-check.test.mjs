@@ -39,3 +39,14 @@ test("a rare title (a handful of profiles) is flagged too", async () => {
   assert.equal(r.status, "rare");
   assert.equal(r.count, 12);
 });
+
+test("when profile counts are rate limited, Claude still judges the title instead of letting it through", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("{}", { status: 429 });
+  try {
+    const r = await checkTitle({ title: "Chief Wizard of Shed Builders" });
+    assert.equal(r.status, "rare");
+    assert.equal(r.count, null);
+    assert.ok(r.suggestions.length > 0);
+  } finally { globalThis.fetch = realFetch; }
+});

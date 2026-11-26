@@ -76,7 +76,7 @@
           active = -1;
           render();
         } catch (e) { if (e.name !== "AbortError") close(); }
-      }, 220);
+      }, 300); // a typing pause, to stay well inside the shared 60-a-minute lookup limit
     });
 
     function choose(i) {
@@ -105,6 +105,8 @@
       if (e.key === "ArrowDown") { e.preventDefault(); active = (active + 1) % items.length; render(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); active = (active - 1 + items.length) % items.length; render(); }
       else if ((e.key === "Enter" || e.key === "Tab") && active >= 0) { e.preventDefault(); choose(active); }
+      // Enter with the list open but nothing highlighted closes the list; it never starts a search.
+      else if (e.key === "Enter") { e.preventDefault(); close(); }
       else if (e.key === "Escape") { close(); }
     });
     // mousedown (not click) so the input doesn't blur before the choice registers.
@@ -186,9 +188,18 @@
 
   function hideTitleCard() { titleCard.classList.add("hidden"); titleCard.innerHTML = ""; }
 
-  async function runTitleCheck() {
+  // Returns a promise that settles once the current title has been checked, so a
+  // search can wait for it. A check already running for the same title is reused.
+  let titlePending = Promise.resolve();
+  function runTitleCheck() {
     const title = titleEl.value.trim();
-    if (!title || title === titleState.checked) return;
+    if (!title) return Promise.resolve();
+    if (title === titleState.checked) return titlePending;
+    titlePending = doTitleCheck(title);
+    return titlePending;
+  }
+
+  async function doTitleCheck(title) {
     titleState.checked = title;
     titleCtrl?.abort();
     titleCtrl = new AbortController();
@@ -205,13 +216,13 @@
     if (titleEl.value.trim() !== title) return; // edited meanwhile
     titleState.status = r.status;
     if (r.status !== "rare" || titleState.kept.has(title.toLowerCase())) return hideTitleCard();
-    const few = r.count ? `Only about ${fmtCount(r.count)} profiles use` : "Almost no candidates use";
+    const few = r.count == null ? "Few candidates are likely to use" : r.count ? `Only about ${fmtCount(r.count)} profiles use` : "Almost no candidates use";
     titleCard.className = "title-check";
     titleCard.innerHTML = `
       <div class="tc-head"><b>${few} “${escHtml(title)}”.</b> It may be an internal or client title, so the search would find very few people.</div>
       ${r.suggestions?.length ? `<div class="tc-sub">Candidates usually go by:</div>
       <div class="tc-opts">${r.suggestions.map((sug) => `<button type="button" class="tc-opt" data-t="${escHtml(sug.title)}">
-        <span>${escHtml(sug.title)}</span><span class="ta-count">${fmtCount(sug.count)} profiles</span></button>`).join("")}</div>` :
+        <span>${escHtml(sug.title)}</span>${sug.count ? `<span class="ta-count">${fmtCount(sug.count)} profiles</span>` : ""}</button>`).join("")}</div>` :
         `<div class="tc-sub">Try the title people in this role put on their profiles.</div>`}
       <button type="button" class="tc-keep">Keep my title</button>`;
   }
@@ -241,6 +252,13 @@
   window.titleNeedsReview = () => {
     const t = titleEl.value.trim().toLowerCase();
     return titleState.status === "rare" && !titleState.kept.has(t) && !titleCard.classList.contains("hidden") ? titleCard : null;
+  };
+  // Before a search: make sure the title as it is now has been checked (the recruiter may
+  // have typed and pressed Enter without leaving the field), then report.
+  window.ensureTitleChecked = async () => {
+    clearTimeout(titleTimer);
+    await runTitleCheck().catch(() => {});
+    return window.titleNeedsReview();
   };
 
   // ---- Wire up ---------------------------------------------------------------------------

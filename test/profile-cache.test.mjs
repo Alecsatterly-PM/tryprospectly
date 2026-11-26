@@ -135,3 +135,11 @@ test("commute radius: only towns within the radius, each tied to its state", asy
   assert.equal(matchesTier(e("philadelphia", "pennsylvania"), { ...p, location: { ...loc, radius: 30 } }, tiers[0]), true);
   assert.equal(matchesTier({ ...e(null, "pennsylvania"), nc: "lansdale", nr: 20 }, p, tiers[0]), true, "verified by an earlier commute search");
 });
+
+test("0 new profiles = library only: no paid call at all", async () => {
+  calls.length = 0;
+  const r = await run("run-zero-0005", { maxNew: 0, shortlistSize: 5 });
+  assert.equal(calls.length, 0);
+  assert.equal(r.stats.bought, 0);
+  assert.ok(r.stats.fromSaved > 0, "still screens saved profiles");
+});

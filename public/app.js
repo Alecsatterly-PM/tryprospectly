@@ -113,12 +113,35 @@ function setPageStep(step) {
   const changed = main.dataset.step && main.dataset.step !== step;
   main.dataset.step = step;
   if (changed && matchMedia("(min-width: 981px)").matches) window.scrollTo({ top: 0, behavior: "smooth" });
+  // Any step already reached can be clicked to go back (or forward again to results).
+  const reachable = { choose: true, brief: !!currentSource && !!form.elements.title.value.trim(), review: !!lastResult };
   document.querySelectorAll("#pageSteps li").forEach((li, i) => {
     li.classList.toggle("done", i < idx);
     li.classList.toggle("active", i === idx);
     if (i === idx) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    const canGo = i !== idx && reachable[li.dataset.ps];
+    li.classList.toggle("link", canGo);
+    if (canGo) { li.setAttribute("role", "button"); li.tabIndex = 0; } else { li.removeAttribute("role"); li.removeAttribute("tabindex"); }
   });
 }
+
+function goToStep(step) {
+  if (step === "choose") return showChooser();
+  if (!currentSource) return;
+  $("#startPanel").classList.add("hidden");
+  $("#sourceBar").classList.remove("hidden");
+  form.classList.remove("hidden");
+  if (step === "review" && lastResult) return setPageStep("review");
+  if (step === "brief") setPageStep("brief");
+}
+$("#pageSteps").addEventListener("click", (e) => {
+  const li = e.target.closest("li.link");
+  if (li) goToStep(li.dataset.ps);
+});
+$("#pageSteps").addEventListener("keydown", (e) => {
+  const li = e.target.closest("li.link");
+  if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goToStep(li.dataset.ps); }
+});
 
 // Header menu.
 $("#menuBtn").addEventListener("click", (e) => {
@@ -148,7 +171,7 @@ function showForm(source) {
   $("#sourceBar").classList.remove("hidden");
   form.classList.remove("hidden");
   updateLocationUI();
-  setPageStep(lastResult ? "review" : "brief");
+  setPageStep("brief"); // a newly chosen job starts at the brief, even if older results exist
   $("#empty h3").textContent = "Review the brief, then find candidates";
   $("#empty p").textContent = "Check the title, location and must-haves. Each candidate comes back with a fit score, why they match, and what to probe in a first call.";
 }
@@ -299,8 +322,15 @@ document.addEventListener("click", (e) => {
 });
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  // Don't spend credits on a title almost nobody uses without one confirmation.
-  const review = window.titleNeedsReview?.();
+  // Don't spend credits on a title almost nobody uses without one confirmation. The title
+  // may have just been typed (Enter without leaving the field), so check it now if needed.
+  let review = null;
+  if (!confirmRareTitle && window.ensureTitleChecked) {
+    const btn = $("#runBtn");
+    btn.disabled = true;
+    btn.textContent = "Checking title…";
+    try { review = await window.ensureTitleChecked(); } finally { btn.disabled = false; btn.textContent = "Find candidates"; }
+  }
   if (review && !confirmRareTitle) {
     confirmRareTitle = true;
     review.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -311,7 +341,8 @@ form.addEventListener("submit", async (e) => {
   confirmRareTitle = false;
   const job = readForm();
   if (currentSource) job.source = currentSource.id ? `Workday ${currentSource.id}` : currentSource.kind;
-  const options = { maxNew: Number(job.maxNew) || 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };
+  const mn = job.maxNew === "" || job.maxNew == null ? NaN : Number(job.maxNew);
+  const options = { maxNew: Number.isFinite(mn) ? Math.max(0, Math.min(100, Math.round(mn))) : 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };
   delete job.maxNew; delete job.shortlistSize; delete job.poolSize;
 
   setRunning(true);
@@ -494,7 +525,7 @@ function showCredits(n) {
   p.textContent = `${n.toLocaleString()} credits`;
   p.classList.toggle("low", n < 20);
   p.classList.remove("hidden");
-  $("#creditHint").textContent = `1 credit each · ${n.toLocaleString()} left. Profiles you've unlocked before are free.`;
+  $("#creditHint").textContent = `1 credit each · ${n.toLocaleString()} left. Profiles you've unlocked before are free; set 0 to search only those.`;
 }
 
 function renderResults() {
