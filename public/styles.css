@@ -702,3 +702,49 @@ input:focus, textarea:focus { background: var(--glass-strong); box-shadow: inset
 /* Insights hero in the editorial style */
 .ins-hero { font-weight: 600; letter-spacing: -0.04em; }
 .m-fill { background: var(--accent); }
+
+/* ==========================================================================
+   Desktop focus layout: steps 1-2 are one centered column; step 3 goes back
+   to brief-left / results-right. (Phones keep the single-column flow.)
+   ========================================================================== */
+@media (min-width: 981px) {
+  .layout[data-step="choose"], .layout[data-step="brief"] { grid-template-columns: minmax(0, 1fr); }
+  .layout[data-step="choose"] .page-head, .layout[data-step="brief"] .page-head { max-width: 920px; width: 100%; margin: 0 auto; }
+  .layout[data-step="choose"] .results, .layout[data-step="brief"] .results { display: none; }
+  .layout[data-step="choose"] .brief, .layout[data-step="brief"] .brief {
+    position: static; max-height: none; overflow: visible; max-width: 920px; width: 100%; margin: 0 auto; padding: 0;
+  }
+
+  /* Step 1: requisitions as cards side by side */
+  .layout[data-step="choose"] .start { padding: 18px; }
+  .layout[data-step="choose"] .req-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .layout[data-step="choose"] .req { display: flex; flex-direction: column; justify-content: space-between; min-height: 132px; padding: 16px; }
+  .layout[data-step="choose"] .req-top { flex-direction: column-reverse; gap: 6px; }
+  .layout[data-step="choose"] .req-title { font-size: 16px; }
+  .layout[data-step="choose"] #src-link, .layout[data-step="choose"] #src-new { max-width: 620px; }
+
+  /* Step 2: two-column brief */
+  .layout[data-step="brief"] form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .layout[data-step="brief"] form > * { min-width: 0; }
+  .layout[data-step="brief"] form > fieldset.group:first-of-type { grid-column: 1 / -1; padding: 18px 20px 20px; }
+  .layout[data-step="brief"] form > fieldset.group:first-of-type textarea[name="description"] { min-height: 150px; }
+  .layout[data-step="brief"] form > fieldset.group:first-of-type .field:has([name="title"]),
+  .layout[data-step="brief"] form > fieldset.group:first-of-type .field:has([name="experience"]) { max-width: 100%; }
+  .layout[data-step="brief"] .group { padding: 16px 18px 18px; }
+  .layout[data-step="brief"] form > fieldset.group:last-of-type { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+  .layout[data-step="brief"] form > fieldset.group:last-of-type legend { grid-column: 1 / -1; }
+  .layout[data-step="brief"] form > fieldset.group:last-of-type .stepper-row + .stepper-row { margin-top: 0; padding-top: 0; border-top: 0; }
+  .layout[data-step="brief"] .source-bar { margin-bottom: 16px; }
+
+  /* Pinned action bar, like the phone */
+  .layout[data-step="brief"] .actions {
+    grid-column: 1 / -1; position: sticky; bottom: 18px; z-index: 20; margin-top: 4px;
+    flex-direction: row-reverse; align-items: stretch; gap: 10px; padding: 10px;
+    background: #151515; border-radius: 22px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+  }
+  .layout[data-step="brief"] .actions .btn-primary { flex: 1.4; background: #f3f2ee; color: #151515; padding: 14px 20px; font-size: 16px; }
+  .layout[data-step="brief"] .actions .text-btn { flex: 1; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; color: #f3f2ee; font-weight: 500; }
+
+  /* Step 3: brief on the left, a little more compact */
+  .layout[data-step="review"] .page-head h1 { font-size: 36px; }
+}

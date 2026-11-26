@@ -107,6 +107,12 @@ let requisitions = [];
 const PAGE_STEPS = ["choose", "brief", "review"];
 function setPageStep(step) {
   const idx = PAGE_STEPS.indexOf(step);
+  // Drives the layout: steps 1-2 are a centered, focused column on desktop;
+  // step 3 puts the brief on the left and results on the right.
+  const main = document.querySelector("main.layout");
+  const changed = main.dataset.step && main.dataset.step !== step;
+  main.dataset.step = step;
+  if (changed && matchMedia("(min-width: 981px)").matches) window.scrollTo({ top: 0, behavior: "smooth" });
   document.querySelectorAll("#pageSteps li").forEach((li, i) => {
     li.classList.toggle("done", i < idx);
     li.classList.toggle("active", i === idx);
@@ -375,6 +381,7 @@ function setRunning(on) {
     $("#progressTitle").textContent = "Reading your brief…";
     $("#progress").classList.remove("hidden", "done");
     setStep("plan");
+    setPageStep("review"); // desktop: brief moves to the left, progress and results on the right
     // On phones the results are below the form: take the recruiter there.
     if (matchMedia("(max-width: 980px)").matches) $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
   }
