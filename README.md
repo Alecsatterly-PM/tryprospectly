@@ -115,3 +115,16 @@ lib/pdl.js         PDL query builder with step-by-step widening, API client, pro
 lib/demo.js        Offline sample data for DEMO_MODE
 public/            The web UI (plain HTML/CSS/JS)
 ```
+
+### Deploying on Netlify
+
+`netlify.toml` serves `public/` as the site and `netlify/functions/` as the API:
+
+- `POST /api/source/start` is a **background function** (up to 15 minutes), because a full run takes
+  longer than the 60-second limit for normal functions. It saves progress and the shortlist to Netlify Blobs.
+- `GET /api/source/status?id=…` returns that progress; the UI polls it every 2 seconds.
+- `GET /api/config` tells the UI which API keys are set.
+
+Set `PDL_API_KEY` and `ANTHROPIC_API_KEY` under **Project configuration → Environment variables**
+(scope must include Functions), then redeploy: functions only pick up variables at deploy time.
+The local Express server (`npm start`) exposes the same endpoints with an in-memory store.
