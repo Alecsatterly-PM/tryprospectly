@@ -463,8 +463,25 @@ window.prospectlyAuth?.requireUser().then((user) => {
 $("#signOut").addEventListener("click", () => window.prospectlyAuth.signOut());
 
 let restoring = false;
+// From Jobs/Projects → "Search again": load that job's brief and keep using its project.
+const againId = new URLSearchParams(location.search).get("project");
+if (againId) {
+  history.replaceState(null, "", "/app");
+  fetch(`/api/me/projects?id=${encodeURIComponent(againId)}`, { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((p) => {
+      if (!p?.job) return showChooser();
+      fillForm(p.job);
+      showForm({ kind: p.job.sourceKind || "Job/project", name: p.title, ref: p.job.source || null, url: p.job.sourceUrl || null, project: p.id });
+      save("projectId", p.id);
+      added = new Map(Object.entries(p.shortlisted || {}).map(([k, v]) => [k, { note: v.note || "" }]));
+    })
+    .catch(() => showChooser());
+}
 // Resume where the recruiter left off: their job, and their last search if there was one.
-if (currentSource && form.elements.title.value) {
+if (againId) {
+  // the job/project's brief loads above
+} else if (currentSource && form.elements.title.value) {
   showForm(currentSource);
   resumeLastRun();
 } else showChooser();

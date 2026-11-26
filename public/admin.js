@@ -1,18 +1,29 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const PASS_KEY = "sourcing-agent:admin-pass";
 let rows = [];
 let open = null;
 
-function passcode() {
-  try { return sessionStorage.getItem(PASS_KEY) || ""; } catch { return ""; }
-}
-async function api(url) {
-  const res = await fetch(url, { headers: { "x-admin-passcode": passcode() }, cache: "no-store" });
-  if (res.status === 401) { $("#locked").classList.remove("hidden"); throw new Error("locked"); }
+// Admins sign in like everyone else; the server only allows Next Hustle admin emails.
+// (auth.js adds the signed-in user's token to every /api request.)
+async function api(url, opts = {}) {
+  const res = await fetch(url, { cache: "no-store", ...opts });
+  if (res.status === 401 || res.status === 403) {
+    const body = await res.json().catch(() => ({}));
+    locked(body.error || "Sign in with your Next Hustle email to continue.");
+    throw new Error("locked");
+  }
   if (!res.ok) throw new Error(`Request failed (${res.status})`);
   return res.json();
 }
+function locked(msg) {
+  $("#lockedMsg").textContent = msg;
+  $("#locked").classList.remove("hidden");
+  document.querySelectorAll(".tiles, .acct-panel, .table-panel, .admin-head .toolbar").forEach((el) => el.classList.add("hidden"));
+}
+$("#switchAccount").addEventListener("click", async () => {
+  await window.prospectlyAuth?.client?.auth.signOut();
+  location.href = `/login?next=${encodeURIComponent("/admin.html")}`;
+});
 
 async function load() {
   $("#error").classList.add("hidden");
@@ -124,12 +135,18 @@ $("#rows").addEventListener("click", (e) => {
 });
 $("#filter").addEventListener("input", renderRows);
 $("#refresh").addEventListener("click", load);
-$("#passForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  try { sessionStorage.setItem(PASS_KEY, $("#pass").value); } catch {}
+
+// Signed out? Sign in first (emailed code/link or Google), then come back here.
+(async () => {
+  const { enabled } = await window.prospectlyAuth.ready;
+  if (enabled) {
+    const user = await window.prospectlyAuth.getUser();
+    if (!user) { location.replace(`/login?next=${encodeURIComponent("/admin.html")}`); return; }
+    $("#adminWho").textContent = user.email || "";
+  }
+  document.documentElement.classList.remove("auth-pending");
   load();
-});
-load();
+})();
 
 // ---- Accounts and credits ------------------------------------------------------
 async function loadAccounts() {
@@ -144,7 +161,7 @@ $("#grantForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const res = await fetch("/api/admin/accounts", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-admin-passcode": passcode() },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: $("#grantEmail").value.trim(), amount: Number($("#grantAmount").value) }),
   });
   const data = await res.json().catch(() => ({}));

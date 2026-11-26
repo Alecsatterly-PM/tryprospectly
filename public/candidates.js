@@ -129,24 +129,80 @@
   $("#sort").addEventListener("change", renderAll);
 
   // ---- Jobs/projects list -------------------------------------------------------------
+  const plural = (n, one, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  function ago(t) {
+    if (!t) return "";
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "just now";
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `${h}h ago`;
+    const d = Math.round(h / 24);
+    return d < 14 ? `${d}d ago` : fmtDay(t);
+  }
+  const ATS = { greenhouse: ["Greenhouse", "greenhouse.svg"], lever: ["Lever", "lever.png"], smartrecruiters: ["SmartRecruiters", "smartrecruiters.png"], ashby: ["Ashby", "ashby.png"], workable: ["Workable", "workable.png"], recruitee: ["Recruitee", "recruitee.png"] };
+  function sourceBadge(src) {
+    if (!src) return "";
+    if (src.kind === "ats" && ATS[src.ats]) return `<span class="jb-src"><img src="/brand/ats/${ATS[src.ats][1]}" alt="" width="16" height="16" />${esc(ATS[src.ats][0])}</span>`;
+    if (src.kind === "linkedin") return `<span class="jb-src"><img src="/brand/linkedin.svg" alt="" width="16" height="16" />LinkedIn</span>`;
+    const icon = { link: "🔗", sample: "◇", text: "¶", new: "＋" }[src.kind] || "";
+    return `<span class="jb-src"><span class="jb-src-ic" aria-hidden="true">${icon}</span>${esc(src.kind === "link" ? "Job link" : src.label || "New job")}</span>`;
+  }
+  const HUES = [340, 18, 152, 205, 265, 40, 190, 300];
+  const hue = (name) => HUES[[...String(name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
+  function faces(p) {
+    const f = p.faces || [];
+    if (!f.length) return "";
+    const more = Math.max(0, (p.candidates || 0) - f.length);
+    return `<span class="jb-faces">${f.map((x) => `<span class="jb-face ${x.added ? "added" : ""}" style="--h:${hue(x.name)}" title="${esc(x.name)}${x.added ? " (added)" : ""}">${esc(initials(x.name))}</span>`).join("")}${more ? `<span class="jb-face more">+${more}</span>` : ""}</span>`;
+  }
+
   function renderProjects() {
+    const totals = projects.reduce((t, p) => ({ c: t.c + (p.candidates || 0), a: t.a + (p.shortlisted || 0), s: t.s + (p.strong || 0) }), { c: 0, a: 0, s: 0 });
+    const strip = projects.length ? `
+      <div class="jb-strip">
+        <div class="jb-kpis">
+          <span><b>${projects.length}</b> ${projects.length === 1 ? "job/project" : "jobs/projects"}</span>
+          <span><b>${totals.c.toLocaleString()}</b> ${totals.c === 1 ? "candidate" : "candidates"} found</span>
+          <span class="k-added"><b>${totals.a}</b> added to projects</span>
+          ${totals.s ? `<span class="k-strong"><b>${totals.s}</b> strong ${totals.s === 1 ? "fit" : "fits"}</span>` : ""}
+        </div>
+        <a class="btn-primary jb-new" href="/app">+ New search</a>
+      </div>` : "";
     $("#projectList").innerHTML = projects.length
-      ? projects.map((p) => `
-        <button type="button" class="cx-proj" data-id="${esc(p.id)}">
-          <span class="cx-proj-title">${esc(p.title)}</span>
-          <span class="cx-proj-meta">${[p.location, p.arrangement && cap(p.arrangement), `Updated ${fmtDay(p.updatedAt || p.createdAt)}`].filter(Boolean).map(esc).join(" · ")}</span>
-          <span class="cx-proj-stats">
-            ${p.shortlisted ? `<span class="s-added"><b>${p.shortlisted}</b> added</span>` : ""}
-            <span><b>${p.candidates}</b> candidates</span>
-            ${p.strong ? `<span class="s-strong"><b>${p.strong}</b> strong</span>` : ""}
-            ${p.good ? `<span class="s-good"><b>${p.good}</b> good</span>` : ""}
-          </span>
-        </button>`).join("")
+      ? strip + `<div class="jb-grid">${projects.map((p) => {
+          const arr = p.arrangement ? `<span class="jb-pill a-${esc(p.arrangement)}">${esc(cap(p.arrangement))}</span>` : "";
+          return `
+        <article class="jb-card" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="Open ${esc(p.title)}">
+          <div class="jb-top">${sourceBadge(p.source)}${arr}</div>
+          <h3 class="jb-title">${esc(p.title)}</h3>
+          ${p.location ? `<div class="jb-loc" title="${esc(p.location)}">${esc(p.location)}</div>` : ""}
+          <div class="jb-people">${faces(p)}</div>
+          <div class="jb-stats">
+            ${p.shortlisted ? `<span class="jb-stat s-added"><b>${p.shortlisted}</b> added</span>` : `<span class="jb-stat s-none">None added yet</span>`}
+            <span class="jb-stat"><b>${p.candidates}</b> ${p.candidates === 1 ? "candidate" : "candidates"}</span>
+            ${p.strong ? `<span class="jb-stat s-strong"><b>${p.strong}</b> strong</span>` : ""}
+            ${p.best ? `<span class="jb-stat s-best" title="Best fit score">Top fit <b>${p.best}</b></span>` : ""}
+          </div>
+          <div class="jb-foot">
+            <span class="muted">${plural(p.searches || 1, "search", "searches")} · updated ${esc(ago(p.updatedAt || p.createdAt))}</span>
+            <span class="jb-actions">
+              <a class="jb-again" href="/app?project=${encodeURIComponent(p.id)}" title="Open this job in Sourcing and find more candidates">Search again</a>
+              <span class="jb-open" aria-hidden="true">Open ›</span>
+            </span>
+          </div>
+        </article>`;
+        }).join("")}</div>`
       : empty("No jobs/projects yet", "Each job you source for becomes a job/project here, with its candidates, details and market snapshot.");
   }
   $("#projectList").addEventListener("click", (e) => {
-    const b = e.target.closest(".cx-proj");
+    if (e.target.closest(".jb-again, .jb-new")) return; // links
+    const b = e.target.closest(".jb-card");
     if (b) openProject(b.dataset.id);
+  });
+  $("#projectList").addEventListener("keydown", (e) => {
+    const b = e.target.closest(".jb-card");
+    if (b && (e.key === "Enter" || e.key === " ") && !e.target.closest("a")) { e.preventDefault(); openProject(b.dataset.id); }
   });
   $("#backToProjects").addEventListener("click", () => {
     history.replaceState(null, "", "/jobs");
@@ -256,7 +312,10 @@
       <div class="cx-kicker">Job/project</div>
       <h2>${esc(p.title)}</h2>
       <div class="muted">${[p.location, p.arrangement && cap(p.arrangement), `${p.searches} search${p.searches === 1 ? "" : "es"}`, `Updated ${fmtDay(p.updatedAt)}`].filter(Boolean).map(esc).join(" · ")}</div>
-      ${j.sourceUrl ? `<a class="cx-source-link" href="${esc(j.sourceUrl)}" target="_blank" rel="noopener">View original posting ↗</a>` : ""}`;
+      <div class="cx-head-actions">
+        <a class="btn-primary jb-again-btn" href="/app?project=${encodeURIComponent(p.id)}">Search again</a>
+        ${j.sourceUrl ? `<a class="cx-source-link" href="${esc(j.sourceUrl)}" target="_blank" rel="noopener">View original posting ↗</a>` : ""}
+      </div>`;
     renderProjectList();
     showJobTab(["candidates", "details", "insights"].includes(tab) ? tab : "candidates");
   }

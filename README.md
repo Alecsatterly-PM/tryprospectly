@@ -290,5 +290,12 @@ and the reason is shown in the Buy credits window. No invoices or subscriptions.
 - `scripts/stripe-setup.mjs`: creates the Products/Prices (lookup keys `prospectly_credits_*`) and
   the webhook endpoint, or updates its events. Safe to re-run.
 - Netlify env: `STRIPE_SECRET_KEY` (secret; a restricted `rk_` key is better), `STRIPE_WEBHOOK_SECRET`
-  (secret), `STRIPE_PUBLISHABLE_KEY`, `ADMIN_PASSCODE` (secret; admin is locked without it).
+  (secret), `STRIPE_PUBLISHABLE_KEY`.
   Optional `STRIPE_MANAGED_PAYMENTS=true` to make Stripe the merchant of record.
+
+## Admin page
+
+`/admin.html` (search log, accounts, adding credits) is for Next Hustle staff. Admins sign in like any
+user (emailed code/link or Google); the server then allows only verified `@nexthustle.com` emails on
+the list in `ADMIN_EMAILS` (default `alec@nexthustle.com,greg@nexthustle.com`). Anyone else sees
+"Next Hustle admins only". Locally, with sign-in off, it's open.

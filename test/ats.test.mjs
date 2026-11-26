@@ -137,12 +137,18 @@ test("billing webhooks grant credits once per payment", async () => {
   assert.equal(acc.balanceOf(a1), 235);
 });
 
-test("admin requires a passcode in production", async () => {
-  const { adminAllowed } = await import("../lib/runs.js");
-  const prod = (pass) => (k) => ({ SUPABASE_URL: "https://x.supabase.co", ADMIN_PASSCODE: pass })[k];
-  assert.equal(adminAllowed(prod(undefined), ""), false);
-  assert.equal(adminAllowed(prod(undefined), "anything"), false);
-  assert.equal(adminAllowed(prod("s3cret-code"), "nope"), false);
-  assert.equal(adminAllowed(prod("s3cret-code"), "s3cret-code"), true);
-  assert.equal(adminAllowed((k) => ({ DEMO_MODE: "true" })[k], undefined), true);
+test("admin is limited to verified Next Hustle emails on the list", async () => {
+  const { isAdminEmail, requireAdmin } = await import("../lib/auth.js");
+  const env = (k) => ({})[k];
+  assert.equal(isAdminEmail("alec@nexthustle.com", env), true);
+  assert.equal(isAdminEmail("Greg@NextHustle.com", env), true);
+  assert.equal(isAdminEmail("someone@nexthustle.com", env), false);
+  assert.equal(isAdminEmail("alec@nexthustle.com.evil.io", env), false);
+  assert.equal(isAdminEmail("alec@gmail.com", env), false);
+  const custom = (k) => ({ ADMIN_EMAILS: "ops@nexthustle.com, alec@gmail.com" })[k];
+  assert.equal(isAdminEmail("ops@nexthustle.com", custom), true);
+  assert.equal(isAdminEmail("alec@gmail.com", custom), false); // must still be @nexthustle.com
+  // With sign-in on, no token means no admin.
+  const on = (k) => ({ SUPABASE_URL: "https://x.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" })[k];
+  await assert.rejects(requireAdmin("", on), /sign in/i);
 });

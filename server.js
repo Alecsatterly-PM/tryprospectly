@@ -5,13 +5,13 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs/promises";
-import { validateRequest, executeRun, configInfo, listRuns, adminAllowed } from "./lib/runs.js";
+import { validateRequest, executeRun, configInfo, listRuns } from "./lib/runs.js";
 import { createProfileCache } from "./lib/profile-cache.js";
 import { listRequisitions } from "./lib/workday.js";
 import { handleAtsJobs, importAtsJob } from "./lib/ats.js";
 import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
-import { expressAuth } from "./lib/auth.js";
+import { expressAuth, requireAdmin } from "./lib/auth.js";
 import { createCheckout, verifyEvent, handleEvent, setAutoTopup, publicAutoTopup } from "./lib/billing.js";
 import { canSee, publicRun } from "./lib/runs.js";
 import { getAccount, publicAccount, listProjects, getProject, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
@@ -72,10 +72,13 @@ app.get("/api/me/candidates", async (req, res) => {
   if (req.query.id) { const c = await getCandidate(accountsStore(), req.user, String(req.query.id)); return c ? res.json(c) : res.status(404).json({ error: "Not found." }); }
   res.json({ candidates: await listCandidates(accountsStore(), req.user) });
 });
-const adminOk = (req) => adminAllowed((k) => process.env[k], req.get("x-admin-passcode"));
-app.get("/api/admin/accounts", async (req, res) => (adminOk(req) ? res.json({ accounts: await listAccounts(accountsStore()) }) : res.status(401).json({ error: "Admin passcode required." })));
+// Admin routes: Next Hustle admins only (verified @nexthustle.com email on the ADMIN_EMAILS list).
+const adminGate = async (req, res, next) => {
+  try { req.admin = await requireAdmin(req.get("authorization")); next(); } catch (err) { res.status(err.status || 401).json({ error: err.message, auth: err.status === 401 }); }
+};
+app.use("/api/admin", adminGate);
+app.get("/api/admin/accounts", async (req, res) => res.json({ accounts: await listAccounts(accountsStore()) }));
 app.post("/api/admin/accounts", async (req, res) => {
-  if (!adminOk(req)) return res.status(401).json({ error: "Admin passcode required." });
   try { res.json(await grantCredits(accountsStore(), req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
 app.post("/api/billing/checkout", async (req, res) => {
@@ -147,7 +150,6 @@ app.post("/api/import-job", async (req, res) => {
 });
 
 app.get("/api/admin/runs", async (req, res) => {
-  if (!adminAllowed((k) => process.env[k], req.get("x-admin-passcode"))) return res.status(401).json({ error: "Admin passcode required." });
   if (req.query.id) {
     const run = await memoryStore.get(String(req.query.id));
     return run ? res.json(run) : res.status(404).json({ error: "Not found." });

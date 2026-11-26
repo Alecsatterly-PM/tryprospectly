@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="auth-pending">
 <head>
 <meta charset="utf-8" />
 <title>Search log · Prospectly</title>
@@ -12,7 +12,7 @@
 <div class="backdrop" aria-hidden="true"></div>
 <header class="topbar glass-bar">
   <a class="brand" href="/" aria-label="Prospectly home"><span class="wordmark">prospectly<span class="wm-dot" aria-hidden="true">.</span></span></a>
-  <div class="topbar-right"><a class="toplink" href="/app">← Back to search</a></div>
+  <div class="topbar-right"><span class="muted sm" id="adminWho"></span><a class="toplink" href="/app">← Back to search</a></div>
 </header>
 
 <main class="admin">
@@ -30,8 +30,8 @@
   <div class="tiles" id="tiles"></div>
 
   <div id="locked" class="panel hidden">
-    <p><strong>Admin passcode required.</strong> This page is locked with <code>ADMIN_PASSCODE</code>.</p>
-    <form id="passForm" class="row"><input id="pass" type="password" placeholder="Passcode" /><button class="btn-primary" style="padding:9px 18px;font-size:14px">Unlock</button></form>
+    <p><strong>Next Hustle admins only.</strong> <span id="lockedMsg"></span></p>
+    <button type="button" class="btn-secondary" id="switchAccount">Sign in with a different account</button>
   </div>
   <div id="error" class="panel error hidden"></div>
 
@@ -63,6 +63,8 @@
     </table>
   </div>
 </main>
+<script src="/vendor/supabase-2.118.0.js"></script>
+<script src="/auth.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>
