@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sourcing Agent</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◎</span> Sourcing Agent</div>
+  <div class="topbar-right"><span id="modeBadge" class="badge hidden"></span></div>
+</header>
+
+<main class="layout">
+  <!-- Job brief -->
+  <section class="panel brief">
+    <h2>Job brief</h2>
+    <p class="muted">Describe the role like you would to a recruiter. The more specific, the better the shortlist.</p>
+    <form id="jobForm" autocomplete="off">
+      <label>Job title <span class="req">*</span>
+        <input name="title" required placeholder="e.g. Senior Backend Engineer" />
+      </label>
+      <div class="row">
+        <label>Location
+          <input name="location" placeholder="e.g. Austin, Texas" />
+        </label>
+        <label class="check"><input type="checkbox" name="remote" /> Remote OK</label>
+      </div>
+      <label>Experience level
+        <input name="experience" placeholder="e.g. 5+ years, senior IC" />
+      </label>
+      <label>Job description <span class="req">*</span>
+        <textarea name="description" rows="8" required placeholder="What will this person own? What does success look like in the first year? What kind of team and company is it?"></textarea>
+      </label>
+      <label>Must-haves
+        <textarea name="mustHaves" rows="2" placeholder="Comma separated, e.g. Go, PostgreSQL, distributed systems"></textarea>
+      </label>
+      <label>Nice-to-haves
+        <textarea name="niceToHaves" rows="2" placeholder="e.g. fintech background, startup experience"></textarea>
+      </label>
+      <label>Dealbreakers / exclude
+        <input name="exclusions" placeholder="e.g. no consultants, not current employees of Acme" />
+      </label>
+      <details class="more">
+        <summary>More details</summary>
+        <label>About your company
+          <textarea name="company" rows="2" placeholder="Stage, size, industry, culture"></textarea>
+        </label>
+        <label>Compensation
+          <input name="compensation" placeholder="e.g. $160-190k + equity" />
+        </label>
+        <div class="row">
+          <label>Candidates to screen
+            <input type="number" name="poolSize" min="20" max="100" step="10" value="60" />
+          </label>
+          <label>Shortlist size
+            <input type="number" name="shortlistSize" min="5" max="50" value="20" />
+          </label>
+        </div>
+        <p class="hint">Each screened candidate uses one People Data Labs credit.</p>
+      </details>
+      <div class="actions">
+        <button type="submit" id="runBtn" class="primary">Find candidates</button>
+        <button type="button" id="clearBtn" class="ghost">Clear</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Results -->
+  <section class="results">
+    <div id="empty" class="empty">
+      <div class="empty-icon">◎</div>
+      <h3>Your shortlist will appear here</h3>
+      <p class="muted">Fill in the job brief and the agent will plan a search, pull candidates from People Data Labs, screen every profile against your requirements and return the best matches, with its reasoning.</p>
+    </div>
+
+    <div id="progress" class="panel progress hidden">
+      <div class="progress-head"><span class="spinner"></span><strong id="progressTitle">Working…</strong></div>
+      <ol id="progressLog" class="log"></ol>
+    </div>
+
+    <div id="error" class="panel error hidden"></div>
+
+    <details id="planBox" class="panel plan hidden">
+      <summary><strong>How I searched</strong> <span class="muted" id="planSummary"></span></summary>
+      <div id="planBody"></div>
+    </details>
+
+    <div id="resultsHead" class="results-head hidden">
+      <div>
+        <h2 id="resultsTitle">Shortlist</h2>
+        <p class="muted" id="resultsStats"></p>
+      </div>
+      <div class="toolbar">
+        <div class="seg" id="filterSeg">
+          <button data-f="all" class="on">All</button>
+          <button data-f="strong">Strong</button>
+          <button data-f="good">Good</button>
+          <button data-f="possible">Possible</button>
+          <button data-f="starred">★ Starred</button>
+        </div>
+        <button id="exportBtn" class="ghost">Export CSV</button>
+      </div>
+    </div>
+
+    <div id="cards" class="cards"></div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

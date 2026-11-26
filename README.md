@@ -47,7 +47,7 @@ This is not about replacing boolean — it's about making it accessible to every
 
 ## Status
 
-🚧 **Early prototype** — actively building.
+🚧 **Early prototype**: the sourcing agent below is working.
 
 ## Built With
 
@@ -57,3 +57,61 @@ This is not about replacing boolean — it's about making it accessible to every
 ## About
 
 I'm a product leader working in AI and recruiting technology. I built this prototype to explore a question I keep running into: why are we still asking recruiters to write code-like syntax to do their core job? This is a personal learning project, not affiliated with any employer.
+
+---
+
+## Sourcing Agent (working prototype)
+
+Describe a role in plain English and get a shortlist of the top 20 candidates from
+[People Data Labs](https://www.peopledatalabs.com/), screened and ranked by Claude, with
+reasoning for each one.
+
+### How it works
+
+1. **Plan:** Claude reads your job brief and writes a search plan: title variants and synonyms,
+   must-have vs. nice-to-have skills, seniority, years of experience, location, exclusions, and
+   the criteria it will use to judge fit.
+2. **Search:** The plan becomes a People Data Labs Person Search (Elasticsearch) query. It starts
+   strict (exact titles, your city, experience range) and widens one step at a time
+   (broader titles, then state, then country) only if the pool is too small.
+3. **Screen:** Claude reviews every profile it pulled (60 by default) against your brief, using
+   a consistent rubric: current role, trajectory, recency, seniority, must-haves and location.
+   Title keyword matches alone don't count as a fit.
+4. **Shortlist:** Candidates who meet your must-haves rank first, then by fit score. You get the top 20.
+
+The UI shows live progress, the search strategy and the raw PDL queries ("How I searched"), and a card
+for each candidate with score, verdict, why they fit, strengths, gaps, full work history, education,
+skills, and LinkedIn and contact details when PDL has them. You can star candidates, filter by verdict
+and export to CSV. Your job brief draft is saved in your browser.
+
+### Setup
+
+```bash
+npm install
+cp .env.example .env      # add PDL_API_KEY and ANTHROPIC_API_KEY
+npm start                 # http://localhost:3000
+```
+
+To preview the UI with generated sample data (no API calls and no credits used):
+
+```bash
+DEMO_MODE=true npm start
+```
+
+### Cost notes
+
+- **People Data Labs:** one credit per profile returned. "Candidates to screen" (under *More details*)
+  sets the pool size (20–100, default 60).
+- **Claude:** one planning call plus one screening call per 20 candidates (run in parallel).
+  It uses `claude-opus-5-5` by default; set `CLAUDE_MODEL` to change it.
+
+### Project layout
+
+```
+server.js          Express server; streams agent progress to the UI as NDJSON
+lib/agent.js       The pipeline: plan → search → screen → shortlist
+lib/claude.js      Claude calls (structured outputs): search planner and candidate ranker
+lib/pdl.js         PDL query builder with step-by-step widening, API client, profile compaction
+lib/demo.js        Offline sample data for DEMO_MODE
+public/            The web UI (plain HTML/CSS/JS)
+```

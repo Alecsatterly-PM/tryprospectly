@@ -1,0 +1,291 @@
+const $ = (s) => document.querySelector(s);
+const form = $("#jobForm");
+const DRAFT_KEY = "sourcing-agent:draft";
+const STAR_KEY = "sourcing-agent:starred";
+
+let lastResult = null;
+let filter = "all";
+let starred = new Set(load(STAR_KEY, []));
+
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// ---- Draft persistence -----------------------------------------------------
+function readForm() {
+  const fd = new FormData(form);
+  const job = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]));
+  job.remote = form.remote.checked;
+  return job;
+}
+function restoreDraft() {
+  const d = load(DRAFT_KEY, null);
+  if (!d) return;
+  for (const [k, v] of Object.entries(d)) {
+    const el = form.elements[k];
+    if (!el) continue;
+    if (el.type === "checkbox") el.checked = !!v; else el.value = v;
+  }
+}
+form.addEventListener("input", () => save(DRAFT_KEY, readForm()));
+$("#clearBtn").addEventListener("click", () => { form.reset(); save(DRAFT_KEY, null); });
+restoreDraft();
+
+fetch("/api/config").then((r) => r.json()).then((c) => {
+  const b = $("#modeBadge");
+  if (c.demo) { b.textContent = "Demo mode: sample data"; b.classList.remove("hidden"); }
+  else if (!c.hasPdlKey || !c.hasAnthropicKey) {
+    b.textContent = `Missing ${[!c.hasPdlKey && "PDL_API_KEY", !c.hasAnthropicKey && "ANTHROPIC_API_KEY"].filter(Boolean).join(" & ")}`;
+    b.classList.remove("hidden");
+  }
+}).catch(() => {});
+
+// ---- Run the agent ---------------------------------------------------------
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const job = readForm();
+  const options = { poolSize: Number(job.poolSize) || 60, shortlistSize: Number(job.shortlistSize) || 20 };
+  delete job.poolSize; delete job.shortlistSize;
+
+  setRunning(true);
+  try {
+    const res = await fetch("/api/source", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job, options }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.error || `Request failed (${res.status})`);
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (line) handleEvent(JSON.parse(line));
+      }
+    }
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    setRunning(false);
+  }
+});
+
+function setRunning(on) {
+  $("#runBtn").disabled = on;
+  $("#runBtn").textContent = on ? "Sourcing…" : "Find candidates";
+  if (on) {
+    $("#empty").classList.add("hidden");
+    $("#error").classList.add("hidden");
+    $("#planBox").classList.add("hidden");
+    $("#resultsHead").classList.add("hidden");
+    $("#cards").innerHTML = "";
+    $("#progressLog").innerHTML = "";
+    $("#progressTitle").textContent = "Working…";
+    $("#progress").classList.remove("hidden", "done");
+  }
+}
+
+function log(msg) {
+  const li = document.createElement("li");
+  li.textContent = msg;
+  $("#progressLog").appendChild(li);
+}
+
+function handleEvent(evt) {
+  switch (evt.type) {
+    case "status":
+      $("#progressTitle").textContent = evt.message;
+      if (evt.step !== "rank" || evt.message.startsWith("Screening")) log(evt.message);
+      break;
+    case "plan":
+      log(`Plan ready: ${evt.plan.title_variants.length} title variants, ${evt.plan.must_have_skills.length} must-have skills.`);
+      renderPlan(evt.plan, []);
+      break;
+    case "search":
+      log(`→ ${evt.returned} profiles pulled (${evt.total.toLocaleString()} matches in PDL). Pool: ${evt.poolSoFar}.`);
+      break;
+    case "result":
+      lastResult = evt;
+      $("#progress").classList.add("done");
+      $("#progressTitle").textContent = `Done in ${(evt.stats.ms / 1000).toFixed(0)}s`;
+      renderPlan(evt.plan, evt.queries);
+      renderResults();
+      break;
+    case "error":
+      showError(evt.message);
+      break;
+  }
+}
+
+function showError(msg) {
+  $("#progress").classList.add("hidden");
+  const el = $("#error");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+}
+
+// ---- Plan panel ------------------------------------------------------------
+function chips(arr, cls = "") {
+  return arr?.length ? `<div class="chips">${arr.map((x) => `<span class="chip ${cls}">${esc(x)}</span>`).join("")}</div>` : `<span class="muted">—</span>`;
+}
+function renderPlan(plan, queries) {
+  const loc = plan.location || {};
+  const locStr = [loc.locality, loc.region, loc.country].filter(Boolean).join(", ") + (loc.remote_ok ? " · remote OK" : "");
+  const yrs = plan.min_years_experience != null || plan.max_years_experience != null
+    ? `${plan.min_years_experience ?? 0}${plan.max_years_experience != null ? "–" + plan.max_years_experience : "+"} yrs` : "any";
+  $("#planSummary").textContent = `· ${plan.role_summary}`;
+  $("#planBody").innerHTML = `
+    <p>${esc(plan.explanation)}</p>
+    <div class="plan-grid">
+      <div><h4>Titles searched</h4>${chips(plan.title_variants, "acc")}</div>
+      <div><h4>Must-have skills</h4>${chips(plan.must_have_skills, "acc")}</div>
+      <div><h4>Nice-to-have skills</h4>${chips(plan.nice_to_have_skills)}</div>
+      <div><h4>Seniority · Experience</h4>${chips([...plan.seniority_levels, yrs])}</div>
+      <div><h4>Location</h4>${chips([locStr || "anywhere"])}</div>
+      <div><h4>Industries</h4>${chips(plan.industries)}</div>
+      <div><h4>Excluded</h4>${chips([...plan.exclude_titles, ...plan.exclude_companies])}</div>
+      <div><h4>Screening criteria</h4><ol style="margin:0;padding-left:18px">${plan.evaluation_criteria.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></div>
+    </div>
+    ${queries.length ? `<div class="queries"><h4>People Data Labs queries</h4>${queries.map((q) => `
+      <details><summary>${esc(q.label)}: ${q.returned} pulled of ${q.total.toLocaleString()} matches</summary>
+      <pre>${esc(JSON.stringify(q.query, null, 2))}</pre></details>`).join("")}</div>` : ""}`;
+  $("#planBox").classList.remove("hidden");
+}
+
+// ---- Results ---------------------------------------------------------------
+document.querySelectorAll("#filterSeg button").forEach((b) =>
+  b.addEventListener("click", () => {
+    filter = b.dataset.f;
+    document.querySelectorAll("#filterSeg button").forEach((x) => x.classList.toggle("on", x === b));
+    renderResults();
+  }),
+);
+
+function renderResults() {
+  if (!lastResult) return;
+  const { shortlist, stats } = lastResult;
+  $("#resultsHead").classList.remove("hidden");
+  if (!shortlist.length) {
+    $("#resultsTitle").textContent = "No candidates found";
+    $("#resultsStats").textContent = "Try a broader title, a wider location, or fewer must-haves.";
+    $("#cards").innerHTML = "";
+    return;
+  }
+  const c = stats.counts;
+  $("#resultsTitle").textContent = `Top ${shortlist.length} candidates`;
+  $("#resultsStats").textContent = `Screened ${stats.screened} profiles · ${c.strong} strong · ${c.good} good · ${c.possible} possible${c.weak ? ` · ${c.weak} weak` : ""}`;
+  const items = shortlist.filter((s) =>
+    filter === "all" ? true : filter === "starred" ? starred.has(s.profile.id) : s.evaluation.verdict === filter);
+  $("#cards").innerHTML = items.length ? items.map(cardHtml).join("") : `<p class="muted">No candidates in this filter.</p>`;
+}
+
+function fmtDate(d) {
+  if (!d) return "";
+  if (d === "present") return "Present";
+  const [y, m] = String(d).split("-");
+  return m ? new Date(+y, +m - 1).toLocaleString(undefined, { month: "short", year: "numeric" }) : y;
+}
+
+function cardHtml(s) {
+  const { evaluation: e, profile: p, contact: ct } = s;
+  const isStar = starred.has(p.id);
+  const links = [
+    ct.linkedin && `<a href="${esc(ct.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>`,
+    ct.github && `<a href="${esc(ct.github)}" target="_blank" rel="noopener">GitHub ↗</a>`,
+  ].filter(Boolean).join("");
+  return `
+  <article class="card" data-id="${esc(p.id)}">
+    <div class="card-main">
+      <div class="score v-${e.verdict}" style="--p:${e.fit_score}" title="Fit score"><span>${e.fit_score}</span></div>
+      <div>
+        <div class="name-row">
+          <span class="rank">#${s.rank}</span>
+          <span class="name">${esc(p.name)}</span>
+          <span class="verdict ${e.verdict}">${e.verdict}</span>
+          ${e.meets_must_haves ? "" : `<span class="mh">⚠ missing a must-have</span>`}
+        </div>
+        <div class="role">${esc(p.title || "—")}${p.company ? ` · <strong>${esc(p.company)}</strong>` : ""}</div>
+        <div class="meta">
+          ${p.location ? `<span>📍 ${esc(p.location)}</span>` : ""}
+          ${p.years_experience != null ? `<span>${p.years_experience} yrs experience</span>` : ""}
+          ${p.company_industry ? `<span>${esc(p.company_industry)}</span>` : ""}
+        </div>
+        <div class="headline">${esc(e.headline)}</div>
+        <p class="rationale">${esc(e.rationale)}</p>
+        <div class="sg">
+          <div class="pos"><h5>Strengths</h5><ul>${e.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+          <div class="neg"><h5>Gaps / questions</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">None noted</span>`}</div>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="star ${isStar ? "on" : ""}" data-act="star">${isStar ? "★ Starred" : "☆ Star"}</button>
+        ${links}
+        <button data-act="details">Full profile</button>
+      </div>
+    </div>
+    <div class="card-details hidden">${detailsHtml(p, ct)}</div>
+  </article>`;
+}
+
+function detailsHtml(p, ct) {
+  const contact = [...ct.emails.map((m) => `<a href="mailto:${esc(m)}">${esc(m)}</a>`), ...ct.phones.map(esc)];
+  return `
+    ${p.headline ? `<h5>Headline</h5><div>${esc(p.headline)}</div>` : ""}
+    ${p.summary ? `<h5>Summary</h5><div>${esc(p.summary)}</div>` : ""}
+    <h5>Experience</h5>
+    ${p.experience.length ? `<ul class="timeline">${p.experience.map((x) => `
+      <li><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${esc(x.company)}` : ""}</div>
+      <div class="when">${fmtDate(x.start)}${x.start || x.end ? " – " : ""}${fmtDate(x.end)}${x.company_size ? ` · ${esc(x.company_size)} employees` : ""}</div>
+      ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}</li>`).join("")}</ul>` : `<span class="muted">Not listed</span>`}
+    <h5>Education</h5>
+    ${p.education.length ? p.education.map((x) => `<div>${esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</div>`).join("") : `<span class="muted">Not listed</span>`}
+    <h5>Skills</h5>${chips(p.skills)}
+    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">No contact details in this PDL record</span>`}</div>`;
+}
+
+$("#cards").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const card = btn.closest(".card");
+  const id = card.dataset.id;
+  if (btn.dataset.act === "details") {
+    const d = card.querySelector(".card-details");
+    d.classList.toggle("hidden");
+    btn.textContent = d.classList.contains("hidden") ? "Full profile" : "Hide profile";
+  } else if (btn.dataset.act === "star") {
+    starred.has(id) ? starred.delete(id) : starred.add(id);
+    save(STAR_KEY, [...starred]);
+    const on = starred.has(id);
+    btn.classList.toggle("on", on);
+    btn.textContent = on ? "★ Starred" : "☆ Star";
+  }
+});
+
+// ---- CSV export ------------------------------------------------------------
+$("#exportBtn").addEventListener("click", () => {
+  if (!lastResult?.shortlist.length) return;
+  const cols = ["Rank", "Name", "Score", "Verdict", "Meets must-haves", "Title", "Company", "Location", "Years exp", "Why", "Strengths", "Gaps", "LinkedIn", "Emails", "Starred"];
+  const rows = lastResult.shortlist.map(({ rank, evaluation: e, profile: p, contact: c }) => [
+    rank, p.name, e.fit_score, e.verdict, e.meets_must_haves ? "yes" : "no", p.title, p.company, p.location,
+    p.years_experience, e.rationale, e.strengths.join("; "), e.gaps.join("; "), c.linkedin, c.emails.join("; "),
+    starred.has(p.id) ? "yes" : "",
+  ]);
+  const csv = [cols, ...rows].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `shortlist-${(form.elements.title.value || "role").toLowerCase().replace(/\W+/g, "-")}.csv`;
+  a.click();
+});
