@@ -258,3 +258,18 @@ first sign-in, a one-time step asks for name, company and role and saves it to `
 them into Supabase → Authentication → Email Templates ("Confirm signup" and "Magic Link"). Subjects:
 "Confirm your email for Prospectly" and "Your Prospectly sign-in link". The sender name and address
 come from custom SMTP (Authentication → Emails → SMTP settings), e.g. Resend with `hello@tryprospectly.com`.
+
+## Credits, candidates and the shared talent library
+
+- **Shared library (internal):** every profile Prospectly buys from People Data Labs is kept in the
+  `pdl-profiles` store and reused by all accounts, so the same person is never bought twice. Users
+  never see it. Profiles older than a year stay in use but are flagged in the separate
+  `enrichment-needed` store for a future refresh job (`PROFILE_ENRICH_AFTER_DAYS`, default 365).
+- **Credits (per account):** a candidate costs 1 credit the first time it's shown to an account,
+  whether it was just bought or came from the library. After that it's theirs, free in later
+  searches. New accounts get `STARTER_CREDITS` (default 10). Add credits in the admin page.
+- **Candidates page (`/candidates`):** every candidate an account has unlocked, kept forever, with
+  search and sort, plus Projects (each search and its shortlist) and a full-profile drawer.
+- Stores: `accounts` (credits ledger, candidates, projects per user), `user-state` (workspace).
+- What a recruiter receives from `/api/source/status` is filtered by `publicRun()`: no library
+  counts, data-provider balance or queries.

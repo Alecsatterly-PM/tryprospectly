@@ -19,3 +19,8 @@
   from = "/signup"
   to = "/login.html"
   status = 200
+
+[[redirects]]
+  from = "/candidates"
+  to = "/candidates.html"
+  status = 200

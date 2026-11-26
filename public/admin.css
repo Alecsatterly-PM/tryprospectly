@@ -38,3 +38,10 @@ table.returned th, table.returned td { padding: 7px 10px; border-bottom: 1px sol
 table.returned th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
 table.returned tr.short td { background: var(--accent-soft); }
 table.returned a { color: var(--accent); }
+.acct-panel { margin-bottom: 16px; }
+.acct-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.acct-head h2 { margin: 0; font-size: 18px; }
+.acct-grant { display: flex; gap: 8px; flex-wrap: wrap; }
+.acct-grant input { width: 220px; }
+.acct-grant input[type=number] { width: 150px; }
+.acct-grant .btn-primary { padding: 9px 18px; font-size: 14px; }

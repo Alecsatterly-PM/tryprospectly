@@ -59,13 +59,13 @@ window.renderInsights = (() => {
     const mc = ins.supply?.matchCount;
     const s = ins.sample || {};
     const salMid = ins.salary?.official?.median ?? ins.salary?.official?.mean ?? ins.salary?.estimate?.median;
-    const sampleNote = `Talent figures are based on the ${t.sampleSize} profiles you've unlocked for this role (${s.fromSearch ?? t.sampleSize} in this search${s.fromLibrary ? `, ${s.fromLibrary} from your library` : ""}). Your library grows with every search, so these get sharper over time.`;
+    const sampleNote = `Talent figures are based on ${t.sampleSize} matching profiles for this role.`;
 
     el.innerHTML = `
       <div class="ins-head">
         <div>
           <div class="ins-hero">${mc ? compact(mc.total) : "—"}</div>
-          <div class="ins-hero-label">${mc ? `people match: ${esc(mc.label.charAt(0).toLowerCase() + mc.label.slice(1))}` : "Total market size wasn't counted (your library covered this search)"}</div>
+          <div class="ins-hero-label">${mc ? `people match: ${esc(mc.label.charAt(0).toLowerCase() + mc.label.slice(1))}` : "Total market size wasn't counted for this search"}</div>
         </div>
         <span class="pill">No credits used</span>
       </div>
@@ -90,7 +90,7 @@ window.renderInsights = (() => {
         ${card("Education", meterList(t.education, { figure: (r) => pct(r.share) }))}
         ${card("Where they live", meterList(t.locations))}
         ${ins.titles?.length ? card("Title market", meterList(ins.titles, { figure: (r) => compact(r.count) }), "How many profiles worldwide carry each title in this search.") : ""}
-        ${ins.supply?.steps?.length ? card("How the search narrowed", meterList(ins.supply.steps.map((x) => ({ name: x.label, count: x.total })), { figure: (r) => compact(r.count) }), "People available at each step, not counting profiles already in your library.") : ""}
+        ${ins.supply?.steps?.length ? card("How the search narrowed", meterList(ins.supply.steps.map((x) => ({ name: x.label, count: x.total })), { figure: (r) => compact(r.count) }), "People available at each step of the search.") : ""}
       </div>
       <p class="ins-foot">${sampleNote} Open job postings (true demand) aren't included; the employer lists show who currently employs this talent.</p>`;
   };

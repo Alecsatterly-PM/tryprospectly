@@ -13,8 +13,8 @@ export default withAuth(async (req: Request, _ctx: unknown, user: { id: string; 
     return;
   }
   // Profiles bought from PDL are kept in "pdl-profiles" and reused by later searches.
-  const profiles = createProfileCache(getStore({ name: "pdl-profiles", consistency: "strong" }));
-  await executeRun(getStore("sourcing-runs"), { ...parsed, user }, profiles, getStore("suggest-cache"));
+  const profiles = createProfileCache(getStore({ name: "pdl-profiles", consistency: "strong" }), getStore("enrichment-needed"));
+  await executeRun(getStore("sourcing-runs"), { ...parsed, user }, profiles, getStore("suggest-cache"), getStore({ name: "accounts", consistency: "strong" }));
 });
 
 export const config: Config = { background: true, path: "/api/source/start", method: "POST" };

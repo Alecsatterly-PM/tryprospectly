@@ -59,3 +59,23 @@ test("user state is kept per account and merges updates", async () => {
   assert.equal(sa.evil, undefined);
   assert.deepEqual(await getUserState(store, b), {});
 });
+
+test("accounts: charge once per candidate per account, never twice", async () => {
+  process.env.STARTER_CREDITS = "5";
+  const acc = await import("../lib/accounts.js");
+  const m = new Map();
+  const store = { get: async (k) => m.get(k) ?? null, setJSON: async (k, v) => void m.set(k, v), list: async ({ prefix = "" } = {}) => ({ blobs: [...m.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })) }) };
+  const user = { id: "u1", email: "r@example.com" };
+  const item = (id) => ({ rank: 1, profile: { id, name: id, skills: [] }, contact: {}, evaluation: { fit_score: 80, verdict: "strong", headline: "" } });
+  assert.equal(acc.balanceOf(await acc.getAccount(store, user)), 5);
+  const r1 = await acc.recordSearch(store, user, { runId: "run-000001", job: { title: "PM" }, result: { shortlist: [item("a"), item("b")], stats: {} } });
+  assert.equal(r1.charged, 2); assert.equal(r1.balance, 3);
+  const r2 = await acc.recordSearch(store, user, { runId: "run-000002", job: { title: "PM 2" }, result: { shortlist: [item("b"), item("c")], stats: {} } });
+  assert.equal(r2.charged, 1); assert.equal(r2.balance, 2);
+  assert.equal((await acc.listCandidates(store, user)).length, 3);
+  assert.equal((await acc.listProjects(store, user)).length, 2);
+  assert.equal((await acc.getCandidate(store, user, "b")).projects.length, 2);
+  const g = await acc.grantCredits(store, { email: "R@example.com", amount: 10 });
+  assert.equal(g.balance, 12);
+  assert.deepEqual([...(await acc.ownedIds(store, { id: "other" }))], []);
+});

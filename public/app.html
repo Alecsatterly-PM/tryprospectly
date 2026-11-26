@@ -22,17 +22,21 @@
 
 <header class="topbar glass-bar">
   <a class="brand" href="/" aria-label="Prospectly home"><span class="wordmark">prospectly<span class="wm-dot" aria-hidden="true">.</span></span></a>
+  <nav class="app-tabs" aria-label="Sections">
+    <a href="/app" aria-current="page">Sourcing</a>
+    <a href="/candidates">Candidates</a>
+  </nav>
   <div class="topbar-right">
     <span id="modeBadge" class="pill warn hidden"></span>
-    <span id="creditsPill" class="pill hidden" title="Credits left to unlock profiles"></span>
+    <span id="creditsPill" class="pill hidden" title="Credits left. 1 credit per new candidate."></span>
     <div class="menu-wrap">
       <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menuPop">
         <span></span><span></span><span></span>
       </button>
       <nav class="menu-pop hidden" id="menuPop">
         <span class="menu-who hidden" id="menuWho"></span>
-        <a href="/app">New search</a>
-        <a href="/admin.html">Search log</a>
+        <a href="/app">Sourcing</a>
+        <a href="/candidates">Candidates</a>
         <button type="button" class="menu-item hidden" id="signOut">Sign out</button>
       </nav>
     </div>
@@ -222,8 +226,8 @@
         <legend>Budget</legend>
         <div class="stepper-row">
           <div>
-            <div class="flabel">New profiles to unlock</div>
-            <div class="fhint" id="creditHint">1 credit each. Profiles you've unlocked before are free; set 0 to search only those.</div>
+            <div class="flabel">New candidates to unlock</div>
+            <div class="fhint" id="creditHint">1 credit per new candidate. Candidates already in your account are free; set 0 to only see those.</div>
           </div>
           <div class="stepper" data-for="maxNew">
             <button type="button" data-d="-1" aria-label="Fewer">−</button>

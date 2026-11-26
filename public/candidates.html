@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" class="auth-pending">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#141513" media="(prefers-color-scheme: dark)" />
+<title>Candidates · Prospectly</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cstyle%3Etext%7Bfill:%23151515%7Dcircle%7Bfill:%238c1d40%7D%40media %28prefers-color-scheme:dark%29%7Btext%7Bfill:%23f1efe9%7Dcircle%7Bfill:%23ef8fa9%7D%7D%3C/style%3E%3Ctext x='26' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='58' font-weight='800' text-anchor='middle'%3Ep%3C/text%3E%3Ccircle cx='52' cy='44' r='7'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/candidates.css" />
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+
+<header class="topbar glass-bar">
+  <a class="brand" href="/" aria-label="Prospectly home"><span class="wordmark">prospectly<span class="wm-dot" aria-hidden="true">.</span></span></a>
+  <nav class="app-tabs" aria-label="Sections">
+    <a href="/app">Sourcing</a>
+    <a href="/candidates" aria-current="page">Candidates</a>
+  </nav>
+  <div class="topbar-right">
+    <span id="creditsPill" class="pill hidden" title="Credits left. 1 credit per new candidate."></span>
+    <div class="menu-wrap">
+      <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menuPop">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="menu-pop hidden" id="menuPop">
+        <span class="menu-who hidden" id="menuWho"></span>
+        <a href="/app">Sourcing</a>
+        <a href="/candidates">Candidates</a>
+        <button type="button" class="menu-item hidden" id="signOut">Sign out</button>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main class="cx">
+  <section class="cx-head">
+    <div class="crumb">Prospectly / Candidates</div>
+    <h1>Candidates</h1>
+    <p class="muted">Everyone you've unlocked is saved to your account for good, grouped by the search that found them.</p>
+  </section>
+
+  <div class="cx-bar">
+    <div class="seg" id="cxSeg" role="tablist" aria-label="View">
+      <button type="button" data-v="all" role="tab">All candidates <span class="cx-count" id="countAll"></span></button>
+      <button type="button" data-v="projects" role="tab">Projects <span class="cx-count" id="countProjects"></span></button>
+    </div>
+    <div class="cx-tools" id="allTools">
+      <input id="q" type="search" placeholder="Search name, title, company, location or skill" aria-label="Search candidates" autocomplete="off" />
+      <select id="sort" aria-label="Sort">
+        <option value="recent">Recently added</option>
+        <option value="fit">Best fit</option>
+        <option value="name">Name</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- All candidates -->
+  <section id="vAll" class="cx-view">
+    <div id="allList" class="cx-list"></div>
+  </section>
+
+  <!-- Projects -->
+  <section id="vProjects" class="cx-view hidden">
+    <div id="projectList" class="cx-projects"></div>
+  </section>
+
+  <!-- One project -->
+  <section id="vProject" class="cx-view hidden">
+    <button type="button" class="text-btn cx-back" id="backToProjects">‹ All projects</button>
+    <div id="projectHead" class="cx-project-head"></div>
+    <div id="projectList2" class="cx-list"></div>
+  </section>
+</main>
+
+<!-- Candidate drawer -->
+<div class="cx-scrim hidden" id="scrim"></div>
+<aside class="cx-drawer hidden" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dName">
+  <button type="button" class="cx-close" id="closeDrawer" aria-label="Close">×</button>
+  <div id="drawerBody"></div>
+</aside>
+
+<script src="/vendor/supabase-2.118.0.js"></script>
+<script src="/auth.js"></script>
+<script src="/candidates.js"></script>
+</body>
+</html>

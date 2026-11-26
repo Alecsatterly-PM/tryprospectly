@@ -911,3 +911,11 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .menu-pop .menu-who { display: block; padding: 8px 12px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--glass-edge); font-size: 12.5px; color: var(--muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-pop .menu-who strong { display: block; color: var(--text); font-size: 14px; font-weight: 600; }
 .menu-pop button.menu-item { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; cursor: pointer; }
+
+/* Sourcing / Candidates tabs in the top bar */
+.app-tabs { display: flex; gap: 4px; margin-left: 22px; padding: 4px; border-radius: 999px; background: var(--fill); }
+.app-tabs a { padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.app-tabs a:hover { color: var(--text); }
+.app-tabs a[aria-current="page"] { background: var(--glass-strong); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+@media (max-width: 560px) { .app-tabs { margin-left: 10px; } .app-tabs a { padding: 6px 10px; font-size: 13px; } }
+@media (max-width: 400px) { .app-tabs a { padding: 6px 8px; font-size: 12.5px; } }

@@ -526,8 +526,6 @@ fetch("/api/config").then((r) => r.json()).then((c) => {
     b.classList.remove("hidden");
   }
 }).catch(() => {});
-const lastCredits = load(CREDITS_KEY, null);
-if (lastCredits != null) showCredits(lastCredits);
 
 // ---- Run the agent ---------------------------------------------------------
 let confirmRareTitle = false;
@@ -654,13 +652,8 @@ function handleEvent(evt) {
       log(`Search plan ready: ${evt.plan.title_variants.length} job titles${evt.plan.domain?.name ? `, ${evt.plan.domain.companies.length} ${evt.plan.domain.name} companies` : ""}.`);
       renderPlan(evt.plan, []);
       break;
-    case "cache":
-      log(`${evt.saved.toLocaleString()} profiles in your library; ${evt.relevant.toLocaleString()} won't be paid for again.`);
-      break;
     case "search":
-      if (evt.source === "saved") log(`Reused ${evt.returned} matching profiles from your library (free).`);
-      else log(`Unlocked ${evt.returned} new profiles: ${evt.label}.`);
-      if (evt.creditsRemaining != null) showCredits(evt.creditsRemaining);
+      if (evt.returned) log(`Found ${evt.returned} candidates: ${evt.label}.`);
       break;
     case "result":
       lastResult = evt;
@@ -668,7 +661,8 @@ function handleEvent(evt) {
       setStep("done");
       $("#progress").classList.add("done");
       $("#progressTitle").textContent = `Done in ${(evt.stats.ms / 1000).toFixed(0)} seconds`;
-      renderPlan(evt.plan, evt.queries);
+      renderPlan(evt.plan, evt.queries || []);
+      if (evt.account) showCredits(evt.account.balance);
       renderResults();
       if (!restoring && matchMedia("(max-width: 980px)").matches) $("#resultsHead").scrollIntoView({ behavior: "smooth", block: "start" });
       break;
@@ -738,14 +732,15 @@ $("#viewSeg").addEventListener("click", (e) => {
   if (b) setView(b.dataset.v);
 });
 
+// The recruiter's own credit balance (1 credit per new candidate).
 function showCredits(n) {
-  save(CREDITS_KEY, n);
   const p = $("#creditsPill");
-  p.textContent = `${n.toLocaleString()} credits`;
-  p.classList.toggle("low", n < 20);
+  p.textContent = `${n.toLocaleString()} credit${n === 1 ? "" : "s"}`;
+  p.classList.toggle("low", n < 5);
   p.classList.remove("hidden");
-  $("#creditHint").textContent = `1 credit each · ${n.toLocaleString()} left. Profiles you've unlocked before are free; set 0 to search only those.`;
+  $("#creditHint").textContent = `1 credit per new candidate · ${n.toLocaleString()} left. Candidates already in your account are free; set 0 to only see those.`;
 }
+fetch("/api/me/account", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((a) => { if (a) showCredits(a.balance); }).catch(() => {});
 
 function renderResults() {
   if (!lastResult) return;
@@ -769,12 +764,13 @@ function renderResults() {
   const chipsHtml = [];
   if (mc) chipsHtml.push(stat(mc.total.toLocaleString(), "matches", `People matching: ${mc.label}`));
   chipsHtml.push(stat(stats.screened, "screened"));
-  if (stats.fromSaved) chipsHtml.push(stat(stats.fromSaved, "from library", "Unlocked in earlier searches, reused for free"));
-  chipsHtml.push(stat(stats.creditsSpent ?? stats.bought ?? 0, (stats.creditsSpent ?? stats.bought) === 1 ? "credit" : "credits", "Credits used to unlock profiles in this search"));
+  const used = lastResult.account?.charged ?? stats.newForAccount ?? 0;
+  chipsHtml.push(stat(used, used === 1 ? "credit used" : "credits used", "1 credit per candidate new to your account"));
+  if (stats.alreadyOwned) chipsHtml.push(stat(stats.alreadyOwned, "already yours", "Candidates already in your account, shown at no cost"));
   if (c.strong) chipsHtml.push(stat(c.strong, "strong"));
   if (c.good) chipsHtml.push(stat(c.good, "good"));
   $("#resultsStats").innerHTML = chipsHtml.join("");
-  if (stats.creditsRemaining != null) showCredits(stats.creditsRemaining);
+  if (lastResult.account) showCredits(lastResult.account.balance);
   const items = shortlist.filter((s) =>
     filter === "all" ? true : filter === "starred" ? starred.has(s.profile.id) : s.evaluation.verdict === filter);
   $("#cards").innerHTML = items.length ? items.map(cardHtml).join("") : `<p class="muted" style="padding:0 6px">No candidates in this filter.</p>`;
@@ -822,7 +818,7 @@ function cardHtml(s) {
           <span class="name">${esc(p.name)}</span>
           <span class="verdict ${e.verdict}">${e.verdict}</span>
           ${e.meets_must_haves ? "" : `<span class="tag warn">Missing a must-have</span>`}
-          ${s.saved ? `<span class="tag" title="Unlocked in an earlier search; reused at no cost">From library</span>` : `<span class="tag new" title="Unlocked in this search">New</span>`}
+          ${s.owned ? `<span class="tag" title="Already in your candidates; no credit used">In your candidates</span>` : `<span class="tag new" title="New to your account; 1 credit">New</span>`}
         </div>
         <div class="role">${esc(p.title || "—")}${p.company ? ` · <strong>${esc(p.company)}</strong>` : ""}</div>
         <div class="meta">

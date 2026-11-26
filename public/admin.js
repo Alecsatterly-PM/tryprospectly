@@ -22,6 +22,7 @@ async function load() {
     rows = data.runs;
     renderTiles(data);
     renderRows();
+    loadAccounts();
   } catch (e) {
     if (e.message !== "locked") { $("#error").textContent = e.message; $("#error").classList.remove("hidden"); }
     $("#rows").innerHTML = "";
@@ -129,3 +130,24 @@ $("#passForm").addEventListener("submit", (e) => {
   load();
 });
 load();
+
+// ---- Accounts and credits ------------------------------------------------------
+async function loadAccounts() {
+  try {
+    const { accounts } = await api("/api/admin/accounts");
+    $("#acctRows").innerHTML = accounts.length
+      ? accounts.map((a) => `<tr><td>${esc(a.email || a.userId)}</td><td class="num"><b>${a.balance}</b></td><td class="num">${a.used}</td><td class="num">${a.granted}</td><td>${a.createdAt ? new Date(a.createdAt).toLocaleDateString() : ""}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="muted">No accounts yet.</td></tr>`;
+  } catch {}
+}
+$("#grantForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const res = await fetch("/api/admin/accounts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-admin-passcode": passcode() },
+    body: JSON.stringify({ email: $("#grantEmail").value.trim(), amount: Number($("#grantAmount").value) }),
+  });
+  const data = await res.json().catch(() => ({}));
+  $("#grantMsg").textContent = res.ok ? `Done. ${data.email} now has ${data.balance} credits.` : data.error || "Couldn't add credits.";
+  if (res.ok) { $("#grantAmount").value = ""; loadAccounts(); }
+});

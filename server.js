@@ -12,7 +12,8 @@ import { handleAtsJobs, importAtsJob } from "./lib/ats.js";
 import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 import { expressAuth } from "./lib/auth.js";
-import { canSee } from "./lib/runs.js";
+import { canSee, publicRun } from "./lib/runs.js";
+import { getAccount, publicAccount, listProjects, getProject, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
 import { getUserState, patchUserState } from "./lib/user-state.js";
 
 const app = express();
@@ -21,6 +22,7 @@ app.use(express.json({ limit: "200kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 // The app lives at /app; / is the marketing landing page.
 app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.html")));
+app.get("/candidates", (_req, res) => res.sendFile(path.join(__dirname, "public", "candidates.html")));
 app.get(["/login", "/signup"], (_req, res) => res.sendFile(path.join(__dirname, "public", "login.html")));
 
 // Everything under /api needs a signed-in user, except settings and the admin log (passcode).
@@ -53,8 +55,24 @@ function fileStore(dir) {
     },
   };
 }
-const profileCache = () => createProfileCache(fileStore(path.join(__dirname, ".data", "pdl-profiles")));
+const profileCache = () => createProfileCache(fileStore(path.join(__dirname, ".data", "pdl-profiles")), fileStore(path.join(__dirname, ".data", "enrichment-needed")));
 
+const accountsStore = () => fileStore(path.join(__dirname, ".data", "accounts"));
+app.get("/api/me/account", async (req, res) => res.json(publicAccount(await getAccount(accountsStore(), req.user))));
+app.get("/api/me/projects", async (req, res) => {
+  if (req.query.id) { const p = await getProject(accountsStore(), req.user, String(req.query.id)); return p ? res.json(p) : res.status(404).json({ error: "Not found." }); }
+  res.json({ projects: await listProjects(accountsStore(), req.user) });
+});
+app.get("/api/me/candidates", async (req, res) => {
+  if (req.query.id) { const c = await getCandidate(accountsStore(), req.user, String(req.query.id)); return c ? res.json(c) : res.status(404).json({ error: "Not found." }); }
+  res.json({ candidates: await listCandidates(accountsStore(), req.user) });
+});
+const adminOk = (req) => adminAllowed((k) => process.env[k], req.get("x-admin-passcode"));
+app.get("/api/admin/accounts", async (req, res) => (adminOk(req) ? res.json({ accounts: await listAccounts(accountsStore()) }) : res.status(401).json({ error: "Admin passcode required." })));
+app.post("/api/admin/accounts", async (req, res) => {
+  if (!adminOk(req)) return res.status(401).json({ error: "Admin passcode required." });
+  try { res.json(await grantCredits(accountsStore(), req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
 const userStore = () => fileStore(path.join(__dirname, ".data", "user-state"));
 app.get("/api/me/state", async (req, res) => res.set("Cache-Control", "no-store").json(await getUserState(userStore(), req.user)));
 app.patch("/api/me/state", async (req, res) => {
@@ -66,14 +84,14 @@ app.get("/api/config", (_req, res) => res.json(configInfo((k) => process.env[k])
 app.post("/api/source/start", (req, res) => {
   const parsed = validateRequest(req.body);
   if (parsed.error) return res.status(400).json({ error: parsed.error });
-  executeRun(memoryStore, { ...parsed, user: req.user }, profileCache()); // runs in the background, like a Netlify background function
+  executeRun(memoryStore, { ...parsed, user: req.user }, profileCache(), null, accountsStore()); // runs in the background, like a Netlify background function
   res.status(202).end();
 });
 
 app.get("/api/source/status", async (req, res) => {
   const run = await memoryStore.get(String(req.query.id || ""));
   if (!run || !canSee(run, req.user)) return res.status(404).json({ status: "pending" });
-  res.json(run);
+  res.json(publicRun(run));
 });
 
 app.get("/api/suggest", async (req, res) => res.json(await suggest(String(req.query.field || ""), String(req.query.q || ""))));

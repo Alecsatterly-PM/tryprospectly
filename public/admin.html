@@ -35,6 +35,22 @@
   </div>
   <div id="error" class="panel error hidden"></div>
 
+  <div class="panel acct-panel">
+    <div class="acct-head">
+      <h2>Accounts</h2>
+      <form id="grantForm" class="acct-grant">
+        <input id="grantEmail" type="email" placeholder="Recruiter email" required />
+        <input id="grantAmount" type="number" placeholder="Credits (e.g. 100)" required />
+        <button class="btn-primary">Add credits</button>
+      </form>
+    </div>
+    <p class="muted sm" id="grantMsg"></p>
+    <table class="log">
+      <thead><tr><th>Email</th><th class="num">Balance</th><th class="num">Used</th><th class="num">Granted</th><th>Joined</th></tr></thead>
+      <tbody id="acctRows"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
   <div class="panel table-panel">
     <table class="log">
       <thead>
