@@ -25,10 +25,50 @@
   <section class="brief">
     <div class="brief-head">
       <h1>New search</h1>
-      <p class="muted">Describe the role. The agent finds people, screens every profile, and ranks the best fits with its reasoning.</p>
+      <p class="muted">Pick the job you're hiring for. The agent finds people, screens every profile, and ranks the best fits with its reasoning.</p>
     </div>
 
-    <form id="jobForm" autocomplete="off">
+    <!-- Step 1: where the job comes from -->
+    <div id="startPanel" class="group start">
+      <div class="seg seg-full" id="sourceSeg" role="tablist" aria-label="Start from">
+        <button type="button" data-v="workday" role="tab">Workday</button>
+        <button type="button" data-v="link" role="tab">Job link</button>
+        <button type="button" data-v="new" role="tab">New job</button>
+      </div>
+
+      <div class="src" id="src-workday">
+        <div class="src-head"><span class="flabel">Open requisitions</span><span class="tag" id="wdSample">Sample data</span></div>
+        <div id="reqList" class="req-list"><div class="muted sm">Loading requisitions…</div></div>
+      </div>
+
+      <div class="src hidden" id="src-link">
+        <label class="field">
+          <span class="flabel">Job posting link</span>
+          <input id="importUrl" type="url" inputmode="url" placeholder="https://careers.company.com/jobs/123" />
+          <span class="fhint">Works with most careers sites. We'll read the posting and fill in the form.</span>
+        </label>
+        <button type="button" id="importBtn" class="btn-primary btn-block">Import job</button>
+        <details class="paste" id="pasteBox">
+          <summary>Or paste the job description</summary>
+          <textarea id="importText" rows="6" placeholder="Paste the full posting: title, location, responsibilities, requirements."></textarea>
+          <button type="button" id="importTextBtn" class="btn-secondary btn-block">Use this text</button>
+        </details>
+        <p class="note err hidden" id="importError"></p>
+      </div>
+
+      <div class="src hidden" id="src-new">
+        <p class="note" style="margin-top:12px">Write a new job requisition from scratch. You can save time by starting from a Workday requisition or a job link instead.</p>
+        <button type="button" id="blankBtn" class="btn-primary btn-block">Start a new job</button>
+      </div>
+    </div>
+
+    <!-- Shown once a job is chosen -->
+    <div id="sourceBar" class="source-bar hidden">
+      <div class="source-info"><span class="source-kind" id="sourceKind"></span><span class="source-name" id="sourceName"></span></div>
+      <button type="button" id="changeSource" class="text-btn">Change</button>
+    </div>
+
+    <form id="jobForm" autocomplete="off" class="hidden">
       <fieldset class="group">
         <legend>Role</legend>
         <label class="field">
@@ -131,7 +171,7 @@
 
       <div class="actions">
         <button type="submit" id="runBtn" class="btn-primary">Find candidates</button>
-        <button type="button" id="clearBtn" class="text-btn">Clear form</button>
+        <button type="button" id="clearBtn" class="text-btn">Start over</button>
       </div>
     </form>
   </section>
@@ -140,8 +180,8 @@
   <section class="results" id="results">
     <div id="empty" class="empty glass">
       <div class="empty-mark" aria-hidden="true"></div>
-      <h3>Your shortlist shows up here</h3>
-      <p class="muted">Each candidate comes with a fit score, why they match, and what to probe in a first call.</p>
+      <h3>Pick a job to get started</h3>
+      <p class="muted">Choose a Workday requisition, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.</p>
     </div>
 
     <div id="progress" class="glass progress hidden">

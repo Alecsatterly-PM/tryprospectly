@@ -105,6 +105,21 @@ To preview the UI with generated sample data (no API calls and no credits used):
 DEMO_MODE=true npm start
 ```
 
+### Starting a search
+
+The page opens on **Start a search** with three choices:
+
+- **Workday:** pick an open requisition; it prefills the form. These are three sample requisitions
+  (`lib/workday.js`, served at `/api/workday/requisitions`) until a real Workday connection replaces
+  `listRequisitions()`.
+- **Job link:** paste a job posting URL (or the posting text). `/api/import-job` fetches the page (public
+  http(s) addresses only; private networks and redirects to them are refused), prefers the schema.org
+  JobPosting data most careers sites embed, and has Claude turn it into the form's fields.
+- **New job:** a blank form.
+
+The form shows where the job came from ("From Workday · REQ-24017") with a **Change** link, and the
+source is recorded in the admin search log.
+
 ### Weighted scoring
 
 Claude grades every candidate 0–100 on each factor separately; the app combines the grades with

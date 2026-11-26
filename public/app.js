@@ -41,9 +41,11 @@ form.addEventListener("input", saveDraft);
 $("#clearBtn").addEventListener("click", () => {
   form.reset();
   save(DRAFT_KEY, null);
+  save("sourcing-agent:source", null);
   syncSeg("#arrangementSeg", "onsite");
   syncSeg("#radiusSeg", "20");
   updateLocationUI();
+  showChooser();
 });
 
 // ---- Segmented controls & steppers -------------------------------------------
@@ -96,6 +98,114 @@ document.querySelectorAll(".stepper").forEach((st) => {
 
 restoreDraft();
 
+// ---- Start: choose where the job comes from ---------------------------------------
+const SOURCE_KEY = "sourcing-agent:source";
+let currentSource = load(SOURCE_KEY, null);
+let requisitions = [];
+
+function showChooser(tab) {
+  $("#startPanel").classList.remove("hidden");
+  $("#sourceBar").classList.add("hidden");
+  form.classList.add("hidden");
+  selectSourceTab(tab || "workday");
+}
+function showForm(source) {
+  currentSource = source;
+  save(SOURCE_KEY, source);
+  $("#sourceKind").textContent = source.kind;
+  $("#sourceName").textContent = source.name;
+  $("#startPanel").classList.add("hidden");
+  $("#sourceBar").classList.remove("hidden");
+  form.classList.remove("hidden");
+  updateLocationUI();
+}
+function selectSourceTab(v) {
+  syncSeg("#sourceSeg", v);
+  for (const k of ["workday", "link", "new"]) $(`#src-${k}`).classList.toggle("hidden", k !== v);
+}
+$("#sourceSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (b) selectSourceTab(b.dataset.v);
+});
+$("#changeSource").addEventListener("click", () => showChooser());
+
+const FORM_FIELDS = ["title", "description", "experience", "location", "mustHaves", "niceToHaves", "exclusions", "company", "compensation"];
+function fillForm(job) {
+  for (const k of FORM_FIELDS) form.elements[k].value = job[k] || "";
+  const mode = ["onsite", "hybrid", "remote"].includes(job.arrangement) ? job.arrangement : "onsite";
+  form.elements.arrangement.value = mode;
+  syncSeg("#arrangementSeg", mode);
+  // Snap to the nearest radius option.
+  const r = [10, 20, 30, 50].reduce((best, x) => (Math.abs(x - (job.radius || 20)) < Math.abs(best - (job.radius || 20)) ? x : best), 20);
+  form.elements.radius.value = r;
+  syncSeg("#radiusSeg", String(r));
+  saveDraft();
+}
+
+const fmtPosted = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const ARR = { onsite: "On-site", hybrid: "Hybrid", remote: "Remote" };
+fetch("/api/workday/requisitions").then((r) => r.json()).then((data) => {
+  requisitions = data.requisitions || [];
+  $("#wdSample").classList.toggle("hidden", !data.sample);
+  $("#reqList").innerHTML = requisitions.length
+    ? requisitions.map((q) => `
+      <button type="button" class="req ${currentSource?.id === q.id ? "on" : ""}" data-id="${esc(q.id)}">
+        <div class="req-top"><span class="req-title">${esc(q.title)}</span><span class="req-id">${esc(q.id)}</span></div>
+        <div class="req-meta">${esc(q.location)} · ${ARR[q.arrangement] || ""} · ${esc(q.department)} · Posted ${fmtPosted(q.postedOn)}${q.openings > 1 ? ` · ${q.openings} openings` : ""}</div>
+      </button>`).join("")
+    : `<div class="muted sm">No open requisitions.</div>`;
+}).catch(() => { $("#reqList").innerHTML = `<div class="note err">Couldn't load requisitions.</div>`; });
+
+$("#reqList").addEventListener("click", (e) => {
+  const b = e.target.closest(".req");
+  if (!b) return;
+  const q = requisitions.find((x) => x.id === b.dataset.id);
+  if (!q) return;
+  fillForm(q);
+  showForm({ kind: "From Workday", name: `${q.id} · ${q.title}`, id: q.id });
+});
+
+async function runImport(payload, btn) {
+  const err = $("#importError");
+  err.classList.add("hidden");
+  const label = btn.textContent;
+  btn.disabled = true; btn.classList.add("loading"); btn.textContent = "Reading the job…";
+  try {
+    const res = await fetch("/api/import-job", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Couldn't import that job.");
+    fillForm(data.job);
+    let host = "";
+    try { host = new URL(data.source.url).hostname.replace(/^www\./, ""); } catch {}
+    showForm({ kind: data.source.type === "link" ? `Imported from ${host || "link"}` : "Imported from pasted text", name: data.job.title || "Job posting" });
+  } catch (e) {
+    err.textContent = e.message;
+    err.classList.remove("hidden");
+  } finally {
+    btn.disabled = false; btn.classList.remove("loading"); btn.textContent = label;
+  }
+}
+$("#importBtn").addEventListener("click", () => {
+  const url = $("#importUrl").value.trim();
+  if (!url) { $("#importUrl").focus(); return; }
+  runImport({ url: /^https?:\/\//i.test(url) ? url : `https://${url}` }, $("#importBtn"));
+});
+$("#importUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#importBtn").click(); } });
+$("#importTextBtn").addEventListener("click", () => {
+  const text = $("#importText").value.trim();
+  if (!text) { $("#importText").focus(); return; }
+  runImport({ text }, $("#importTextBtn"));
+});
+$("#blankBtn").addEventListener("click", () => {
+  fillForm({});
+  showForm({ kind: "New job", name: "New requisition" });
+  form.elements.title.focus();
+});
+
+// Resume where the recruiter left off.
+if (currentSource && form.elements.title.value) showForm(currentSource);
+else showChooser();
+
 let SCORING = null;
 const WEIGHTS_KEY = "sourcing-agent:weights";
 
@@ -147,6 +257,7 @@ if (lastCredits != null) showCredits(lastCredits);
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const job = readForm();
+  if (currentSource) job.source = currentSource.id ? `Workday ${currentSource.id}` : currentSource.kind;
   const options = { maxNew: Number(job.maxNew) || 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };
   delete job.maxNew; delete job.shortlistSize; delete job.poolSize;
 

@@ -93,7 +93,7 @@ function detailHtml(run) {
   return `
     <div class="detail-grid">
       <div class="kv"><h4>Job brief</h4>
-        ${field("Title", job.title)}${field("Location", job.location)}${job.remote ? field("Remote", "OK") : ""}
+        ${field("Source", job.source)}${field("Title", job.title)}${field("Location", job.location)}${job.remote ? field("Remote", "OK") : ""}
         ${field("Experience", job.experience)}${field("Must-haves", job.mustHaves)}${field("Nice-to-haves", job.niceToHaves)}
         ${field("Exclude", job.exclusions)}${field("Company", job.company)}${field("Compensation", job.compensation)}
         ${field("Max new profiles", run.options?.maxNew)}${field("Shortlist size", run.options?.shortlistSize)}

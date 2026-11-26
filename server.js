@@ -7,6 +7,8 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { validateRequest, executeRun, configInfo, listRuns, adminAllowed } from "./lib/runs.js";
 import { createProfileCache } from "./lib/profile-cache.js";
+import { listRequisitions } from "./lib/workday.js";
+import { importJob } from "./lib/importer.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -54,6 +56,17 @@ app.get("/api/source/status", async (req, res) => {
   const run = await memoryStore.get(String(req.query.id || ""));
   if (!run) return res.status(404).json({ status: "pending" });
   res.json(run);
+});
+
+app.get("/api/workday/requisitions", async (_req, res) => res.json(await listRequisitions()));
+
+app.post("/api/import-job", async (req, res) => {
+  try {
+    res.json(await importJob({ url: req.body?.url, text: req.body?.text }));
+  } catch (err) {
+    console.error(err);
+    res.status(err.userFacing ? 400 : 500).json({ error: err.userFacing ? err.message : "Couldn't import that job. Try pasting the job text instead." });
+  }
 });
 
 app.get("/api/admin/runs", async (req, res) => {
