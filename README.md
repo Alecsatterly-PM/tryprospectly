@@ -127,6 +127,8 @@ public/            The web UI (plain HTML/CSS/JS)
 
 ### Deploying on Netlify
 
+The Netlify project is linked to this GitHub repo, so every push to the production branch deploys automatically.
+
 `netlify.toml` serves `public/` as the site and `netlify/functions/` as the API:
 
 - `POST /api/source/start` is a **background function** (up to 15 minutes), because a full run takes
