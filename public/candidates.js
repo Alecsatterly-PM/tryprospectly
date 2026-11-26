@@ -72,7 +72,7 @@
         <span class="cx-avatar" aria-hidden="true">${esc(initials(c.name))}</span>
         <span class="cx-main">
           <span class="cx-name">${esc(c.name)}${extra.added ? `<span class="cx-tag">In project</span>` : ""}</span>
-          <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · <strong>${esc(c.company)}</strong>` : ""}</span>
+          <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · ${window.coLogo?.(c.company, c.company_domain) || ""}<strong>${esc(c.company)}</strong>` : ""}</span>
           <span class="cx-meta">${[c.location ? esc(c.location) : "", extra.headline ? esc(extra.headline) : c.projects > 1 ? `In ${c.projects} jobs/projects` : c.lastProject ? `From: ${esc(c.lastProject)}` : ""].filter(Boolean).join(" · ")}</span>
           ${extra.note ? `<span class="cx-note">${esc(extra.note)}</span>` : ""}
           ${(c.skills || []).length && !extra.headline ? `<span class="cx-skills">${c.skills.slice(0, 4).map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}
@@ -342,7 +342,7 @@
         <span class="cx-avatar lg" aria-hidden="true">${esc(initials(p.name))}</span>
         <div>
           <h2 id="dName">${esc(p.name)}</h2>
-          <div class="cx-role">${esc(p.title || "—")}${p.company ? ` · <strong>${esc(p.company)}</strong>` : ""}</div>
+          <div class="cx-role">${esc(p.title || "—")}${p.company ? ` · ${window.coLogo?.(p.company, p.company_domain) || ""}<strong>${esc(p.company)}</strong>` : ""}</div>
           <div class="cx-meta">${[p.location, p.years_experience != null ? `${p.years_estimated ? "~" : ""}${p.years_experience} yrs experience` : "", `Added ${fmtDay(c.firstSeenAt)}`].filter(Boolean).map(esc).join(" · ")}</div>
         </div>
       </div>
@@ -355,12 +355,12 @@
         </button>`).join("")}</div>
       ${p.summary ? `<h5>Summary</h5><p>${esc(p.summary)}</p>` : ""}
       <h5>Experience</h5>
-      ${(p.experience || []).length ? `<ul class="timeline">${p.experience.map((x) => `
-        <li><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${esc(x.company)}` : ""}</div>
+      ${(p.experience || []).length ? `<ul class="timeline logos">${p.experience.map((x) => `
+        <li>${window.coLogo?.(x.company || "?", x.company_domain, "md") || ""}<div><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${esc(x.company)}` : ""}</div>
         <div class="when">${x.location ? `${esc(x.location)} · ` : ""}${fmtMonth(x.start)}${x.start || x.end ? " – " : ""}${fmtMonth(x.end)}</div>
-        ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}</li>`).join("")}</ul>` : `<p class="muted">Not listed</p>`}
+        ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}</div></li>`).join("")}</ul>` : `<p class="muted">Not listed</p>`}
       <h5>Education</h5>
-      ${(p.education || []).length ? p.education.map((x) => `<div>${esc(x.school || "—")}${(x.degrees || []).length || (x.majors || []).length ? ` · ${esc([...(x.degrees || []), ...(x.majors || [])].join(", "))}` : ""}</div>`).join("") : `<p class="muted">Not listed</p>`}
+      ${(p.education || []).length ? p.education.map((x) => `<div class="edu-row">${window.coLogo?.(x.school, x.school_domain) || ""}<span>${esc(x.school || "—")}${(x.degrees || []).length || (x.majors || []).length ? ` · ${esc([...(x.degrees || []), ...(x.majors || [])].join(", "))}` : ""}</span></div>`).join("") : `<p class="muted">Not listed</p>`}
       <h5>Skills</h5>
       <div class="cx-skills wrap">${(p.skills || []).map((s) => `<span>${esc(s)}</span>`).join("") || `<span class="muted">Not listed</span>`}</div>
       <h5>Contact</h5>

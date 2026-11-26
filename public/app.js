@@ -855,7 +855,7 @@ function cardHtml(s) {
           <span class="verdict ${e.verdict}">${e.verdict}</span>
           ${e.meets_must_haves ? "" : `<span class="tag warn" title="Doesn't clearly meet one of your must-haves">Missing a must-have</span>`}
         </div>
-        <div class="role">${esc(p.title || "—")}${p.company ? ` · <strong>${esc(p.company)}</strong>` : ""}</div>
+        <div class="role">${esc(p.title || "—")}${p.company ? ` · ${window.coLogo?.(p.company, p.company_domain) || ""}<strong>${esc(p.company)}</strong>` : ""}</div>
         <div class="meta">
           ${p.location ? `<span title="${esc(LOC_HELP[p.location_source] || "")}">${ICON.pin}${esc(p.location)}${unverified ? ` <span class="loc-src">(${esc(p.location_source)})</span>` : ""}</span>` : ""}
           ${p.years_experience != null ? `<span ${p.years_estimated ? `title="Estimated from their earliest job"` : ""}>${ICON.clock}${p.years_estimated ? "~" : ""}${p.years_experience} yrs</span>` : ""}
@@ -915,12 +915,12 @@ function detailsHtml(p, ct) {
     ${p.headline ? `<h5>Headline</h5><div>${esc(p.headline)}</div>` : ""}
     ${p.summary ? `<h5>Summary</h5><div>${esc(p.summary)}</div>` : ""}
     <h5>Experience</h5>
-    ${p.experience.length ? `<ul class="timeline">${p.experience.map((x) => `
-      <li><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${esc(x.company)}` : ""}</div>
+    ${p.experience.length ? `<ul class="timeline logos">${p.experience.map((x) => `
+      <li>${window.coLogo?.(x.company || "?", x.company_domain, "md") || ""}<div><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${esc(x.company)}` : ""}</div>
       <div class="when">${x.location ? `${esc(x.location)} · ` : ""}${fmtDate(x.start)}${x.start || x.end ? " – " : ""}${fmtDate(x.end)}${x.company_size ? ` · ${esc(x.company_size)} employees` : ""}</div>
-      ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}</li>`).join("")}</ul>` : `<span class="muted">Not listed</span>`}
+      ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}</div></li>`).join("")}</ul>` : `<span class="muted">Not listed</span>`}
     <h5>Education</h5>
-    ${p.education.length ? p.education.map((x) => `<div>${esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</div>`).join("") : `<span class="muted">Not listed</span>`}
+    ${p.education.length ? p.education.map((x) => `<div class="edu-row">${window.coLogo?.(x.school, x.school_domain) || ""}<span>${esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</span></div>`).join("") : `<span class="muted">Not listed</span>`}
     <h5>Skills</h5>${chips(p.skills)}
     <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to unlock their personal email or mobile</span>`}</div>`;
 }

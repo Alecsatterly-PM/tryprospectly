@@ -300,6 +300,14 @@ user (emailed code/link or Google); the server then allows only verified `@nexth
 the list in `ADMIN_EMAILS` (default `alec@nexthustle.com,greg@nexthustle.com`). Anyone else sees
 "Next Hustle admins only". Locally, with sign-in off, it's open.
 
+## Company logos
+
+Companies and schools on candidate cards, work history and the Candidates page show their logo from
+the Brandfetch Logo API (`BRANDFETCH_CLIENT_ID`, a public client ID that's meant for browser code).
+Logos load straight from Brandfetch's image server, as their terms require (no copying or
+re-hosting). Lookups use the employer's website from the PDL record. Without a logo, the company's
+initials show instead.
+
 ## Reaching out
 
 Each candidate has **Reach out** (results cards and the candidate drawer): contact details and an
