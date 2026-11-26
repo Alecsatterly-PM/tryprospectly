@@ -103,11 +103,35 @@ const SOURCE_KEY = "sourcing-agent:source";
 let currentSource = load(SOURCE_KEY, null);
 let requisitions = [];
 
+// Page steps: 1 Choose req -> 2 Refine brief -> 3 Review candidates.
+const PAGE_STEPS = ["choose", "brief", "review"];
+function setPageStep(step) {
+  const idx = PAGE_STEPS.indexOf(step);
+  document.querySelectorAll("#pageSteps li").forEach((li, i) => {
+    li.classList.toggle("done", i < idx);
+    li.classList.toggle("active", i === idx);
+    if (i === idx) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+}
+
+// Header menu.
+$("#menuBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const open = $("#menuPop").classList.toggle("hidden") === false;
+  $("#menuBtn").setAttribute("aria-expanded", String(open));
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".menu-wrap")) { $("#menuPop").classList.add("hidden"); $("#menuBtn").setAttribute("aria-expanded", "false"); }
+});
+
 function showChooser(tab) {
   $("#startPanel").classList.remove("hidden");
   $("#sourceBar").classList.add("hidden");
   form.classList.add("hidden");
   selectSourceTab(tab || "workday");
+  setPageStep("choose");
+  $("#empty h3").textContent = "Pick a job to get started";
+  $("#empty p").textContent = "Choose a Workday requisition, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.";
 }
 function showForm(source) {
   currentSource = source;
@@ -118,6 +142,9 @@ function showForm(source) {
   $("#sourceBar").classList.remove("hidden");
   form.classList.remove("hidden");
   updateLocationUI();
+  setPageStep(lastResult ? "review" : "brief");
+  $("#empty h3").textContent = "Review the brief, then find candidates";
+  $("#empty p").textContent = "Check the title, location and must-haves. Each candidate comes back with a fit score, why they match, and what to probe in a first call.";
 }
 function selectSourceTab(v) {
   syncSeg("#sourceSeg", v);
@@ -380,6 +407,7 @@ function handleEvent(evt) {
       break;
     case "result":
       lastResult = evt;
+      setPageStep("review");
       setStep("done");
       $("#progress").classList.add("done");
       $("#progressTitle").textContent = `Done in ${(evt.stats.ms / 1000).toFixed(0)} seconds`;

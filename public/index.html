@@ -3,30 +3,45 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#f2f3f7" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
-<title>Sourcing Agent</title>
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#141513" media="(prefers-color-scheme: dark)" />
+<title>Halo Sourcing</title>
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
 
 <header class="topbar glass-bar">
-  <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Sourcing Agent</a>
+  <a class="brand" href="/"><span class="mark" aria-hidden="true">H</span><span class="wordmark">Halo</span></a>
   <div class="topbar-right">
     <span id="modeBadge" class="pill warn hidden"></span>
     <span id="creditsPill" class="pill hidden" title="Credits left to unlock profiles"></span>
-    <a class="toplink" href="/admin.html">Admin</a>
+    <div class="menu-wrap">
+      <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menuPop">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="menu-pop hidden" id="menuPop">
+        <a href="/">New search</a>
+        <a href="/admin.html">Search log</a>
+      </nav>
+    </div>
   </div>
 </header>
 
 <main class="layout">
+  <section class="page-head">
+    <div class="crumb">Talent / Sourcing</div>
+    <h1>Sourcing</h1>
+    <p class="muted">Find, screen and rank the people who truly fit a req, with the reasoning behind every match.</p>
+    <ol class="page-steps" id="pageSteps">
+      <li data-ps="choose"><span>1</span>Choose req</li>
+      <li data-ps="brief"><span>2</span>Refine brief</li>
+      <li data-ps="review"><span>3</span>Review candidates</li>
+    </ol>
+  </section>
+
   <!-- Search form -->
   <section class="brief">
-    <div class="brief-head">
-      <h1>New search</h1>
-      <p class="muted">Pick the job you're hiring for. The agent finds people, screens every profile, and ranks the best fits with its reasoning.</p>
-    </div>
 
     <!-- Step 1: where the job comes from -->
     <div id="startPanel" class="group start">
