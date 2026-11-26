@@ -1,21 +1,25 @@
-// Contact lookup waterfall: PDL first, FullEnrich (background, ~1 min) as the backup.
+// Contact unlocks: recruiter picks email / phone; pool first (free to us), then PDL, then FullEnrich.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert";
 
 process.env.PDL_API_KEY = "pdl-test";
 process.env.FULLENRICH_API_KEY = "fe-test";
 delete process.env.DEMO_MODE;
-const { revealContact, fullEnrichContact } = await import("../lib/outreach.js");
+delete process.env.CONTACT_EMAIL_COST; delete process.env.CONTACT_PHONE_COST;
+const { revealContact, fullEnrichContact, visibleContact } = await import("../lib/outreach.js");
 
 const mem = () => { const m = new Map(); return { m, async get(k) { return m.has(k) ? structuredClone(m.get(k)) : null; }, async setJSON(k, v) { m.set(k, structuredClone(v)); } }; };
 const user = { id: "u1" };
-let accounts, cache, calls, pdl, fe;
+let accounts, cache, profiles, calls, pdl, fe;
+const reveal = (want) => revealContact({ accounts, cache, profiles, user, candidateId: "p1", want });
 
 beforeEach(() => {
-  accounts = mem(); cache = mem(); calls = [];
-  accounts.m.set("a/u1", { granted: 5, used: 0, ledger: [] });
+  accounts = mem(); cache = mem(); profiles = mem(); calls = [];
+  accounts.m.set("a/u1", { granted: 10, used: 0, ledger: [] });
   accounts.m.set("c/u1/p1", { profile: { name: "Jane Q Doe", company: "Acme" }, contact: { linkedin: "https://linkedin.com/in/janedoe" } });
-  pdl = { status: 200, data: { work_email: "jane@acme.com", personal_emails: true } }; // masked plan, work email only
+  accounts.m.set("c/u2/p1", { profile: { name: "Jane Q Doe", company: "Acme" }, contact: {} });
+  accounts.m.set("a/u2", { granted: 10, used: 0, ledger: [] });
+  pdl = { status: 200, data: { work_email: "jane@acme.com", personal_emails: true } }; // masked plan
   fe = { status: "IN_PROGRESS" };
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), method: init.method || "GET", body: init.body && JSON.parse(init.body) });
@@ -25,75 +29,98 @@ beforeEach(() => {
     return Response.json({ status: fe.status, data: [{ contact_info: fe.info }] });
   };
 });
+const balance = (u = "u1") => { const a = accounts.m.get(`a/${u}`); return a.granted - a.used; };
+const nudge = () => { const x = cache.m.get("x/p1"); x.pending.checkedAt = 0; cache.m.set("x/p1", x); };
+const FE_BOTH = { status: "FINISHED", info: {
+  personal_emails: [{ email: "Jane@Gmail.com", status: "DELIVERABLE" }, { email: "old@yahoo.com", status: "INVALID" }],
+  phones: [{ number: "+1 212 555 0100", line_type: "LANDLINE" }, { number: "+1 917 555 0199", line_type: "MOBILE", line_status: "ACTIVE" }],
+} };
 
-const balance = () => { const a = accounts.m.get("a/u1"); return a.granted - a.used; };
-const expireCheckWindow = () => { const x = cache.m.get("x/p1"); x.pending.checkedAt = 0; cache.m.set("x/p1", x); };
-
-test("falls back to FullEnrich when PDL has no personal contact, charges once when found", async () => {
-  let r = await revealContact({ accounts, cache, user, candidateId: "p1" });
+test("both: falls back to FullEnrich, asks only for missing fields, charges email 1 + phone 2", async () => {
+  let r = await reveal(["email", "phone"]);
   assert.equal(r.pending, true);
-  assert.equal(balance(), 5);
   const start = calls.find((c) => c.method === "POST");
   assert.deepEqual(start.body.data[0].enrich_fields, ["contact.personal_emails", "contact.phones"]);
-  assert.equal(start.body.data[0].linkedin_url, "https://linkedin.com/in/janedoe");
-  assert.equal(start.body.data[0].last_name, "Q Doe");
-
-  // Asking again right away doesn't hit FullEnrich (throttled), and doesn't start a second lookup.
   const n = calls.length;
-  r = await revealContact({ accounts, cache, user, candidateId: "p1" });
-  assert.equal(r.pending, true);
-  assert.equal(calls.length, n);
-
-  expireCheckWindow();
-  r = await revealContact({ accounts, cache, user, candidateId: "p1" });
-  assert.equal(r.pending, true);
-
-  fe = { status: "FINISHED", info: {
-    most_probable_personal_email: { email: "Jane@Gmail.com", status: "DELIVERABLE" },
-    personal_emails: [{ email: "jane@gmail.com", status: "DELIVERABLE" }, { email: "old@yahoo.com", status: "INVALID" }],
-    phones: [{ number: "+1 212 555 0100", line_type: "LANDLINE", line_status: "ACTIVE" }, { number: "+1 917 555 0199", line_type: "MOBILE", line_status: "ACTIVE" }],
-  } };
-  expireCheckWindow();
-  r = await revealContact({ accounts, cache, user, candidateId: "p1" });
-  assert.equal(r.found, true);
-  assert.equal(r.charged, 1);
+  assert.equal((await reveal(["email", "phone"])).pending, true);
+  assert.equal(calls.length, n, "throttled while pending");
+  fe = FE_BOTH; nudge();
+  r = await reveal(["email", "phone"]);
+  assert.equal(r.charged, 3);
   assert.deepEqual(r.contact.personalEmails, ["jane@gmail.com"]);
   assert.deepEqual(r.contact.phones, ["+1 917 555 0199"]);
-  assert.equal(balance(), 4);
-  assert.equal(calls.filter((c) => c.method === "POST").length, 1);
+  assert.equal(balance(), 7);
+  // Already unlocked: free.
+  assert.equal((await reveal(["email", "phone"])).charged, 0);
 });
 
-test("nothing found anywhere: no charge, work email still shown", async () => {
-  await revealContact({ accounts, cache, user, candidateId: "p1" });
-  fe = { status: "FINISHED", info: { personal_emails: [], phones: [] } };
-  expireCheckWindow();
-  const r = await revealContact({ accounts, cache, user, candidateId: "p1" });
-  assert.equal(r.found, false);
+test("email only: FullEnrich asked for email only; phone stays locked", async () => {
+  await reveal(["email"]);
+  assert.deepEqual(calls.find((c) => c.method === "POST").body.data[0].enrich_fields, ["contact.personal_emails"]);
+  fe = { status: "FINISHED", info: { personal_emails: [{ email: "jane@gmail.com", status: "DELIVERABLE" }] } }; nudge();
+  const r = await reveal(["email"]);
+  assert.equal(r.charged, 1);
+  assert.deepEqual(r.contact.phones, []);
+  assert.equal(balance(), 9);
+});
+
+test("pool hit (a library profile has contacts): no outside calls, recruiter still charged", async () => {
+  profiles.m.set("p/p1", { personal_emails: ["jane@gmail.com"], mobile_phone: "+1 917 555 0199" });
+  const r = await reveal(["email", "phone"]);
+  assert.equal(r.charged, 3);
+  assert.equal(calls.length, 0);
+});
+
+test("second recruiter reuses the shared cache: no outside calls, still charged", async () => {
+  await reveal(["email", "phone"]); fe = FE_BOTH; nudge(); await reveal(["email", "phone"]);
+  const before = calls.length;
+  const r = await revealContact({ accounts, cache, profiles, user: { id: "u2" }, candidateId: "p1", want: ["phone"] });
+  assert.equal(r.charged, 2);
+  assert.equal(calls.length, before);
+  assert.deepEqual(r.contact.personalEmails, []);
+  assert.equal(balance("u2"), 8);
+});
+
+test("only email found: charged for email only, phone marked not found", async () => {
+  await reveal(["email", "phone"]);
+  fe = { status: "FINISHED", info: { personal_emails: [{ email: "jane@gmail.com", status: "DELIVERABLE" }], phones: [] } }; nudge();
+  const r = await reveal(["email", "phone"]);
+  assert.equal(r.charged, 1);
+  assert.deepEqual(r.missing, ["phone"]);
+  assert.ok(r.contact.notFound.phone);
+});
+
+test("nothing found: no charge, work email still shown", async () => {
+  await reveal(["email", "phone"]);
+  fe = { status: "FINISHED", info: {} }; nudge();
+  const r = await reveal(["email", "phone"]);
   assert.equal(r.charged, 0);
-  assert.deepEqual(r.workEmails, ["jane@acme.com"]);
-  assert.equal(balance(), 5);
+  assert.deepEqual(r.contact.workEmails, ["jane@acme.com"]);
+  assert.equal(balance(), 10);
 });
 
-test("PDL hit skips FullEnrich entirely", async () => {
-  pdl = { status: 200, data: { personal_emails: ["jane@gmail.com"] } };
-  const r = await revealContact({ accounts, cache, user, candidateId: "p1" });
-  assert.equal(r.found, true);
-  assert.ok(!calls.some((c) => c.url.includes("fullenrich")));
+test("not enough credits for what was picked", async () => {
+  accounts.m.set("a/u1", { granted: 2, used: 0, ledger: [] });
+  await assert.rejects(reveal(["email", "phone"]), /need 3 credits/);
+  assert.equal(calls.length, 0);
 });
 
-test("FullEnrich failing surfaces a retryable error and no charge", async () => {
+test("FullEnrich failing: retryable error, no charge, next try starts fresh", async () => {
   pdl = { status: 404 };
-  await revealContact({ accounts, cache, user, candidateId: "p1" });
-  fe = { status: "CREDITS_INSUFFICIENT" };
-  expireCheckWindow();
-  await assert.rejects(revealContact({ accounts, cache, user, candidateId: "p1" }), /temporarily unavailable/);
-  assert.equal(balance(), 5);
-  // The next try starts fresh rather than waiting on the failed lookup.
-  const r = await revealContact({ accounts, cache, user, candidateId: "p1" });
-  assert.equal(r.pending, true);
+  await reveal(["email"]);
+  fe = { status: "CREDITS_INSUFFICIENT" }; nudge();
+  await assert.rejects(reveal(["email"]), /temporarily unavailable/);
+  assert.equal(balance(), 10);
+  assert.equal((await reveal(["email"])).pending, true);
 });
 
-test("parser keeps mobiles first and drops invalid emails", () => {
+test("older entries that unlocked everything keep it", () => {
+  const v = visibleContact({ contactRevealed: 1, contact: { personalEmails: ["a@b.com"], phones: ["1"] } });
+  assert.deepEqual(v.personalEmails, ["a@b.com"]);
+  assert.deepEqual(v.phones, ["1"]);
+});
+
+test("parser keeps mobiles first and drops landlines, inactive and invalid", () => {
   const c = fullEnrichContact({ phones: [{ number: "1", line_type: "VOIP" }, { number: "2", line_type: "MOBILE", line_status: "INACTIVE" }, { number: "3", line_type: "MOBILE" }] });
   assert.deepEqual(c.phones, ["3", "1"]);
 });

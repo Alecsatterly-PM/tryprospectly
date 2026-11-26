@@ -364,7 +364,7 @@
       <h5>Skills</h5>
       <div class="cx-skills wrap">${(p.skills || []).map((s) => `<span>${esc(s)}</span>`).join("") || `<span class="muted">Not listed</span>`}</div>
       <h5>Contact</h5>
-      <div>${contact.length ? contact.join(" · ") : `<span class="muted">${ct.masked ? "Contact details aren't included with this profile" : "No contact details on record"}</span>`}</div>`;
+      <div>${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to unlock their personal email or mobile</span>`}</div>`;
   }
   let drawerCandidate = null;
   function closeDrawer() {

@@ -46,25 +46,47 @@
     return d;
   };
 
+  let prices = { email: 1, phone: 2 };
+  post({ action: "prices" }).then((d) => { if (d.prices) prices = d.prices; if (cur) renderContact(); }).catch(() => {});
+  const cr = (n) => `${n} credit${n === 1 ? "" : "s"}`;
+  let picks = new Set(["email", "phone"]);
+
   function renderContact() {
     const c = cur.contact || {};
-    const personal = c.personalEmails || (c.workEmails ? [] : c.emails || []);
-    const work = c.workEmails || cur.workEmails || [];
+    const unlocked = c.unlocked || {};
+    const notFound = c.notFound || {};
+    const personal = c.personalEmails || [];
     const phones = c.phones || [];
-    const emails = personal; // what counts for outreach
+    const work = c.workEmails || cur.workEmails || [];
     const row = (ic, href, text, tag, copyVal) => `<div class="ro-c"><span class="ro-c-ic">${ic}</span><a href="${esc(href)}">${esc(text)}</a>${tag}<button type="button" class="text-btn" data-copy="${esc(copyVal)}">Copy</button></div>`;
     const rows = [
       ...personal.map((e) => row("✉", `mailto:${e}`, e, `<span class="ro-tag">Personal</span>`, e)),
-      ...phones.map((p) => row("☎", `tel:${p.replace(/[^\d+]/g, "")}`, p, `<span class="ro-tag">Phone</span>`, p)),
+      ...phones.map((p) => row("☎", `tel:${p.replace(/[^\d+]/g, "")}`, p, `<span class="ro-tag">Mobile</span>`, p)),
       ...work.map((e) => `<div class="ro-c ro-work"><span class="ro-c-ic">✉</span><span>${esc(e)}</span><span class="ro-tag work" title="Their current employer's inbox. Most people prefer not to be recruited there.">Work · not recommended</span></div>`),
       cur.linkedin ? `<div class="ro-c"><span class="ro-c-ic li">in</span><a href="${esc(cur.linkedin)}" target="_blank" rel="noopener">LinkedIn profile ↗</a></div>` : "",
     ].filter(Boolean);
+
+    // What's still available to unlock (not unlocked, not already searched without luck).
+    const options = [
+      { f: "email", label: "Personal email" },
+      { f: "phone", label: "Mobile number" },
+    ].filter((o) => !unlocked[o.f] && !notFound[o.f]);
+    for (const f of [...picks]) if (!options.some((o) => o.f === f)) picks.delete(f);
+    if (!picks.size && options.length) options.forEach((o) => picks.add(o.f));
+    const total = [...picks].reduce((n, f) => n + (prices[f] || 0), 0);
+    const busy = !!cur.busy;
+    const missingNote = ["email", "phone"].filter((f) => notFound[f] && !unlocked[f]).map((f) => (f === "email" ? "personal email" : "mobile number"));
+
     $("#roContact").innerHTML = `${rows.join("")}
-      ${emails.length || phones.length ? "" : `
+      ${options.length ? `
         <div class="ro-get">
-          <button type="button" class="btn-primary" id="roGet">Get personal email &amp; phone · 1 credit</button>
-          <span class="muted sm">Only charged if we find a personal email or phone number.</span>
-        </div>`}
+          <div class="ro-picks" role="group" aria-label="What to unlock">
+            ${options.map((o) => `<label class="ro-pick${picks.has(o.f) ? " on" : ""}"><input type="checkbox" value="${o.f}" ${picks.has(o.f) ? "checked" : ""} ${busy ? "disabled" : ""}/><span>${o.label}</span><b>${cr(prices[o.f])}</b></label>`).join("")}
+          </div>
+          <button type="button" class="btn-primary" id="roGet" ${!total || busy ? "disabled" : ""}>${busy ? "Looking up…" : `Unlock · ${cr(total)}`}</button>
+          <span class="muted sm" id="roGetNote">${busy ? esc(cur.busyMsg || "Searching…") : "You're only charged for what we find."}</span>
+        </div>` : ""}
+      ${missingNote.length ? `<p class="muted sm">No ${missingNote.join(" or ")} on record for this person.</p>` : ""}
       ${cur.contactMsg ? `<p class="ro-note">${esc(cur.contactMsg)}</p>` : ""}`;
     updateSend();
   }
@@ -91,29 +113,37 @@
     for (const b of wrap.querySelectorAll("#roChannel button")) b.classList.toggle("on", b.dataset.v === channel);
   }
 
-  async function getContact(btn) {
-    btn.disabled = true; btn.textContent = "Looking up…";
+  async function getContact() {
     const mine = cur;
+    const want = [...picks];
+    if (!want.length) return;
+    cur.busy = true; cur.busyMsg = "Searching…"; cur.contactMsg = "";
+    renderContact();
     try {
-      let d = await post({ action: "contact", candidateId: cur.candidateId });
+      let d = await post({ action: "contact", candidateId: cur.candidateId, want });
       // Some sources take up to a minute; keep asking while the sheet stays open on this person.
       const until = Date.now() + 3 * 60e3;
       while (d.pending && cur === mine && Date.now() < until) {
-        const note = wrap.querySelector(".ro-get .muted");
-        if (note) note.textContent = d.message || "Checking more sources…";
+        cur.busyMsg = d.message || "Checking more sources…";
+        renderContact();
         await new Promise((r) => setTimeout(r, 5000));
         if (cur !== mine || wrap.classList.contains("hidden")) return;
-        d = await post({ action: "contact", candidateId: cur.candidateId });
+        d = await post({ action: "contact", candidateId: cur.candidateId, want });
       }
       if (cur !== mine) return;
-      if (d.pending) { cur.contactMsg = "Still searching. Check back in a minute. You're only charged if we find something."; renderContact(); return; }
-      if (d.found) {
-        cur.contact = { ...(cur.contact || {}), ...d.contact };
-        cur.contactMsg = d.charged ? `1 credit used. ${d.balance != null ? `${d.balance} left.` : ""}` : "";
-        if (d.balance != null) document.dispatchEvent(new CustomEvent("credits-changed", { detail: { balance: d.balance } }));
-      } else { cur.contactMsg = d.message; cur.workEmails = d.workEmails || []; }
+      cur.busy = false;
+      if (d.pending) { cur.contactMsg = "Still searching. Check back in a minute. You're only charged for what we find."; renderContact(); return; }
+      if (d.contact) cur.contact = { ...(cur.contact || {}), ...d.contact };
+      cur.workEmails = d.contact?.workEmails || [];
+      const parts = [];
+      if (d.charged) parts.push(`${cr(d.charged)} used.${d.balance != null ? ` ${d.balance} left.` : ""}`);
+      if (d.message) parts.push(d.message);
+      cur.contactMsg = parts.join(" ");
+      if (d.balance != null) document.dispatchEvent(new CustomEvent("credits-changed", { detail: { balance: d.balance } }));
       renderContact();
     } catch (e) {
+      if (cur !== mine) return;
+      cur.busy = false;
       cur.contactMsg = e.message;
       renderContact();
       if (e.status === 402) window.openBuyCredits?.();
@@ -147,7 +177,7 @@
     if (e.target.closest("[data-close]")) return close();
     const cp = e.target.closest("[data-copy]");
     if (cp) { await copy(cp.dataset.copy); cp.textContent = "Copied"; setTimeout(() => (cp.textContent = "Copy"), 1500); return; }
-    if (e.target.id === "roGet") return getContact(e.target);
+    if (e.target.id === "roGet") return getContact();
     const ch = e.target.closest("#roChannel button");
     if (ch) { channel = ch.dataset.v; updateSend(); return; }
   });
@@ -160,6 +190,13 @@
     if ($("#roSend").classList.contains("disabled")) { e.preventDefault(); return; }
     if (channel === "linkedin") { await copy($("#roBody").value); $("#roStatus").textContent = "Message copied. Paste it into LinkedIn."; }
   });
+  wrap.addEventListener("change", (e) => {
+    const box = e.target.closest(".ro-pick input");
+    if (!box) return;
+    if (box.checked) picks.add(box.value); else picks.delete(box.value);
+    if (!picks.size) { picks.add(box.value); box.checked = true; } // keep at least one
+    renderContact();
+  });
   for (const id of ["#roSubject", "#roBody"]) $(id).addEventListener("input", updateSend);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !wrap.classList.contains("hidden")) close(); });
 
@@ -168,6 +205,7 @@
   // opts: { candidateId, projectId, name, title, company, linkedin, contact }
   window.openReachOut = (opts) => {
     cur = { ...opts, contactMsg: "" };
+    picks = new Set(["email", "phone"]);
     channel = (opts.contact?.personalEmails || []).length || !opts.linkedin ? "email" : "linkedin";
     $("#roTitle").textContent = `Reach out to ${String(opts.name || "this candidate").split(/\s+/)[0]}`;
     $("#roSub").textContent = [opts.name, [opts.title, opts.company].filter(Boolean).join(" at ")].filter(Boolean).join(" · ");

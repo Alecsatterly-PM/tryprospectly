@@ -219,6 +219,7 @@ $("#sourceSeg").addEventListener("click", (e) => {
   if (b) selectSourceTab(b.dataset.v);
 });
 $("#changeSource").addEventListener("click", () => showChooser());
+$("#editBrief").addEventListener("click", () => goToStep("brief"));
 
 const FORM_FIELDS = ["title", "description", "experience", "location", "mustHaves", "niceToHaves", "exclusions", "company", "compensation"];
 function fillForm(job) {
@@ -793,19 +794,14 @@ function renderResults() {
   }
   const c = stats.counts;
   const mc = stats.matchCount;
-  $("#resultsTitle").textContent = mc
-    ? `Top ${shortlist.length} of ${mc.total.toLocaleString()} ${mc.total === 1 ? "match" : "matches"}`
-    : `Top ${shortlist.length} candidates`;
-  const stat = (v, label, title = "") => `<span class="stat" title="${esc(title)}"><b>${v}</b> ${esc(label)}</span>`;
-  const chipsHtml = [];
-  if (mc) chipsHtml.push(stat(mc.total.toLocaleString(), "matches", `People matching: ${mc.label}`));
-  chipsHtml.push(stat(stats.screened, "screened"));
+  $("#resultsTitle").textContent = `${shortlist.length} ${shortlist.length === 1 ? "candidate" : "candidates"}`;
   const used = lastResult.account?.charged ?? stats.newForAccount ?? 0;
-  chipsHtml.push(stat(used, used === 1 ? "credit used" : "credits used", "1 credit per candidate new to your account"));
-  if (stats.alreadyOwned) chipsHtml.push(stat(stats.alreadyOwned, "already yours", "Candidates already in your account, shown at no cost"));
-  if (c.strong) chipsHtml.push(stat(c.strong, "strong"));
-  if (c.good) chipsHtml.push(stat(c.good, "good"));
-  $("#resultsStats").innerHTML = chipsHtml.join("");
+  const bits = [
+    mc ? `best of ${mc.total.toLocaleString()} ${mc.total === 1 ? "match" : "matches"}` : "",
+    c.strong ? `${c.strong} strong` : "",
+    `${used} ${used === 1 ? "credit" : "credits"} used`,
+  ].filter(Boolean);
+  $("#resultsStats").innerHTML = `<span class="muted">${esc(bits.join(" · ").replace(/^./, (m) => m.toUpperCase()))}</span>`;
   if (lastResult.account) showCredits(lastResult.account.balance);
   const items = shortlist.filter((s) =>
     filter === "all" ? true : filter === "added" ? added.has(s.profile.id) : s.evaluation.verdict === filter);
@@ -844,8 +840,8 @@ function cardHtml(s) {
   const inProject = added.has(p.id);
   const note = added.get(p.id)?.note || "";
   const links = [
-    ct.linkedin && `<a href="${esc(ct.linkedin)}" target="_blank" rel="noopener">${ICON.link}LinkedIn</a>`,
-    ct.github && `<a href="${esc(ct.github)}" target="_blank" rel="noopener">${ICON.link}GitHub</a>`,
+    ct.linkedin && `<a class="text-link" href="${esc(ct.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>`,
+    ct.github && `<a class="text-link" href="${esc(ct.github)}" target="_blank" rel="noopener">GitHub ↗</a>`,
   ].filter(Boolean).join("");
   const unverified = p.location_source && p.location_source !== "home" && p.location_source !== "home (verified by search)";
   return `
@@ -857,8 +853,7 @@ function cardHtml(s) {
           <span class="rank">${s.rank}</span>
           <span class="name">${esc(p.name)}</span>
           <span class="verdict ${e.verdict}">${e.verdict}</span>
-          ${e.meets_must_haves ? "" : `<span class="tag warn">Missing a must-have</span>`}
-          ${s.owned ? `<span class="tag" title="Already in your candidates; no credit used">In your candidates</span>` : `<span class="tag new" title="New to your account; 1 credit">New</span>`}
+          ${e.meets_must_haves ? "" : `<span class="tag warn" title="Doesn't clearly meet one of your must-haves">Missing a must-have</span>`}
         </div>
         <div class="role">${esc(p.title || "—")}${p.company ? ` · <strong>${esc(p.company)}</strong>` : ""}</div>
         <div class="meta">
@@ -866,22 +861,17 @@ function cardHtml(s) {
           ${p.years_experience != null ? `<span ${p.years_estimated ? `title="Estimated from their earliest job"` : ""}>${ICON.clock}${p.years_estimated ? "~" : ""}${p.years_experience} yrs</span>` : ""}
           ${p.company_industry ? `<span>${ICON.building}${esc(p.company_industry)}</span>` : ""}
         </div>
-        ${p.found_by ? `<div class="matched ${/widened/i.test(p.found_by) ? "wide" : ""}">${/widened/i.test(p.found_by) ? "Outside your radius: " : "Matched on: "}${esc(p.found_by.replace(/^(Exact|Broader) titles/, (m) => m.toLowerCase()))}</div>` : ""}
         <div class="why">
           <div class="headline">${esc(e.headline)}</div>
           <p class="rationale">${esc(e.rationale)}</p>
         </div>
-        ${breakdownHtml(e)}
-        <div class="sg">
-          <div class="pos"><h5>Strengths</h5><ul>${e.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-          <div class="neg"><h5>Probe in the call</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">Nothing noted</span>`}</div>
+        <div class="card-foot">
+          <button class="reach" data-act="reach" title="Get contact info and draft a message">${ICON.mail}Reach out</button>
+          <button class="add-proj ${inProject ? "on" : ""}" data-act="add" title="${inProject ? "Remove from this job's project" : "Add to this job's project"}">${addBtn(inProject)}</button>
+          <span class="grow"></span>
+          ${links}
+          <button class="text-btn more" data-act="details" aria-expanded="false">Details</button>
         </div>
-      </div>
-      <div class="card-actions">
-        <button class="reach" data-act="reach" title="Get contact info and draft a message">${ICON.mail}Reach out</button>
-        <button class="add-proj ${inProject ? "on" : ""}" data-act="add" title="${inProject ? "Remove from this job's project" : "Add to this job's project"}">${addBtn(inProject)}</button>
-        ${links}
-        <button data-act="details">Full profile</button>
       </div>
     </div>
     <div class="card-note ${inProject ? "" : "hidden"}">
@@ -892,7 +882,16 @@ function cardHtml(s) {
       </div>
       <div class="note-status muted sm" aria-live="polite"></div>
     </div>
-    <div class="card-details hidden">${detailsHtml(p, ct)}</div>
+    <div class="card-details hidden">
+      ${p.found_by ? `<div class="matched ${/widened/i.test(p.found_by) ? "wide" : ""}">${/widened/i.test(p.found_by) ? "Outside your radius: " : "Matched on: "}${esc(p.found_by.replace(/^(Exact|Broader) titles/, (m) => m.toLowerCase()))}</div>` : ""}
+      <h5>Fit score</h5>
+      ${breakdownHtml(e)}
+      <div class="sg">
+        <div class="pos"><h5>Strengths</h5><ul>${e.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+        <div class="neg"><h5>Probe in the call</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">Nothing noted</span>`}</div>
+      </div>
+      ${detailsHtml(p, ct)}
+    </div>
   </article>`;
 }
 
@@ -923,7 +922,7 @@ function detailsHtml(p, ct) {
     <h5>Education</h5>
     ${p.education.length ? p.education.map((x) => `<div>${esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</div>`).join("") : `<span class="muted">Not listed</span>`}
     <h5>Skills</h5>${chips(p.skills)}
-    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">${ct.masked ? "Contact details aren't included with this profile" : "No contact details on record"}</span>`}</div>`;
+    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to unlock their personal email or mobile</span>`}</div>`;
 }
 
 $("#cards").addEventListener("click", (e) => {
@@ -934,7 +933,8 @@ $("#cards").addEventListener("click", (e) => {
   if (btn.dataset.act === "details") {
     const d = card.querySelector(".card-details");
     d.classList.toggle("hidden");
-    btn.textContent = d.classList.contains("hidden") ? "Full profile" : "Hide profile";
+    btn.textContent = d.classList.contains("hidden") ? "Details" : "Hide details";
+    btn.setAttribute("aria-expanded", String(!d.classList.contains("hidden")));
   } else if (btn.dataset.act === "reach") {
     const s = lastResult?.shortlist.find((x) => x.profile.id === id);
     if (s) window.openReachOut?.({ candidateId: id, projectId: lastResult?.account?.projectId || load("projectId", null), name: s.profile.name, title: s.profile.title, company: s.profile.company, linkedin: s.contact?.linkedin, contact: s.contact });

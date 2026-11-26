@@ -154,7 +154,10 @@
     <!-- Shown once a job is chosen -->
     <div id="sourceBar" class="source-bar hidden">
       <div class="source-info"><span class="source-kind" id="sourceKind"></span><span class="source-name" id="sourceName"></span></div>
-      <button type="button" id="changeSource" class="text-btn">Change</button>
+      <div class="source-acts">
+        <button type="button" id="editBrief" class="text-btn review-only">Edit brief</button>
+        <button type="button" id="changeSource" class="text-btn">Change</button>
+      </div>
     </div>
 
     <form id="jobForm" autocomplete="off" class="hidden">
@@ -287,8 +290,9 @@
     <div id="error" class="glass error hidden"></div>
 
     <div class="seg view-seg hidden" id="viewSeg" role="tablist" aria-label="Results view">
-      <button type="button" data-v="shortlist" role="tab" class="on">Shortlist</button>
+      <button type="button" data-v="shortlist" role="tab" class="on">Candidates</button>
       <button type="button" data-v="insights" role="tab">Market insights</button>
+      <button id="exportBtn" class="text-btn export-btn" type="button">Export CSV</button>
     </div>
 
     <section id="insights" class="insights hidden" aria-label="Market insights"></section>
@@ -299,14 +303,13 @@
         <div class="stat-row" id="resultsStats"></div>
       </div>
       <div class="toolbar">
-        <div class="seg" id="filterSeg">
+        <div class="chips-f" id="filterSeg">
           <button data-f="all" class="on">All</button>
           <button data-f="strong">Strong</button>
           <button data-f="good">Good</button>
           <button data-f="possible">Possible</button>
           <button data-f="added">In project</button>
         </div>
-        <button id="exportBtn" class="btn-secondary">Export CSV</button>
       </div>
     </div>
 

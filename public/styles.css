@@ -1065,3 +1065,76 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .ro-tag.work { background: var(--fill); color: var(--muted); }
 .ro-work { color: var(--muted); font-size: 14px; }
 .ro-work .ro-tag { margin-left: auto; }
+
+.ro-picks { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.ro-pick { flex: 1 1 180px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; background: var(--surface, #fff); font-size: 14px; }
+.ro-pick input { accent-color: var(--accent, #8c1d40); width: 16px; height: 16px; margin: 0; }
+.ro-pick b { margin-left: auto; font-weight: 650; font-size: 13px; color: var(--muted); }
+.ro-pick.on { border-color: var(--accent, #8c1d40); box-shadow: 0 0 0 1px var(--accent, #8c1d40) inset; }
+
+/* ---- Calmer review step ----------------------------------------------------------------- */
+/* Reviewing: results take the page; the brief shrinks to a one-line summary above them. */
+.review-only { display: none; }
+.layout[data-step="review"] .review-only { display: inline-flex; }
+.source-acts { display: flex; gap: 14px; align-items: center; flex: none; }
+.layout[data-step="review"] { grid-template-columns: minmax(0, 1fr); max-width: 1040px; gap: 16px; }
+.layout[data-step="review"] .brief { position: static; max-height: none; overflow: visible; padding: 0; }
+.layout[data-step="review"] #jobForm { display: none; }
+.layout[data-step="review"] .page-head { margin-bottom: -4px; }
+
+/* Finished searches don't need the step tracker: one quiet line instead. */
+.progress.done { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.progress.done .steps { display: none; }
+.progress.done .progress-now { margin: 0; font-size: 13px; min-height: 0; }
+.progress.done .progress-log { margin: 0; }
+.progress.done .progress-log[open] { flex-basis: 100%; }
+.layout[data-step="review"] .progress.done { justify-content: flex-start; padding: 0 4px; }
+
+/* Tabs as a simple underline row, with Export at the end. */
+.view-seg { background: none; padding: 0; border-radius: 0; gap: 22px; border-bottom: 1px solid var(--hairline); align-items: flex-end; }
+.view-seg button[data-v] { background: none !important; box-shadow: none !important; border-radius: 0; padding: 8px 0 10px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.view-seg button[data-v].on { color: var(--text); border-bottom-color: var(--accent); }
+.view-seg .export-btn { margin-left: auto; font-size: 13.5px; padding: 8px 0 10px; }
+
+.results-head { align-items: center; padding: 2px 4px 0; }
+.results-head h2 { font-size: 22px; letter-spacing: -0.02em; margin: 0; }
+.results-head .stat-row { margin-top: 2px; font-size: 13.5px; }
+.chips-f { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips-f button { border: 1px solid var(--hairline); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.chips-f button:hover { color: var(--text); }
+.chips-f button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+@media (max-width: 640px) { .chips-f { width: 100%; overflow-x: auto; flex-wrap: nowrap; } .chips-f button { flex: none; } }
+
+/* Card: two columns (score, content); actions sit in a footer row under the summary. */
+.card-main { grid-template-columns: 56px minmax(0, 1fr); gap: 16px; padding: 18px 20px; }
+.score { width: 56px; height: 56px; }
+.score span { font-size: 18px; }
+.why { margin-top: 12px; padding: 0; background: none !important; }
+.why .rationale { font-size: 14.5px; opacity: .8; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.card-foot .grow { flex: 1; }
+.card-foot .reach, .card-foot .add-proj {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13.5px; font-weight: 600;
+  padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.card-foot .reach { background: var(--text); color: var(--bg); border: 1px solid var(--text); }
+.card-foot .reach .ico { stroke: currentColor; }
+.card-foot .add-proj { background: transparent; color: var(--text); border: 1px solid var(--line, var(--hairline)); }
+.card-foot .add-proj.on { color: var(--strong); border-color: color-mix(in srgb, var(--strong) 45%, transparent); background: color-mix(in srgb, var(--strong) 8%, transparent); }
+.card-foot .text-link { font-size: 13.5px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.card-foot .text-link:hover { color: var(--text); }
+.card-foot .more { font-size: 13.5px; }
+.card-details { padding: 16px 20px 20px 92px; }
+.card-details .matched { margin: 0 0 12px; }
+.card-details .breakdown { margin-top: 4px; }
+.card-details .sg { margin: 14px 0 4px; }
+@media (max-width: 640px) {
+  .card-main { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .score { width: 48px; height: 48px; } .score span { font-size: 16px; }
+  .card-foot .grow { display: none; }
+  .card-foot .reach, .card-foot .add-proj { flex: 1; justify-content: center; }
+  .card-details { padding: 14px 16px 18px; }
+}
+.view-seg { display: flex !important; width: 100%; align-self: stretch; }
+.view-seg.hidden { display: none !important; }
+.layout[data-step="review"] .progress.done { display: none; }

@@ -304,10 +304,17 @@ the list in `ADMIN_EMAILS` (default `alec@nexthustle.com,greg@nexthustle.com`). 
 
 Each candidate has **Reach out** (results cards and the candidate drawer): contact details and an
 AI-drafted email or LinkedIn message (free) the recruiter can edit, copy, open in their email app or
-paste into LinkedIn. **Get personal email & phone** costs 1 credit, charged only when a personal email
-or phone is found (work emails are shown but never charged for); results are cached per person
-(`contact-cache`) and kept on the account. Lookups run as a waterfall over the providers in
-`lib/outreach.js`: People Data Labs first, then FullEnrich (`FULLENRICH_API_KEY`) as the backup.
-FullEnrich takes about a minute, so it runs in the background: the lookup is stored as pending and the
-Reach out sheet asks again every 5 seconds. FullEnrich bills its own credits only for what it finds
-(3 per personal email, 10 per mobile).
+paste into LinkedIn. Contact details are unlocked there, and the recruiter picks what to unlock:
+a **personal email** (`CONTACT_EMAIL_COST`, default 1 credit) and/or a **mobile number**
+(`CONTACT_PHONE_COST`, default 2 credits). They're charged only for what's found, once per account.
+Work emails are shown free but flagged as not recommended. Search results never include emails or
+phones; they're only unlocked here.
+
+Sources are tried cheapest first, and only for the fields still missing:
+1. Prospectly's own pool: contact details already found for anyone (`contact-cache`) or already in a
+   purchased profile (`pdl-profiles`). Free to us; the recruiter is still charged.
+2. People Data Labs person enrich.
+3. FullEnrich (`FULLENRICH_API_KEY`), asked only for the missing fields. It takes about a minute, so
+   it runs in the background and the Reach out sheet asks again every 5 seconds. FullEnrich bills
+   only for what it finds: 3 of its credits per personal email, 10 per mobile. The default prices
+   above are set to cover that.

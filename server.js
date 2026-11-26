@@ -12,7 +12,7 @@ import { handleAtsJobs, importAtsJob } from "./lib/ats.js";
 import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 import { expressAuth, requireAdmin } from "./lib/auth.js";
-import { revealContact, draftMessage } from "./lib/outreach.js";
+import { revealContact, draftMessage, contactPrices } from "./lib/outreach.js";
 import { createCheckout, verifyEvent, handleEvent, setAutoTopup, publicAutoTopup } from "./lib/billing.js";
 import { canSee, publicRun } from "./lib/runs.js";
 import { getAccount, publicAccount, listProjects, getProject, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
@@ -94,7 +94,8 @@ app.post("/api/billing/checkout", async (req, res) => {
 app.post("/api/me/outreach", async (req, res) => {
   const b = req.body || {};
   try {
-    if (b.action === "contact") return res.json(await revealContact({ accounts: accountsStore(), cache: fileStore(path.join(__dirname, ".data", "contact-cache")), user: req.user, candidateId: b.candidateId }));
+    if (b.action === "contact") return res.json(await revealContact({ accounts: accountsStore(), cache: fileStore(path.join(__dirname, ".data", "contact-cache")), profiles: fileStore(path.join(__dirname, ".data", "pdl-profiles")), user: req.user, candidateId: b.candidateId, want: b.want }));
+    if (b.action === "prices") return res.json({ prices: contactPrices() });
     if (b.action === "draft") return res.json(await draftMessage({ accounts: accountsStore(), user: req.user, candidateId: b.candidateId, projectId: b.projectId, channel: b.channel === "linkedin" ? "linkedin" : "email", recruiter: b.recruiter || {} }));
     res.status(400).json({ error: "Unknown action." });
   } catch (err) { console.error(err); res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong. Please try again." }); }
