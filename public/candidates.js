@@ -1,5 +1,6 @@
-// Candidates: every candidate this account has unlocked (kept forever), and the sourcing
-// projects (searches) they came from.
+// Two tabs on one page:
+//   /candidates  every candidate this account has unlocked (kept forever), with a job/project filter
+//   /jobs        jobs/projects: each job's candidates, the full job details and its market snapshot
 (() => {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -12,11 +13,35 @@
   };
   const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   const verdictOf = (score) => (score >= 80 ? "strong" : score >= 65 ? "good" : score >= 50 ? "possible" : "weak");
+  const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
 
+  const MODE = location.pathname.startsWith("/jobs") ? "jobs" : "candidates";
   let candidates = [];
   let projects = [];
+  const projectCache = new Map();
+  async function fetchProject(id) {
+    if (projectCache.has(id)) return projectCache.get(id);
+    const res = await fetch(`/api/me/projects?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (!res.ok) return null;
+    const p = await res.json();
+    projectCache.set(id, p);
+    return p;
+  }
 
-  // ---- Header: account, credits, menu --------------------------------------------
+  // ---- Header ---------------------------------------------------------------------
+  for (const a of document.querySelectorAll(".app-tabs a")) {
+    if ((MODE === "jobs" && a.getAttribute("href") === "/jobs") || (MODE === "candidates" && a.getAttribute("href") === "/candidates")) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  const HEAD = {
+    candidates: ["Candidates", "Everyone you've unlocked is saved here for good. Filter by job/project to see who came from where."],
+    jobs: ["Jobs/Projects", "Every job you've sourced for: the candidates you added, the full job details and a market snapshot from the search."],
+  }[MODE];
+  $("#pageTitle").textContent = HEAD[0];
+  $("#pageSub").textContent = HEAD[1];
+  $("#crumb").textContent = `Prospectly / ${HEAD[0]}`;
+  document.title = `${HEAD[0]} · Prospectly`;
+
   $("#menuBtn").addEventListener("click", (e) => {
     e.stopPropagation();
     const open = $("#menuPop").classList.toggle("hidden") === false;
@@ -25,56 +50,12 @@
   document.addEventListener("click", (e) => { if (!e.target.closest(".menu-wrap")) $("#menuPop").classList.add("hidden"); });
   $("#signOut").addEventListener("click", () => window.prospectlyAuth.signOut());
 
-  // ---- Views --------------------------------------------------------------------
-  function setView(v, push = true) {
-    for (const b of document.querySelectorAll("#cxSeg button")) b.classList.toggle("on", b.dataset.v === (v === "project" ? "projects" : v));
+  function setView(v) {
     $("#vAll").classList.toggle("hidden", v !== "all");
     $("#vProjects").classList.toggle("hidden", v !== "projects");
     $("#vProject").classList.toggle("hidden", v !== "project");
-    $("#allTools").classList.toggle("hidden", v !== "all");
-    if (push && v !== "project") history.replaceState(null, "", v === "projects" ? "/candidates?view=projects" : "/candidates");
+    $(".cx-head").classList.toggle("hidden", v === "project");
   }
-  $("#cxSeg").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-v]");
-    if (b) setView(b.dataset.v);
-  });
-  $("#backToProjects").addEventListener("click", () => setView("projects"));
-
-  // ---- All candidates -----------------------------------------------------------
-  function rowHtml(c, extra = {}) {
-    const score = extra.score ?? c.best;
-    return `
-      <button type="button" class="cx-row" data-id="${esc(c.id)}">
-        <span class="cx-avatar" aria-hidden="true">${esc(initials(c.name))}</span>
-        <span class="cx-main">
-          <span class="cx-name">${esc(c.name)}${extra.added ? `<span class="cx-tag">In project</span>` : ""}</span>
-          <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · <strong>${esc(c.company)}</strong>` : ""}</span>
-          <span class="cx-meta">${[c.location ? esc(c.location) : "", extra.headline ? esc(extra.headline) : c.projects > 1 ? `In ${c.projects} projects` : c.lastProject ? `From: ${esc(c.lastProject)}` : ""].filter(Boolean).join(" · ")}</span>
-          ${extra.note ? `<span class="cx-note">${esc(extra.note)}</span>` : ""}
-          ${(c.skills || []).length && !extra.headline ? `<span class="cx-skills">${c.skills.slice(0, 4).map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}
-        </span>
-        ${score != null ? `<span class="cx-score v-${verdictOf(score)}" title="Best fit score">${score}</span>` : ""}
-      </button>`;
-  }
-
-  function renderAll() {
-    const q = $("#q").value.trim().toLowerCase();
-    const terms = q.split(/\s+/).filter(Boolean);
-    let list = candidates.filter((c) => {
-      if (!terms.length) return true;
-      const hay = [c.name, c.title, c.company, c.location, c.lastProject, ...(c.skills || [])].join(" ").toLowerCase();
-      return terms.every((t) => hay.includes(t));
-    });
-    const sort = $("#sort").value;
-    list = list.sort((a, b) =>
-      sort === "fit" ? (b.best ?? 0) - (a.best ?? 0) : sort === "name" ? String(a.name).localeCompare(String(b.name)) : (b.firstSeenAt || 0) - (a.firstSeenAt || 0));
-    $("#allList").innerHTML = !candidates.length
-      ? empty("No candidates yet", "Run a search and every candidate you unlock is saved here for good.")
-      : list.length ? list.map((c) => rowHtml(c)).join("") : `<p class="muted cx-none">No candidates match “${esc(q)}”.</p>`;
-  }
-  let qTimer;
-  $("#q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderAll, 120); });
-  $("#sort").addEventListener("change", renderAll);
 
   const empty = (title, text) => `
     <div class="cx-empty">
@@ -83,13 +64,77 @@
       <a class="btn-primary cx-empty-btn" href="/app">Start sourcing</a>
     </div>`;
 
-  // ---- Projects -----------------------------------------------------------------
+  // ---- Candidate rows ---------------------------------------------------------------
+  function rowHtml(c, extra = {}) {
+    const score = extra.score ?? c.best;
+    return `
+      <button type="button" class="cx-row" data-id="${esc(c.id)}">
+        <span class="cx-avatar" aria-hidden="true">${esc(initials(c.name))}</span>
+        <span class="cx-main">
+          <span class="cx-name">${esc(c.name)}${extra.added ? `<span class="cx-tag">In project</span>` : ""}</span>
+          <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · <strong>${esc(c.company)}</strong>` : ""}</span>
+          <span class="cx-meta">${[c.location ? esc(c.location) : "", extra.headline ? esc(extra.headline) : c.projects > 1 ? `In ${c.projects} jobs/projects` : c.lastProject ? `From: ${esc(c.lastProject)}` : ""].filter(Boolean).join(" · ")}</span>
+          ${extra.note ? `<span class="cx-note">${esc(extra.note)}</span>` : ""}
+          ${(c.skills || []).length && !extra.headline ? `<span class="cx-skills">${c.skills.slice(0, 4).map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}
+        </span>
+        ${score != null ? `<span class="cx-score v-${verdictOf(score)}" title="Fit score">${score}</span>` : ""}
+      </button>`;
+  }
+
+  // ---- All candidates (with job/project filter) -------------------------------------
+  let filterProject = null; // { id, ids: Set, shortlisted }
+  async function applyJobFilter() {
+    const id = $("#jobFilter").value;
+    if (!id) { filterProject = null; return renderAll(); }
+    $("#allList").innerHTML = `<p class="muted cx-none">Loading…</p>`;
+    const p = await fetchProject(id);
+    filterProject = p ? { id, ids: new Set((p.items || []).map((s) => s.profile.id)), shortlisted: p.shortlisted || {}, scores: new Map((p.items || []).map((s) => [s.profile.id, s.evaluation])) } : { id, ids: new Set(), shortlisted: {} };
+    renderAll();
+  }
+  $("#jobFilter").addEventListener("change", () => {
+    const u = new URL(location.href);
+    if ($("#jobFilter").value) u.searchParams.set("job", $("#jobFilter").value); else u.searchParams.delete("job");
+    history.replaceState(null, "", u);
+    applyJobFilter();
+  });
+
+  function renderAll() {
+    const q = $("#q").value.trim().toLowerCase();
+    const terms = q.split(/\s+/).filter(Boolean);
+    let list = candidates.filter((c) => {
+      if (filterProject && !filterProject.ids.has(c.id)) return false;
+      if (!terms.length) return true;
+      const hay = [c.name, c.title, c.company, c.location, c.lastProject, ...(c.skills || [])].join(" ").toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+    const scoreOf = (c) => (filterProject ? filterProject.scores.get(c.id)?.fit_score : c.best) ?? 0;
+    const sort = $("#sort").value;
+    list = list.sort((a, b) =>
+      sort === "fit" ? scoreOf(b) - scoreOf(a) : sort === "name" ? String(a.name).localeCompare(String(b.name)) : (b.firstSeenAt || 0) - (a.firstSeenAt || 0));
+    const note = $("#filterNote");
+    if (filterProject) {
+      const added = list.filter((c) => filterProject.shortlisted[c.id]).length;
+      const title = projects.find((p) => p.id === filterProject.id)?.title || "this job";
+      note.innerHTML = `${list.length} candidate${list.length === 1 ? "" : "s"} from <b>${esc(title)}</b>${added ? `, ${added} added to the project` : ""}. <a href="/jobs?project=${encodeURIComponent(filterProject.id)}">Open the job/project</a>`;
+      note.classList.remove("hidden");
+    } else note.classList.add("hidden");
+    $("#allList").innerHTML = !candidates.length
+      ? empty("No candidates yet", "Run a search and every candidate you unlock is saved here for good.")
+      : list.length
+        ? list.map((c) => rowHtml(c, filterProject ? { score: filterProject.scores.get(c.id)?.fit_score, added: !!filterProject.shortlisted[c.id], note: filterProject.shortlisted[c.id]?.note } : {})).join("")
+        : `<p class="muted cx-none">${q ? `No candidates match “${esc(q)}”.` : "No candidates in this job/project."}</p>`;
+  }
+  let qTimer;
+  $("#q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderAll, 120); });
+  $("#sort").addEventListener("change", renderAll);
+
+  // ---- Jobs/projects list -------------------------------------------------------------
   function renderProjects() {
     $("#projectList").innerHTML = projects.length
       ? projects.map((p) => `
         <button type="button" class="cx-proj" data-id="${esc(p.id)}">
           <span class="cx-proj-title">${esc(p.title)}</span>
-          <span class="cx-proj-meta">${[p.location, fmtDay(p.createdAt)].filter(Boolean).map(esc).join(" · ")}</span>
+          <span class="cx-proj-meta">${[p.location, p.arrangement && cap(p.arrangement), `Updated ${fmtDay(p.updatedAt || p.createdAt)}`].filter(Boolean).map(esc).join(" · ")}</span>
           <span class="cx-proj-stats">
             ${p.shortlisted ? `<span class="s-added"><b>${p.shortlisted}</b> added</span>` : ""}
             <span><b>${p.candidates}</b> candidates</span>
@@ -97,11 +142,22 @@
             ${p.good ? `<span class="s-good"><b>${p.good}</b> good</span>` : ""}
           </span>
         </button>`).join("")
-      : empty("No projects yet", "Each search you run becomes a project, with its shortlist saved here.");
+      : empty("No jobs/projects yet", "Each job you source for becomes a job/project here, with its candidates, details and market snapshot.");
   }
+  $("#projectList").addEventListener("click", (e) => {
+    const b = e.target.closest(".cx-proj");
+    if (b) openProject(b.dataset.id);
+  });
+  $("#backToProjects").addEventListener("click", () => {
+    history.replaceState(null, "", "/jobs");
+    if (MODE !== "jobs") location.href = "/jobs"; else setView("projects");
+  });
 
+  // ---- One job/project -----------------------------------------------------------------
   let currentProject = null;
   let projectTab = "added";
+  let jobTab = "candidates";
+
   function renderProjectList() {
     const p = currentProject;
     if (!p) return;
@@ -119,7 +175,7 @@
     $("#projectList2").innerHTML = list.length ? list.map(row).join("")
       : projectTab === "added"
         ? `<div class="cx-empty"><h3>No one added yet</h3><p class="muted">In your search results, use “Add to project” on the candidates you want to keep for this job. Add a note to remember why.</p><button type="button" class="btn-secondary" data-goto="results">See all results</button></div>`
-        : `<p class="muted cx-none">No candidates in this project.</p>`;
+        : `<p class="muted cx-none">No candidates in this job/project.</p>`;
   }
   $("#projectSeg").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-v]");
@@ -129,25 +185,81 @@
     if (e.target.closest("[data-goto=results]")) { projectTab = "results"; renderProjectList(); }
   });
 
-  async function openProject(id) {
-    setView("project", false);
-    history.replaceState(null, "", `/candidates?project=${encodeURIComponent(id)}`);
+  // Job details: the brief the search ran on, and where it came from.
+  function detailsHtml(p) {
+    const j = p.job || {};
+    const url = /^https?:\/\//i.test(j.sourceUrl || "") ? j.sourceUrl : null;
+    let host = "";
+    try { host = url ? new URL(url).hostname.replace(/^www\./, "") : ""; } catch {}
+    const src = j.sourceKind || (j.source && !/^\w+:[^:]+:/.test(j.source) ? j.source : "") || "";
+    const row = (label, value) => (value ? `<div class="jd-row"><dt>${esc(label)}</dt><dd>${value}</dd></div>` : "");
+    const list = (v) => (v ? `<span class="jd-chips">${String(v).split(/,\s*/).filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</span>` : "");
+    const where = j.arrangement === "remote" ? "Remote" : [j.location, j.arrangement && cap(j.arrangement), j.arrangement !== "remote" && j.radius ? `within ${j.radius} mi` : ""].filter(Boolean).join(" · ");
+    return `
+      ${src || url ? `<div class="jd-source">
+        <span class="jd-source-label">Source</span>
+        <span>${esc(src || "Job link")}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">View original posting${host ? ` on ${esc(host)}` : ""} ↗</a>` : ""}</span>
+      </div>` : ""}
+      <dl class="jd">
+        ${row("Title", esc(j.title || p.title))}
+        ${row("Location", esc(where))}
+        ${row("Experience", esc(j.experience))}
+        ${row("Compensation", esc(j.compensation))}
+        ${row("Company", esc(j.company))}
+        ${row("Must-haves", list(j.mustHaves))}
+        ${row("Nice-to-haves", list(j.niceToHaves))}
+        ${row("Exclude", esc(j.exclusions))}
+      </dl>
+      ${j.description ? `<h4 class="jd-h">What the job is</h4><div class="jd-desc">${esc(j.description).replace(/\n/g, "<br>")}</div>` : ""}
+      <p class="muted sm jd-foot">This is the brief the search ran on. ${p.searches > 1 ? `This job/project has been searched ${p.searches} times; it shows the latest brief.` : ""}</p>`;
+  }
+
+  function showJobTab(tab) {
+    jobTab = tab;
+    for (const b of document.querySelectorAll("#jobTabs button")) b.classList.toggle("on", b.dataset.v === tab);
+    $("#jtCandidates").classList.toggle("hidden", tab !== "candidates");
+    $("#jtDetails").classList.toggle("hidden", tab !== "details");
+    $("#jtInsights").classList.toggle("hidden", tab !== "insights");
+    const p = currentProject;
+    if (!p) return;
+    if (tab === "details") $("#jtDetails").innerHTML = `<div class="cx-panel">${detailsHtml(p)}</div>`;
+    if (tab === "insights") {
+      const box = $("#jtInsights");
+      if (!p.insights) {
+        box.innerHTML = `<div class="cx-empty"><h3>No market snapshot</h3><p class="muted">Market insights are saved with each search. Run a new search for this job to capture one.</p></div>`;
+      } else {
+        box.innerHTML = `<p class="muted sm jd-snap">Snapshot from the search on ${esc(fmtDay(p.insightsAt || p.updatedAt))}. Figures aren't updated live.</p><div id="insBox"></div>`;
+        window.renderInsights?.($("#insBox"), p.insights);
+      }
+    }
+    const u = new URL(location.href);
+    u.searchParams.set("tab", tab);
+    history.replaceState(null, "", u);
+  }
+  $("#jobTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (b) showJobTab(b.dataset.v);
+  });
+
+  async function openProject(id, tab) {
+    if (MODE !== "jobs") { location.href = `/jobs?project=${encodeURIComponent(id)}`; return; }
+    setView("project");
+    history.replaceState(null, "", `/jobs?project=${encodeURIComponent(id)}`);
     $("#projectHead").innerHTML = `<div class="muted">Loading…</div>`;
     $("#projectList2").innerHTML = "";
-    const res = await fetch(`/api/me/projects?id=${encodeURIComponent(id)}`, { cache: "no-store" });
-    if (!res.ok) { $("#projectHead").innerHTML = `<p class="note err">Couldn't open that project.</p>`; return; }
-    const p = await res.json();
+    const p = await fetchProject(id);
+    if (!p) { $("#projectHead").innerHTML = `<p class="note err">Couldn't open that job/project.</p>`; return; }
     currentProject = p;
     projectTab = Object.keys(p.shortlisted || {}).length ? "added" : "results";
+    const j = p.job || {};
     $("#projectHead").innerHTML = `
+      <div class="cx-kicker">Job/project</div>
       <h2>${esc(p.title)}</h2>
-      <div class="muted">${[p.location, p.arrangement && p.arrangement[0].toUpperCase() + p.arrangement.slice(1), `${p.searches} search${p.searches === 1 ? "" : "es"}`, `Updated ${fmtDay(p.updatedAt)}`].filter(Boolean).map(esc).join(" · ")}</div>`;
+      <div class="muted">${[p.location, p.arrangement && cap(p.arrangement), `${p.searches} search${p.searches === 1 ? "" : "es"}`, `Updated ${fmtDay(p.updatedAt)}`].filter(Boolean).map(esc).join(" · ")}</div>
+      ${j.sourceUrl ? `<a class="cx-source-link" href="${esc(j.sourceUrl)}" target="_blank" rel="noopener">View original posting ↗</a>` : ""}`;
     renderProjectList();
+    showJobTab(["candidates", "details", "insights"].includes(tab) ? tab : "candidates");
   }
-  $("#projectList").addEventListener("click", (e) => {
-    const b = e.target.closest(".cx-proj");
-    if (b) openProject(b.dataset.id);
-  });
 
   // ---- Candidate drawer -----------------------------------------------------------
   async function openCandidate(id) {
@@ -175,7 +287,7 @@
         </div>
       </div>
       ${links ? `<div class="cx-links">${links}</div>` : ""}
-      <h5>Projects</h5>
+      <h5>Jobs/projects</h5>
       <div class="cx-d-projects">${(c.projects || []).slice().reverse().map((x) => `
         <button type="button" class="cx-d-proj" data-project="${esc(x.projectId || x.runId)}">
           <span class="cx-score sm v-${esc(x.verdict || verdictOf(x.fit_score))}">${x.fit_score}</span>
@@ -221,18 +333,30 @@
     const [cs, ps, acct] = await Promise.all([get("/api/me/candidates"), get("/api/me/projects"), get("/api/me/account")]);
     candidates = cs?.candidates || [];
     projects = ps?.projects || [];
-    $("#countAll").textContent = candidates.length || "";
-    $("#countProjects").textContent = projects.length || "";
     if (acct) {
       const pill = $("#creditsPill");
       pill.textContent = `${acct.balance.toLocaleString()} credit${acct.balance === 1 ? "" : "s"}`;
       pill.classList.toggle("low", acct.balance < 5);
       pill.classList.remove("hidden");
     }
-    renderAll();
-    renderProjects();
     const params = new URLSearchParams(location.search);
-    if (params.get("project")) openProject(params.get("project"));
-    else setView(params.get("view") === "projects" ? "projects" : "all", false);
+    // Old links (/candidates?project= or ?view=projects) now live under Jobs/Projects.
+    if (MODE === "candidates" && (params.get("project") || params.get("view") === "projects")) {
+      location.replace(params.get("project") ? `/jobs?project=${encodeURIComponent(params.get("project"))}` : "/jobs");
+      return;
+    }
+    if (MODE === "jobs") {
+      renderProjects();
+      if (params.get("project")) openProject(params.get("project"), params.get("tab"));
+      else setView("projects");
+      return;
+    }
+    $("#jobFilter").innerHTML = `<option value="">All jobs/projects</option>${projects.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}${p.location ? ` · ${esc(p.location)}` : ""}</option>`).join("")}`;
+    $("#jobFilter").disabled = !projects.length;
+    setView("all");
+    if (params.get("job") && projects.some((p) => p.id === params.get("job"))) {
+      $("#jobFilter").value = params.get("job");
+      await applyJobFilter();
+    } else renderAll();
   })();
 })();

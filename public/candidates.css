@@ -87,3 +87,32 @@
 .cx-note { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 13.5px; line-height: 1.45; border-left: 3px solid var(--accent); }
 .cx-proj-stats .s-added b { color: var(--accent); }
 .cx-empty .btn-secondary { padding: 9px 18px; }
+
+/* Candidates filter + Jobs/Projects */
+.cx-bar { margin-top: 22px; }
+.cx-tools { justify-content: flex-start; flex-wrap: wrap; }
+.cx-tools input { max-width: none; min-width: 220px; }
+.cx-tools select { min-height: 44px; max-width: 280px; }
+@media (max-width: 640px) { .cx-tools select { flex: 1; max-width: none; } }
+.cx-filter-note { margin: 0 4px 12px; }
+.cx-filter-note a { color: var(--accent); font-weight: 600; }
+.cx-kicker { font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.cx-source-link { display: inline-block; margin-top: 8px; color: var(--accent); font-weight: 600; font-size: 14px; text-decoration: none; }
+.cx-jtabs { margin-bottom: 18px; }
+.cx-jtabs button { padding: 8px 16px; font-size: 14.5px; }
+.cx-panel { padding: 22px 24px; border-radius: 22px; background: var(--glass-strong); border: 1px solid var(--glass-edge); }
+@media (max-width: 640px) { .cx-panel { padding: 18px 16px; } }
+.jd-source { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 12px 14px; margin-bottom: 18px; border-radius: 14px; background: var(--accent-soft); font-size: 14.5px; }
+.jd-source-label { font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.jd-source a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.jd { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px 18px; margin: 0; }
+.jd-row { display: contents; }
+.jd dt { font-size: 13px; font-weight: 600; color: var(--muted); padding-top: 2px; }
+.jd dd { margin: 0; font-size: 15px; line-height: 1.5; }
+@media (max-width: 640px) { .jd { grid-template-columns: 1fr; gap: 2px; } .jd dd { margin-bottom: 10px; } }
+.jd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.jd-chips span { padding: 3px 10px; border-radius: 999px; background: var(--fill); font-size: 13.5px; }
+.jd-h { margin: 22px 0 8px; font-size: 13px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.jd-desc { font-size: 15px; line-height: 1.6; }
+.jd-foot { margin: 18px 0 0; }
+.jd-snap { margin: 0 4px 12px; }

@@ -377,7 +377,7 @@ $("#reqList").addEventListener("click", async (e) => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Couldn't read that job.");
     fillForm(data.job);
-    showForm({ kind: `From ${atsConn.companyName} on ${atsConn.atsName}`, name: data.job.title || j.title, ref: `${atsConn.ats}:${atsConn.company}:${j.id}` });
+    showForm({ kind: `From ${atsConn.companyName} on ${atsConn.atsName}`, name: data.job.title || j.title, ref: `${atsConn.ats}:${atsConn.company}:${j.id}`, url: data.source?.url || j.url || null });
     renderJobList();
   } catch (err) {
     meta.innerHTML = `<span class="err-text">${esc(err.message)}</span>`;
@@ -400,7 +400,7 @@ async function runImport(payload, btn) {
     fillForm(data.job);
     let host = "";
     try { host = new URL(data.source.url).hostname.replace(/^www\./, ""); } catch {}
-    showForm({ kind: data.source.type === "link" ? `Imported from ${data.source.site || host || "link"}` : "Imported from pasted text", name: data.job.title || "Job posting" });
+    showForm({ kind: data.source.type === "link" ? `Imported from ${data.source.site || host || "link"}` : "Imported from pasted text", name: data.job.title || "Job posting", url: data.source.type === "link" ? data.source.url : null });
   } catch (e) {
     err.textContent = e.message;
     err.classList.remove("hidden");
@@ -563,7 +563,11 @@ form.addEventListener("submit", async (e) => {
   }
   confirmRareTitle = false;
   const job = readForm();
-  if (currentSource) job.source = currentSource.ref || (currentSource.id ? `Workday ${currentSource.id}` : currentSource.kind);
+  if (currentSource) {
+    job.source = currentSource.ref || (currentSource.id ? `Workday ${currentSource.id}` : currentSource.kind);
+    job.sourceKind = currentSource.kind;
+    if (currentSource.url) job.sourceUrl = currentSource.url;
+  }
   const mn = job.maxNew === "" || job.maxNew == null ? NaN : Number(job.maxNew);
   const options = { projectId: load("projectId", null), maxNew: Number.isFinite(mn) ? Math.max(0, Math.min(100, Math.round(mn))) : 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };
   delete job.maxNew; delete job.shortlistSize; delete job.poolSize;
