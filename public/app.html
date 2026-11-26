@@ -93,28 +93,38 @@
       </div>
 
       <div class="src hidden" id="src-link">
-        <div class="imp-grid">
-          <div class="imp-col imp-drop" id="importDrop">
-            <span class="imp-label">Paste a job link <span class="imp-tip">or drag one here</span></span>
-            <input id="importUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Job posting link" placeholder="linkedin.com/jobs/view/4472983957" />
-            <button type="button" id="importBtn" class="btn-primary btn-block">Import job</button>
-            <div class="imp-works">
-              <span class="imp-chip"><img src="/brand/linkedin.svg" alt="" width="16" height="16" />LinkedIn</span>
-              <span class="imp-chip">Company careers pages</span>
-              <span class="imp-chip">Greenhouse, Lever and more</span>
+        <div class="imp">
+          <!-- Option 1: a link -->
+          <div class="imp-drop" id="importDrop">
+            <label class="imp-label" for="importUrl">Paste a job link</label>
+            <div class="imp-row">
+              <input id="importUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.linkedin.com/jobs/view/…" />
+              <button type="button" id="importBtn" class="btn-primary">Import</button>
             </div>
+            <p class="imp-example">
+              <img src="/brand/linkedin.svg" alt="" width="16" height="16" />
+              <span>Example: <code>linkedin.com/jobs/view/4472983957</code></span>
+            </p>
+            <p class="imp-hint">Works with LinkedIn jobs and most company careers pages. You can also drag a link in.</p>
+            <p class="note err hidden" id="importError"></p>
           </div>
+
           <div class="imp-or" aria-hidden="true"><span>or</span></div>
-          <div class="imp-col">
-            <span class="imp-label">Paste the job description</span>
-            <textarea id="importText" rows="5" aria-label="Job description" placeholder="Copy the whole posting from LinkedIn, Indeed or anywhere: title, location, responsibilities and requirements."></textarea>
-            <button type="button" id="importTextBtn" class="btn-secondary btn-block">Use this text</button>
+
+          <!-- Option 2: the text itself -->
+          <button type="button" class="imp-alt" id="pasteToggle" aria-expanded="false" aria-controls="pastePanel">
+            <span class="imp-alt-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1.2"/><path d="M8 5H6.5A2.5 2.5 0 0 0 4 7.5v11A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-11A2.5 2.5 0 0 0 17.5 5H16"/><path d="M8.5 12h7M8.5 16h5"/></svg>
+            </span>
+            <span class="imp-alt-text"><strong>Paste the job description instead</strong><span>Copy the whole posting from LinkedIn, Indeed or anywhere</span></span>
+            <span class="imp-alt-chev" aria-hidden="true">›</span>
+          </button>
+          <div class="imp-paste hidden" id="pastePanel">
+            <textarea id="importText" rows="7" aria-label="Job description" placeholder="Paste the full posting: title, location, responsibilities and requirements."></textarea>
+            <button type="button" id="importTextBtn" class="btn-primary btn-block">Use this description</button>
           </div>
-        </div>
-        <p class="note err hidden" id="importError"></p>
-        <div class="imp-fills">
-          <span class="imp-fills-label">We fill in</span>
-          <span>Title</span><span>Location</span><span>On-site, hybrid or remote</span><span>Experience</span><span>Must-haves</span><span>Nice-to-haves</span><span>Pay</span>
+
+          <p class="imp-fills">We'll fill in the title, location, work arrangement, experience, must-haves and pay. You can edit everything next.</p>
         </div>
       </div>
 

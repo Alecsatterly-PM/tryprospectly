@@ -370,6 +370,7 @@ async function runImport(payload, btn) {
     err.textContent = e.message;
     err.classList.remove("hidden");
     if (payload.url) {
+      openPaste(true);
       const ta = $("#importText");
       ta.classList.remove("flash"); void ta.offsetWidth; ta.classList.add("flash");
     }
@@ -383,6 +384,15 @@ $("#importBtn").addEventListener("click", () => {
   runImport({ url: /^https?:\/\//i.test(url) ? url : `https://${url}` }, $("#importBtn"));
 });
 $("#importUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#importBtn").click(); } });
+// "Paste the job description instead" opens the text box.
+function openPaste(open) {
+  $("#pastePanel").classList.toggle("hidden", !open);
+  $("#pasteToggle").setAttribute("aria-expanded", String(open));
+  $("#pasteToggle").classList.toggle("open", open);
+  if (open) $("#importText").focus();
+}
+$("#pasteToggle").addEventListener("click", () => openPaste($("#pastePanel").classList.contains("hidden")));
+
 // Pasting or dropping a link starts the import right away.
 const looksLikeUrl = (t) => /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(t.trim());
 $("#importUrl").addEventListener("paste", () => setTimeout(() => { if (looksLikeUrl($("#importUrl").value)) $("#importBtn").click(); }, 0));
