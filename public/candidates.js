@@ -329,6 +329,7 @@
     const res = await fetch(`/api/me/candidates?id=${encodeURIComponent(id)}`, { cache: "no-store" });
     if (!res.ok) { $("#drawerBody").innerHTML = `<p class="note err">Couldn't load this candidate.</p>`; return; }
     const c = await res.json();
+    drawerCandidate = c;
     const p = c.profile || {};
     const ct = c.contact || { emails: [], phones: [] };
     const links = [
@@ -345,7 +346,7 @@
           <div class="cx-meta">${[p.location, p.years_experience != null ? `${p.years_estimated ? "~" : ""}${p.years_experience} yrs experience` : "", `Added ${fmtDay(c.firstSeenAt)}`].filter(Boolean).map(esc).join(" · ")}</div>
         </div>
       </div>
-      ${links ? `<div class="cx-links">${links}</div>` : ""}
+      <div class="cx-links"><button type="button" class="btn-primary cx-reach" id="drawerReach">Reach out</button>${links}</div>
       <h5>Jobs/projects</h5>
       <div class="cx-d-projects">${(c.projects || []).slice().reverse().map((x) => `
         <button type="button" class="cx-d-proj" data-project="${esc(x.projectId || x.runId)}">
@@ -365,6 +366,7 @@
       <h5>Contact</h5>
       <div>${contact.length ? contact.join(" · ") : `<span class="muted">${ct.masked ? "Contact details aren't included with this profile" : "No contact details on record"}</span>`}</div>`;
   }
+  let drawerCandidate = null;
   function closeDrawer() {
     $("#drawer").classList.add("hidden");
     $("#scrim").classList.add("hidden");
@@ -377,12 +379,22 @@
     if (pj) { closeDrawer(); openProject(pj.dataset.project); }
   });
   $("#closeDrawer").addEventListener("click", closeDrawer);
+  document.addEventListener("click", (e) => {
+    if (e.target.id !== "drawerReach" || !drawerCandidate) return;
+    const c = drawerCandidate, p = c.profile || {}, last = (c.projects || [])[c.projects.length - 1] || {};
+    window.openReachOut?.({ candidateId: c.id, projectId: currentProject?.id || last.projectId || last.runId, name: p.name, title: p.title, company: p.company, linkedin: c.contact?.linkedin, contact: c.contact });
+  });
+  document.addEventListener("credits-changed", (e) => {
+    const pill = $("#creditsPill");
+    pill.textContent = `${e.detail.balance.toLocaleString()} credit${e.detail.balance === 1 ? "" : "s"}`;
+  });
   $("#scrim").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
   // ---- Load ---------------------------------------------------------------------
   (async () => {
     const user = await window.prospectlyAuth.requireUser();
+    window.__USER = user;
     if (user) {
       $("#menuWho").innerHTML = `<strong>${esc(user.profile?.full_name || user.email || "")}</strong>${esc(user.profile?.company || user.email || "")}`;
       $("#menuWho").classList.remove("hidden");

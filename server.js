@@ -12,6 +12,7 @@ import { handleAtsJobs, importAtsJob } from "./lib/ats.js";
 import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 import { expressAuth, requireAdmin } from "./lib/auth.js";
+import { revealContact, draftMessage } from "./lib/outreach.js";
 import { createCheckout, verifyEvent, handleEvent, setAutoTopup, publicAutoTopup } from "./lib/billing.js";
 import { canSee, publicRun } from "./lib/runs.js";
 import { getAccount, publicAccount, listProjects, getProject, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
@@ -89,6 +90,14 @@ app.post("/api/billing/checkout", async (req, res) => {
     console.error(err);
     res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Couldn't start checkout. Please try again." });
   }
+});
+app.post("/api/me/outreach", async (req, res) => {
+  const b = req.body || {};
+  try {
+    if (b.action === "contact") return res.json(await revealContact({ accounts: accountsStore(), cache: fileStore(path.join(__dirname, ".data", "contact-cache")), user: req.user, candidateId: b.candidateId }));
+    if (b.action === "draft") return res.json(await draftMessage({ accounts: accountsStore(), user: req.user, candidateId: b.candidateId, projectId: b.projectId, channel: b.channel === "linkedin" ? "linkedin" : "email", recruiter: b.recruiter || {} }));
+    res.status(400).json({ error: "Unknown action." });
+  } catch (err) { console.error(err); res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong. Please try again." }); }
 });
 app.post("/api/billing/auto-topup", async (req, res) => {
   try { res.json(await setAutoTopup(accountsStore(), req.user || { id: "local" }, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Couldn't update auto top-up." }); }

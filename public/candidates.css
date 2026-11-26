@@ -182,3 +182,9 @@
 #insBox .ins-head { padding: 0 4px; }
 #insBox .ins-hero-label { max-width: 640px; }
 #insBox .ins-tiles { margin-top: 4px; }
+.cx-tools select { min-width: 0; text-overflow: ellipsis; }
+#jobFilter { flex: 0 1 280px; }
+@media (max-width: 640px) {
+  .cx-tools { flex-direction: column; align-items: stretch; }
+  .cx-tools input, .cx-tools select, #jobFilter { width: 100%; max-width: 100%; flex: none; }
+}

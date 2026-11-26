@@ -1025,3 +1025,39 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .buy-auto-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; font-size: 13.5px; }
 .buy-auto-edit label { display: inline-flex; align-items: center; gap: 6px; }
 .buy-auto-edit .btn-secondary { padding: 7px 14px; font-size: 13.5px; }
+
+/* Reach out */
+.card-actions .reach .ico, .card-actions .add-proj .ico { margin-right: 2px; }
+.cx-reach { padding: 8px 16px; font-size: 14px; border-radius: 999px; }
+.ro-wrap { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; padding: 16px; }
+.ro-locked { overflow: hidden; }
+.ro-scrim { position: absolute; inset: 0; background: rgba(20, 18, 14, 0.38); }
+.ro-sheet {
+  position: relative; width: min(640px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 28px 26px 20px;
+  border-radius: 26px; background: var(--bg, #f3f2ee); border: 1px solid var(--glass-edge); box-shadow: 0 30px 80px rgba(0,0,0,.25);
+}
+@media (max-width: 560px) { .ro-sheet { padding: 24px 16px 16px; } }
+.ro-sheet h2 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+.ro-sub { margin: 4px 0 0; }
+.ro-x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fill); color: var(--text); font-size: 22px; cursor: pointer; }
+.ro-block { margin-top: 18px; padding: 16px; border-radius: 18px; background: var(--glass-strong); border: 1px solid var(--glass-edge); }
+.ro-block h4 { margin: 0 0 10px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ro-c { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 15px; }
+.ro-c a { color: var(--text); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.ro-c a:hover { color: var(--accent); }
+.ro-c .text-btn { margin-left: auto; padding: 2px 4px; font-size: 13px; }
+.ro-c-ic { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--fill); color: var(--accent); font-size: 14px; flex: none; }
+.ro-c-ic.li { background: #0a66c2; color: #fff; font-weight: 800; font-size: 13px; }
+.ro-get { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.ro-get .btn-primary { padding: 10px 18px; border-radius: 999px; font-size: 14.5px; }
+.ro-note { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
+.ro-msg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ro-msg-head h4 { margin: 0; }
+.ro-seg button { padding: 6px 14px; font-size: 13.5px; }
+.ro-block input, .ro-block textarea { width: 100%; margin-bottom: 8px; }
+.ro-block textarea { resize: vertical; min-height: 170px; line-height: 1.5; }
+.ro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ro-grow { flex: 1; }
+.ro-actions .btn-secondary, .ro-actions .btn-primary { padding: 9px 16px; font-size: 14px; border-radius: 999px; text-decoration: none; }
+.ro-send.disabled { opacity: .45; pointer-events: auto; cursor: not-allowed; }
+.ro-status { margin: 8px 0 0; min-height: 1em; }

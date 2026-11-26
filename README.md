@@ -299,3 +299,12 @@ and the reason is shown in the Buy credits window. No invoices or subscriptions.
 user (emailed code/link or Google); the server then allows only verified `@nexthustle.com` emails on
 the list in `ADMIN_EMAILS` (default `alec@nexthustle.com,greg@nexthustle.com`). Anyone else sees
 "Next Hustle admins only". Locally, with sign-in off, it's open.
+
+## Reaching out
+
+Each candidate has **Reach out** (results cards and the candidate drawer): contact details and an
+AI-drafted email or LinkedIn message (free) the recruiter can edit, copy, open in their email app or
+paste into LinkedIn. **Get email & phone** costs 1 credit, charged only when a real email or phone is
+found; results are cached per person (`contact-cache`) and kept on the account. Lookups run as a
+waterfall over the providers in `lib/outreach.js` (People Data Labs today); add another provider as a
+small adapter there.

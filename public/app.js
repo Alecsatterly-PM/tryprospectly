@@ -765,6 +765,7 @@ $("#viewSeg").addEventListener("click", (e) => {
   if (b) setView(b.dataset.v);
 });
 
+document.addEventListener("credits-changed", (e) => showCredits(e.detail.balance));
 // The recruiter's own credit balance (1 credit per new candidate).
 function showCredits(n) {
   const p = $("#creditsPill");
@@ -828,6 +829,7 @@ const ICON = {
   clock: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   building: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/></svg>',
   plus: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  mail: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
   check: '<svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   star: '<svg class="ico" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   starOn: '<svg class="ico fill" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
@@ -874,6 +876,7 @@ function cardHtml(s) {
         </div>
       </div>
       <div class="card-actions">
+        <button class="reach" data-act="reach" title="Get contact info and draft a message">${ICON.mail}Reach out</button>
         <button class="add-proj ${inProject ? "on" : ""}" data-act="add" title="${inProject ? "Remove from this job's project" : "Add to this job's project"}">${addBtn(inProject)}</button>
         ${links}
         <button data-act="details">Full profile</button>
@@ -930,6 +933,9 @@ $("#cards").addEventListener("click", (e) => {
     const d = card.querySelector(".card-details");
     d.classList.toggle("hidden");
     btn.textContent = d.classList.contains("hidden") ? "Full profile" : "Hide profile";
+  } else if (btn.dataset.act === "reach") {
+    const s = lastResult?.shortlist.find((x) => x.profile.id === id);
+    if (s) window.openReachOut?.({ candidateId: id, projectId: load("projectId", null), name: s.profile.name, title: s.profile.title, company: s.profile.company, linkedin: s.contact?.linkedin, contact: s.contact });
   } else if (btn.dataset.act === "add") {
     toggleInProject(card, id, btn);
   } else if (btn.dataset.act === "note") {
