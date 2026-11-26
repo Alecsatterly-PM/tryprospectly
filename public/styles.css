@@ -919,3 +919,47 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .app-tabs a[aria-current="page"] { background: var(--glass-strong); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 @media (max-width: 560px) { .app-tabs { margin-left: 10px; } .app-tabs a { padding: 6px 10px; font-size: 13px; } }
 @media (max-width: 400px) { .app-tabs a { padding: 6px 8px; font-size: 12.5px; } }
+
+/* Progress: a slim three-part bar above the work area (not tab-like) */
+.page-head { padding: 2px 4px 0; }
+.page-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 2px; max-width: 640px; }
+.page-steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--faint); }
+.page-steps li::before { content: ""; display: block; width: 100%; height: 4px; border-radius: 4px; background: var(--fill-strong); }
+.page-steps li.done::before, .page-steps li.active::before { background: var(--accent); }
+.page-steps li span { display: none; }
+.page-steps li em { font-style: normal; font-weight: 600; letter-spacing: .01em; }
+.page-steps li.done { color: var(--muted); }
+.page-steps li.active { color: var(--text); font-weight: 600; }
+.page-steps li.link { padding: 0; margin: 0; background: none !important; }
+.page-steps li.link:hover em { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Step 1: a clear question with three choices */
+.start-title { margin: 6px 2px 4px; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; color: var(--text); }
+.start-sub { margin: 0 2px 18px; color: var(--muted); font-size: 15px; }
+.src-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.src-pick button {
+  display: grid; grid-template-columns: 38px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 1px; align-items: center;
+  text-align: left; padding: 14px; border: 1.5px solid transparent; border-radius: 16px; background: var(--fill); color: var(--text);
+  font: inherit; cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.src-pick button:hover { background: var(--fill-strong); }
+.src-pick button.on { background: var(--glass-strong); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.src-ic { grid-row: 1 / span 2; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--glass-strong); color: var(--muted); box-shadow: inset 0 0 0 1px var(--glass-edge); }
+.src-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.src-pick button.on .src-ic { background: var(--accent); color: #fff; box-shadow: none; }
+.src-t { font-weight: 650; font-size: 15px; }
+.src-d { font-size: 12.5px; color: var(--muted); }
+.start .src { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--glass-edge); }
+@media (max-width: 760px) {
+  .src-pick { grid-template-columns: 1fr; gap: 8px; }
+  .start-title { font-size: 22px; }
+}
+/* Phones: Sourcing/Candidates live in the menu; the header keeps just the logo, credits and menu. */
+@media (max-width: 720px) { .app-tabs { display: none; } }
+@media (max-width: 760px) {
+  .src-pick button { padding: 10px 12px; grid-template-columns: 32px minmax(0, 1fr); border-radius: 14px; }
+  .src-ic { width: 32px; height: 32px; border-radius: 9px; }
+  .src-ic svg { width: 17px; height: 17px; }
+  .page-steps li { font-size: 12px; }
+}
+@media (max-width: 980px) { .layout[data-step="choose"] #results { display: none; } }

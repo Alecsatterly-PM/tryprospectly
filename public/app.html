@@ -45,13 +45,10 @@
 
 <main class="layout">
   <section class="page-head">
-    <div class="crumb">Prospectly / Sourcing</div>
-    <h1>Sourcing</h1>
-    <p class="muted">AI-powered candidate sourcing without the expensive subscriptions. Search smarter, discover qualified candidates and only pay for the profiles you need.</p>
-    <ol class="page-steps" id="pageSteps">
-      <li data-ps="choose"><span>1</span>Choose req</li>
-      <li data-ps="brief"><span>2</span>Refine brief</li>
-      <li data-ps="review"><span>3</span>Review candidates</li>
+    <ol class="page-steps" id="pageSteps" aria-label="Progress">
+      <li data-ps="choose"><span>1</span><em>Choose a job</em></li>
+      <li data-ps="brief"><span>2</span><em>Refine the brief</em></li>
+      <li data-ps="review"><span>3</span><em>Review candidates</em></li>
     </ol>
   </section>
 
@@ -60,10 +57,24 @@
 
     <!-- Step 1: where the job comes from -->
     <div id="startPanel" class="group start">
-      <div class="seg seg-full" id="sourceSeg" role="tablist" aria-label="Start from">
-        <button type="button" data-v="ats" role="tab">Your jobs</button>
-        <button type="button" data-v="link" role="tab">Job link</button>
-        <button type="button" data-v="new" role="tab">New job</button>
+      <h2 class="start-title">Which job are you sourcing for?</h2>
+      <p class="start-sub">Start from one of your open jobs, a job posting link, or a blank brief.</p>
+      <div class="src-pick" id="sourceSeg" role="radiogroup" aria-label="Start from">
+        <button type="button" data-v="ats" role="radio">
+          <span class="src-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18"/></svg></span>
+          <span class="src-t">Your open jobs</span>
+          <span class="src-d">From your careers site</span>
+        </button>
+        <button type="button" data-v="link" role="radio">
+          <span class="src-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>
+          <span class="src-t">A job link</span>
+          <span class="src-d">LinkedIn or any posting</span>
+        </button>
+        <button type="button" data-v="new" role="radio">
+          <span class="src-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span class="src-t">A new job</span>
+          <span class="src-d">Write the brief yourself</span>
+        </button>
       </div>
 
       <div class="src" id="src-ats">
