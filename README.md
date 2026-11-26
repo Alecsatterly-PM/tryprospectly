@@ -315,8 +315,9 @@ Netlify Blobs, and in `.data/` locally. See `lib/store.js`.
   `app_pdl_profiles`, `app_companies`.
 - RLS is on with no policies: only the server key (and the Supabase dashboard) can read or write.
 
-While moving off Netlify Blobs, `LEGACY_BLOBS=true` reads anything not yet in Supabase from the
-old store and copies it over.
+The move from Netlify Blobs was completed on 2026-11-26 (every record copied, none failed). The old
+Blobs data is left in place as a read-only backup; setting `LEGACY_BLOBS=true` would read from it
+again for anything missing in Supabase.
 
 ## Company logos
 
