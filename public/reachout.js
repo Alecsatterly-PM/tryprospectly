@@ -48,25 +48,30 @@
 
   function renderContact() {
     const c = cur.contact || {};
-    const emails = c.emails || [];
+    const personal = c.personalEmails || (c.workEmails ? [] : c.emails || []);
+    const work = c.workEmails || cur.workEmails || [];
     const phones = c.phones || [];
+    const emails = personal; // what counts for outreach
+    const row = (ic, href, text, tag, copyVal) => `<div class="ro-c"><span class="ro-c-ic">${ic}</span><a href="${esc(href)}">${esc(text)}</a>${tag}<button type="button" class="text-btn" data-copy="${esc(copyVal)}">Copy</button></div>`;
     const rows = [
-      ...emails.map((e) => `<div class="ro-c"><span class="ro-c-ic">✉</span><a href="mailto:${esc(e)}">${esc(e)}</a><button type="button" class="text-btn" data-copy="${esc(e)}">Copy</button></div>`),
-      ...phones.map((p) => `<div class="ro-c"><span class="ro-c-ic">☎</span><a href="tel:${esc(p.replace(/[^\d+]/g, ""))}">${esc(p)}</a><button type="button" class="text-btn" data-copy="${esc(p)}">Copy</button></div>`),
+      ...personal.map((e) => row("✉", `mailto:${e}`, e, `<span class="ro-tag">Personal</span>`, e)),
+      ...phones.map((p) => row("☎", `tel:${p.replace(/[^\d+]/g, "")}`, p, `<span class="ro-tag">Phone</span>`, p)),
+      ...work.map((e) => `<div class="ro-c ro-work"><span class="ro-c-ic">✉</span><span>${esc(e)}</span><span class="ro-tag work" title="Their current employer's inbox. Most people prefer not to be recruited there.">Work · not recommended</span></div>`),
       cur.linkedin ? `<div class="ro-c"><span class="ro-c-ic li">in</span><a href="${esc(cur.linkedin)}" target="_blank" rel="noopener">LinkedIn profile ↗</a></div>` : "",
     ].filter(Boolean);
     $("#roContact").innerHTML = `${rows.join("")}
       ${emails.length || phones.length ? "" : `
         <div class="ro-get">
-          <button type="button" class="btn-primary" id="roGet">Get email &amp; phone · 1 credit</button>
-          <span class="muted sm">Only charged if we find an email or phone number.</span>
+          <button type="button" class="btn-primary" id="roGet">Get personal email &amp; phone · 1 credit</button>
+          <span class="muted sm">Only charged if we find a personal email or phone number.</span>
         </div>`}
       ${cur.contactMsg ? `<p class="ro-note">${esc(cur.contactMsg)}</p>` : ""}`;
     updateSend();
   }
 
   function updateSend() {
-    const email = (cur.contact?.emails || [])[0];
+    const c = cur.contact || {};
+    const email = (c.personalEmails || (c.workEmails ? [] : c.emails || []))[0];
     const send = $("#roSend");
     $("#roSubject").classList.toggle("hidden", channel === "linkedin");
     if (channel === "linkedin") {
@@ -94,7 +99,7 @@
         cur.contact = { ...(cur.contact || {}), ...d.contact };
         cur.contactMsg = d.charged ? `1 credit used. ${d.balance != null ? `${d.balance} left.` : ""}` : "";
         if (d.balance != null) document.dispatchEvent(new CustomEvent("credits-changed", { detail: { balance: d.balance } }));
-      } else cur.contactMsg = d.message;
+      } else { cur.contactMsg = d.message; cur.workEmails = d.workEmails || []; }
       renderContact();
     } catch (e) {
       cur.contactMsg = e.message;
@@ -151,7 +156,7 @@
   // opts: { candidateId, projectId, name, title, company, linkedin, contact }
   window.openReachOut = (opts) => {
     cur = { ...opts, contactMsg: "" };
-    channel = (opts.contact?.emails || []).length || !opts.linkedin ? "email" : "linkedin";
+    channel = (opts.contact?.personalEmails || []).length || !opts.linkedin ? "email" : "linkedin";
     $("#roTitle").textContent = `Reach out to ${String(opts.name || "this candidate").split(/\s+/)[0]}`;
     $("#roSub").textContent = [opts.name, [opts.title, opts.company].filter(Boolean).join(" at ")].filter(Boolean).join(" · ");
     $("#roSubject").value = ""; $("#roBody").value = ""; $("#roStatus").textContent = "";

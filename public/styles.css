@@ -1061,3 +1061,7 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .ro-actions .btn-secondary, .ro-actions .btn-primary { padding: 9px 16px; font-size: 14px; border-radius: 999px; text-decoration: none; }
 .ro-send.disabled { opacity: .45; pointer-events: auto; cursor: not-allowed; }
 .ro-status { margin: 8px 0 0; min-height: 1em; }
+.ro-tag { font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 999px; background: var(--strong-soft); color: var(--strong); white-space: nowrap; }
+.ro-tag.work { background: var(--fill); color: var(--muted); }
+.ro-work { color: var(--muted); font-size: 14px; }
+.ro-work .ro-tag { margin-left: auto; }
