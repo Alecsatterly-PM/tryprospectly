@@ -23,12 +23,17 @@ mock.module(root + "/lib/claude.js", { namedExports: {
 // Fake PDL universe: 100 Austin backend engineers. Honors the must_not id exclusion.
 const universe = Array.from({ length: 100 }, (_, i) => ({ ...raw, id: `pdl-${i}` }));
 const calls = [];
+let credits = 28;
 globalThis.fetch = async (url, init) => {
   const body = JSON.parse(init.body);
   const ex = new Set((body.query.bool.must_not || []).flatMap((c) => c.terms?.id || []));
   const avail = universe.filter((p) => !ex.has(p.id));
+  const data = avail.slice(0, body.size);
+  credits -= data.length;
   calls.push({ size: body.size, excluded: ex.size });
-  return new Response(JSON.stringify({ status: 200, total: avail.length, data: avail.slice(0, body.size) }));
+  return new Response(JSON.stringify({ status: 200, total: avail.length, data }), {
+    headers: { "x-call-credits-spent": String(data.length), "x-totallimit-remaining": String(credits) },
+  });
 };
 process.env.PDL_API_KEY = "x";
 
@@ -38,41 +43,51 @@ const mem = new Map();
 const store = { setJSON: async (k, v) => void mem.set(k, structuredClone(v)), get: async (k) => mem.get(k) ?? null,
   list: async ({ prefix }) => ({ blobs: [...mem.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })) }) };
 
-async function run(id, poolSize, shortlistSize = 20) {
-  let result; const log = [];
-  await runSourcing({ title: "t", description: "d" }, { poolSize, shortlistSize }, (e) => { log.push(e); if (e.type === "result") result = e; }, { profileCache: createProfileCache(store), runId: id });
+async function run(id, opts = {}) {
+  let result;
+  await runSourcing({ title: "t", description: "d" }, opts, (e) => { if (e.type === "result") result = e; }, { profileCache: createProfileCache(store), runId: id });
   return result;
 }
 
-test("first search buys profiles and saves them", async () => {
-  const r = await run("run-one-0001", 60);
-  assert.equal(r.stats.fromSaved, 0);
-  assert.equal(r.stats.bought, 60);
-  assert.equal([...mem.keys()].filter((k) => k.startsWith("p/")).length, 60);
+test("first search buys only 10 and reports the full match count for free", async () => {
+  const r = await run("run-one-0001");
+  assert.deepEqual(calls, [{ size: 10, excluded: 0 }]);
+  assert.equal(r.stats.bought, 10);
+  assert.equal(r.stats.creditsSpent, 10);
+  assert.equal(r.stats.creditsRemaining, 18);
+  assert.equal(r.stats.matchCount.total, 100);
+  assert.equal(r.shortlist.length, 10);
   assert.equal(r.shortlist.every((s) => !s.saved), true);
 });
 
-test("same search again reuses saved and buys nothing", async () => {
+test("second search reuses the 10 saved, buys 10 different ones, count still 100", async () => {
   calls.length = 0;
-  const r = await run("run-two-0002", 60);
-  assert.equal(r.stats.fromSaved, 60);
+  const r = await run("run-two-0002");
+  assert.deepEqual(calls, [{ size: 10, excluded: 10 }]);
+  assert.equal(r.stats.fromSaved, 10);
+  assert.equal(r.stats.bought, 10);
+  assert.equal(r.stats.matchCount.total, 100, "PDL total (90) + saved matches (10)");
+  assert.equal(r.shortlist.length, 10);
+});
+
+test("once saved profiles fill the pool, PDL is not called at all", async () => {
+  calls.length = 0;
+  const r = await run("run-three-003");
+  assert.equal(calls.length, 0);
   assert.equal(r.stats.bought, 0);
-  assert.equal(calls.length, 0, "no PDL call when saved profiles cover the pool");
+  assert.equal(r.stats.matchCount, null);
   assert.equal(r.shortlist.every((s) => s.saved), true);
 });
 
-test("bigger search reuses 60 and buys only 40 new, excluding saved ids", async () => {
+test("the credit cap is respected", async () => {
   calls.length = 0;
-  const r = await run("run-three-003", 100, 50);
-  assert.equal(r.stats.fromSaved, 60);
-  assert.equal(r.stats.bought, 40);
-  assert.equal(calls[0].excluded, 60);
-  const ids = r.shortlist.map((s) => s.profile.id);
-  assert.equal(new Set(ids).size, ids.length);
+  const r = await run("run-four-0004", { maxNew: 3, shortlistSize: 50 });
+  assert.equal(calls.reduce((n, c) => n + c.size, 0), 3);
+  assert.equal(r.stats.bought, 3);
 });
 
 test("nobody is ever bought twice across runs", async () => {
   const idx = [...mem.entries()].filter(([k]) => k.startsWith("idx/")).flatMap(([, v]) => v.map((e) => e.id));
   assert.equal(new Set(idx).size, idx.length);
-  assert.equal(idx.length, 100);
+  assert.equal(idx.length, 23);
 });

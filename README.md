@@ -62,7 +62,7 @@ I'm a product leader working in AI and recruiting technology. I built this proto
 
 ## Sourcing Agent (working prototype)
 
-Describe a role in plain English and get a shortlist of the top 20 candidates from
+Describe a role in plain English and get a shortlist of the top 10 candidates from
 [People Data Labs](https://www.peopledatalabs.com/), screened and ranked by Claude, with
 reasoning for each one.
 
@@ -74,10 +74,10 @@ reasoning for each one.
 2. **Search:** The plan becomes a People Data Labs Person Search (Elasticsearch) query. It starts
    strict (exact titles, your city, experience range) and widens one step at a time
    (broader titles, then state, then country) only if the pool is too small.
-3. **Screen:** Claude reviews every profile it pulled (60 by default) against your brief, using
+3. **Screen:** Claude reviews every profile it pulled (10 new by default, plus any saved matches) against your brief, using
    a consistent rubric: current role, trajectory, recency, seniority, must-haves and location.
    Title keyword matches alone don't count as a fit.
-4. **Shortlist:** Candidates who meet your must-haves rank first, then by fit score. You get the top 20.
+4. **Shortlist:** Candidates who meet your must-haves rank first, then by fit score. You get the top 10.
 
 The UI shows live progress, the search strategy and the raw PDL queries ("How I searched"), and a card
 for each candidate with score, verdict, why they fit, strengths, gaps, full work history, education,
@@ -100,8 +100,11 @@ DEMO_MODE=true npm start
 
 ### Cost notes
 
-- **People Data Labs:** one credit per profile returned. "Candidates to screen" (under *More details*)
-  sets the pool size (20–100, default 60).
+- **People Data Labs:** one credit per profile returned. Each search buys at most **10 new profiles**
+  by default ("Max new profiles to buy from PDL" in the form). The total number of matching people
+  comes back free with that call (PDL charges per profile returned, and rejects count-only `size: 0`
+  requests), so results read "Top 10 of N people who match". Credits left on your PDL account are
+  read from PDL's response headers and shown in the form.
 - **You never pay for the same profile twice.** Every profile bought from PDL is saved (Netlify Blobs
   store `pdl-profiles`; `.data/` locally). Each search first reuses saved profiles that match, then
   buys only what's missing, sending every saved id with a relevant title to PDL as an exclusion. If

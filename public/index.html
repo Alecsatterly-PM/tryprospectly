@@ -51,15 +51,15 @@
           <input name="compensation" placeholder="e.g. $160-190k + equity" />
         </label>
         <div class="row">
-          <label>Candidates to screen
-            <input type="number" name="poolSize" min="20" max="100" step="10" value="60" />
-          </label>
           <label>Shortlist size
-            <input type="number" name="shortlistSize" min="5" max="50" value="20" />
+            <input type="number" name="shortlistSize" min="5" max="50" value="10" />
           </label>
         </div>
-        <p class="hint">Each screened candidate uses one People Data Labs credit.</p>
       </details>
+      <label class="credit-cap">Max new profiles to buy from PDL
+        <input type="number" name="maxNew" min="1" max="100" value="10" />
+      </label>
+      <p class="hint">1 credit per new profile. Profiles you already bought are reused for free and don't count toward this. <span id="creditsLeft"></span></p>
       <div class="actions">
         <button type="submit" id="runBtn" class="primary">Find candidates</button>
         <button type="button" id="clearBtn" class="ghost">Clear</button>

@@ -48,8 +48,8 @@ fetch("/api/config").then((r) => r.json()).then((c) => {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const job = readForm();
-  const options = { poolSize: Number(job.poolSize) || 60, shortlistSize: Number(job.shortlistSize) || 20 };
-  delete job.poolSize; delete job.shortlistSize;
+  const options = { maxNew: Number(job.maxNew) || 10, shortlistSize: Number(job.shortlistSize) || 10 };
+  delete job.maxNew; delete job.shortlistSize; delete job.poolSize;
 
   setRunning(true);
   try {
@@ -128,7 +128,8 @@ function handleEvent(evt) {
       break;
     case "search":
       if (evt.source === "saved") log(`→ ${evt.returned} matching profiles reused from your saved profiles (free). Pool: ${evt.poolSoFar}.`);
-      else log(`→ ${evt.returned} new profiles bought from PDL (${evt.total.toLocaleString()} new matches available). Pool: ${evt.poolSoFar}.`);
+      else log(`→ ${evt.returned} new profiles bought from PDL (${evt.total.toLocaleString()} unbought matches at this step). Pool: ${evt.poolSoFar}.`);
+      if (evt.creditsRemaining != null) showCredits(evt.creditsRemaining);
       break;
     case "result":
       lastResult = evt;
@@ -187,6 +188,10 @@ document.querySelectorAll("#filterSeg button").forEach((b) =>
   }),
 );
 
+function showCredits(n) {
+  $("#creditsLeft").textContent = `PDL credits left on your account: ${n.toLocaleString()}.`;
+}
+
 function renderResults() {
   if (!lastResult) return;
   const { shortlist, stats } = lastResult;
@@ -198,9 +203,17 @@ function renderResults() {
     return;
   }
   const c = stats.counts;
-  $("#resultsTitle").textContent = `Top ${shortlist.length} candidates`;
-  const src = stats.bought != null ? ` (${stats.fromSaved} reused free, ${stats.bought} new from PDL = ${stats.bought} credits)` : "";
-  $("#resultsStats").textContent = `Screened ${stats.screened} profiles${src} · ${c.strong} strong · ${c.good} good · ${c.possible} possible${c.weak ? ` · ${c.weak} weak` : ""}`;
+  const mc = stats.matchCount;
+  $("#resultsTitle").textContent = mc
+    ? `Top ${shortlist.length} of ${mc.total.toLocaleString()} people who match`
+    : `Top ${shortlist.length} candidates`;
+  const parts = [];
+  if (mc) parts.push(`${mc.total.toLocaleString()} people in People Data Labs match (${mc.label.toLowerCase()})`);
+  else if (stats.bought === 0) parts.push("Total match count not available: your saved profiles covered this search, so PDL wasn't called");
+  parts.push(`Screened ${stats.screened}: ${stats.fromSaved ?? 0} saved (free) + ${stats.bought ?? 0} new (${stats.creditsSpent ?? stats.bought ?? 0} credits)`);
+  parts.push(`${c.strong} strong · ${c.good} good · ${c.possible} possible${c.weak ? ` · ${c.weak} weak` : ""}`);
+  $("#resultsStats").textContent = parts.join(" · ");
+  if (stats.creditsRemaining != null) showCredits(stats.creditsRemaining);
   const items = shortlist.filter((s) =>
     filter === "all" ? true : filter === "starred" ? starred.has(s.profile.id) : s.evaluation.verdict === filter);
   $("#cards").innerHTML = items.length ? items.map(cardHtml).join("") : `<p class="muted">No candidates in this filter.</p>`;
