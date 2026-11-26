@@ -93,8 +93,20 @@
 
   async function getContact(btn) {
     btn.disabled = true; btn.textContent = "Looking up…";
+    const mine = cur;
     try {
-      const d = await post({ action: "contact", candidateId: cur.candidateId });
+      let d = await post({ action: "contact", candidateId: cur.candidateId });
+      // Some sources take up to a minute; keep asking while the sheet stays open on this person.
+      const until = Date.now() + 3 * 60e3;
+      while (d.pending && cur === mine && Date.now() < until) {
+        const note = wrap.querySelector(".ro-get .muted");
+        if (note) note.textContent = d.message || "Checking more sources…";
+        await new Promise((r) => setTimeout(r, 5000));
+        if (cur !== mine || wrap.classList.contains("hidden")) return;
+        d = await post({ action: "contact", candidateId: cur.candidateId });
+      }
+      if (cur !== mine) return;
+      if (d.pending) { cur.contactMsg = "Still searching. Check back in a minute. You're only charged if we find something."; renderContact(); return; }
       if (d.found) {
         cur.contact = { ...(cur.contact || {}), ...d.contact };
         cur.contactMsg = d.charged ? `1 credit used. ${d.balance != null ? `${d.balance} left.` : ""}` : "";

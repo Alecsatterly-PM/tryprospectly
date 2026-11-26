@@ -304,7 +304,10 @@ the list in `ADMIN_EMAILS` (default `alec@nexthustle.com,greg@nexthustle.com`). 
 
 Each candidate has **Reach out** (results cards and the candidate drawer): contact details and an
 AI-drafted email or LinkedIn message (free) the recruiter can edit, copy, open in their email app or
-paste into LinkedIn. **Get email & phone** costs 1 credit, charged only when a real email or phone is
-found; results are cached per person (`contact-cache`) and kept on the account. Lookups run as a
-waterfall over the providers in `lib/outreach.js` (People Data Labs today); add another provider as a
-small adapter there.
+paste into LinkedIn. **Get personal email & phone** costs 1 credit, charged only when a personal email
+or phone is found (work emails are shown but never charged for); results are cached per person
+(`contact-cache`) and kept on the account. Lookups run as a waterfall over the providers in
+`lib/outreach.js`: People Data Labs first, then FullEnrich (`FULLENRICH_API_KEY`) as the backup.
+FullEnrich takes about a minute, so it runs in the background: the lookup is stored as pending and the
+Reach out sheet asks again every 5 seconds. FullEnrich bills its own credits only for what it finds
+(3 per personal email, 10 per mobile).
