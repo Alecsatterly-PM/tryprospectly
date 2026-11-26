@@ -3,6 +3,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert";
 
 process.env.PDL_API_KEY = "pdl-test";
+process.env.PDL_INCLUDES_CONTACTS = "true";
 process.env.FULLENRICH_API_KEY = "fe-test";
 delete process.env.DEMO_MODE;
 delete process.env.CONTACT_EMAIL_COST; delete process.env.CONTACT_PHONE_COST;
@@ -36,7 +37,7 @@ const FE_BOTH = { status: "FINISHED", info: {
   phones: [{ number: "+1 212 555 0100", line_type: "LANDLINE" }, { number: "+1 917 555 0199", line_type: "MOBILE", line_status: "ACTIVE" }],
 } };
 
-test("both: falls back to FullEnrich, asks only for missing fields, charges email 1 + phone 2", async () => {
+test("both: falls back to FullEnrich, asks only for missing fields, charges email 1 + phone 3", async () => {
   let r = await reveal(["email", "phone"]);
   assert.equal(r.pending, true);
   const start = calls.find((c) => c.method === "POST");
@@ -46,10 +47,10 @@ test("both: falls back to FullEnrich, asks only for missing fields, charges emai
   assert.equal(calls.length, n, "throttled while pending");
   fe = FE_BOTH; nudge();
   r = await reveal(["email", "phone"]);
-  assert.equal(r.charged, 3);
+  assert.equal(r.charged, 4);
   assert.deepEqual(r.contact.personalEmails, ["jane@gmail.com"]);
   assert.deepEqual(r.contact.phones, ["+1 917 555 0199"]);
-  assert.equal(balance(), 7);
+  assert.equal(balance(), 6);
   // Already unlocked: free.
   assert.equal((await reveal(["email", "phone"])).charged, 0);
 });
@@ -67,7 +68,7 @@ test("email only: FullEnrich asked for email only; phone stays locked", async ()
 test("pool hit (a library profile has contacts): no outside calls, recruiter still charged", async () => {
   profiles.m.set("p/p1", { personal_emails: ["jane@gmail.com"], mobile_phone: "+1 917 555 0199" });
   const r = await reveal(["email", "phone"]);
-  assert.equal(r.charged, 3);
+  assert.equal(r.charged, 4);
   assert.equal(calls.length, 0);
 });
 
@@ -75,10 +76,10 @@ test("second recruiter reuses the shared cache: no outside calls, still charged"
   await reveal(["email", "phone"]); fe = FE_BOTH; nudge(); await reveal(["email", "phone"]);
   const before = calls.length;
   const r = await revealContact({ accounts, cache, profiles, user: { id: "u2" }, candidateId: "p1", want: ["phone"] });
-  assert.equal(r.charged, 2);
+  assert.equal(r.charged, 3);
   assert.equal(calls.length, before);
   assert.deepEqual(r.contact.personalEmails, []);
-  assert.equal(balance("u2"), 8);
+  assert.equal(balance("u2"), 7);
 });
 
 test("only email found: charged for email only, phone marked not found", async () => {
@@ -100,8 +101,8 @@ test("nothing found: no charge, work email still shown", async () => {
 });
 
 test("not enough credits for what was picked", async () => {
-  accounts.m.set("a/u1", { granted: 2, used: 0, ledger: [] });
-  await assert.rejects(reveal(["email", "phone"]), /need 3 credits/);
+  accounts.m.set("a/u1", { granted: 3, used: 0, ledger: [] });
+  await assert.rejects(reveal(["email", "phone"]), /need 4 credits/);
   assert.equal(calls.length, 0);
 });
 
@@ -112,6 +113,21 @@ test("FullEnrich failing: retryable error, no charge, next try starts fresh", as
   await assert.rejects(reveal(["email"]), /temporarily unavailable/);
   assert.equal(balance(), 10);
   assert.equal((await reveal(["email"])).pending, true);
+});
+
+test("PDL isn't paid again when the library copy already shows no hidden contact fields", async () => {
+  profiles.m.set("p/p1", { work_email: "jane@acme.com" }); // unmasked, just no personal contact
+  await reveal(["email"]);
+  assert.ok(!calls.some((c) => c.url.includes("peopledatalabs")));
+  assert.ok(calls.some((c) => c.url.includes("fullenrich")));
+});
+
+test("PDL enrich is off unless the plan includes contacts", async () => {
+  delete process.env.PDL_INCLUDES_CONTACTS;
+  try {
+    await reveal(["email"]);
+    assert.ok(!calls.some((c) => c.url.includes("peopledatalabs")));
+  } finally { process.env.PDL_INCLUDES_CONTACTS = "true"; }
 });
 
 test("older entries that unlocked everything keep it", () => {

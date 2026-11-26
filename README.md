@@ -306,15 +306,16 @@ Each candidate has **Reach out** (results cards and the candidate drawer): conta
 AI-drafted email or LinkedIn message (free) the recruiter can edit, copy, open in their email app or
 paste into LinkedIn. Contact details are unlocked there, and the recruiter picks what to unlock:
 a **personal email** (`CONTACT_EMAIL_COST`, default 1 credit) and/or a **mobile number**
-(`CONTACT_PHONE_COST`, default 2 credits). They're charged only for what's found, once per account.
+(`CONTACT_PHONE_COST`, default 3 credits). They're charged only for what's found, once per account.
 Work emails are shown free but flagged as not recommended. Search results never include emails or
 phones; they're only unlocked here.
 
 Sources are tried cheapest first, and only for the fields still missing:
 1. Prospectly's own pool: contact details already found for anyone (`contact-cache`) or already in a
    purchased profile (`pdl-profiles`). Free to us; the recruiter is still charged.
-2. People Data Labs person enrich.
+2. People Data Labs person enrich, only when `PDL_INCLUDES_CONTACTS=true` and the library copy has
+   contact fields hidden by the data plan. Every candidate already came from PDL, so otherwise this
+   would pay again for the same record.
 3. FullEnrich (`FULLENRICH_API_KEY`), asked only for the missing fields. It takes about a minute, so
    it runs in the background and the Reach out sheet asks again every 5 seconds. FullEnrich bills
-   only for what it finds: 3 of its credits per personal email, 10 per mobile. The default prices
-   above are set to cover that.
+   only for what it finds.

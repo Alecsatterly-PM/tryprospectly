@@ -46,7 +46,7 @@
     return d;
   };
 
-  let prices = { email: 1, phone: 2 };
+  let prices = { email: 1, phone: 3 };
   post({ action: "prices" }).then((d) => { if (d.prices) prices = d.prices; if (cur) renderContact(); }).catch(() => {});
   const cr = (n) => `${n} credit${n === 1 ? "" : "s"}`;
   let picks = new Set(["email", "phone"]);
