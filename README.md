@@ -98,6 +98,15 @@ To preview the UI with generated sample data (no API calls and no credits used):
 DEMO_MODE=true npm start
 ```
 
+### Admin: search log
+
+`/admin.html` (linked as **Admin** in the header) lists every search: when it ran, the job brief,
+how many people matched in PDL, how many were screened (saved vs. new), credits spent, and the top
+candidate. Click a search to see its full brief, the search strategy, each search step, and every
+candidate it returned with score, verdict and source; shortlisted ones are highlighted. Totals at the
+top show searches, credits spent, saved profiles, and credits left. The page is behind the site
+password; set `ADMIN_PASSCODE` in Netlify to require an extra passcode for it.
+
 ### Cost notes
 
 - **People Data Labs:** one credit per profile returned. Each search buys at most **10 new profiles**

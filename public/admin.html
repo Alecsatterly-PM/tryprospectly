@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Search Log</title>
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◎</span> Sourcing Agent <span class="muted admin-crumb">/ Admin</span></div>
+  <div class="topbar-right"><a class="toplink" href="/">← Back to search</a></div>
+</header>
+
+<main class="admin">
+  <div class="admin-head">
+    <div>
+      <h2>Search log</h2>
+      <p class="muted">Every search that was run, what it cost, and every candidate it returned.</p>
+    </div>
+    <div class="toolbar">
+      <input id="filter" type="search" placeholder="Filter by title or location" />
+      <button id="refresh" class="ghost">Refresh</button>
+    </div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div id="locked" class="panel hidden">
+    <p><strong>Admin passcode required.</strong> This page is locked with <code>ADMIN_PASSCODE</code>.</p>
+    <form id="passForm" class="row"><input id="pass" type="password" placeholder="Passcode" /><button class="primary">Unlock</button></form>
+  </div>
+  <div id="error" class="panel error hidden"></div>
+
+  <div class="panel table-panel">
+    <table class="log">
+      <thead>
+        <tr>
+          <th>When</th><th>Search</th><th>Status</th><th class="num">Matches in PDL</th>
+          <th class="num">Screened</th><th class="num">Credits</th><th>Top candidate</th>
+        </tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>

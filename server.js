@@ -5,7 +5,7 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs/promises";
-import { validateRequest, executeRun, configInfo } from "./lib/runs.js";
+import { validateRequest, executeRun, configInfo, listRuns, adminAllowed } from "./lib/runs.js";
 import { createProfileCache } from "./lib/profile-cache.js";
 
 const app = express();
@@ -14,7 +14,11 @@ app.use(express.json({ limit: "200kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const runs = new Map();
-const memoryStore = { setJSON: async (k, v) => void runs.set(k, v), get: async (k) => runs.get(k) ?? null };
+const memoryStore = {
+  setJSON: async (k, v) => void runs.set(k, v),
+  get: async (k) => runs.get(k) ?? null,
+  list: async () => ({ blobs: [...runs.keys()].map((key) => ({ key })) }),
+};
 
 // Locally, purchased PDL profiles are kept in .data/pdl-profiles (git-ignored),
 // mirroring the "pdl-profiles" Netlify Blobs store used in production.
@@ -50,6 +54,15 @@ app.get("/api/source/status", async (req, res) => {
   const run = await memoryStore.get(String(req.query.id || ""));
   if (!run) return res.status(404).json({ status: "pending" });
   res.json(run);
+});
+
+app.get("/api/admin/runs", async (req, res) => {
+  if (!adminAllowed((k) => process.env[k], req.get("x-admin-passcode"))) return res.status(401).json({ error: "Admin passcode required." });
+  if (req.query.id) {
+    const run = await memoryStore.get(String(req.query.id));
+    return run ? res.json(run) : res.status(404).json({ error: "Not found." });
+  }
+  res.json({ runs: await listRuns(memoryStore), savedProfiles: await profileCache().size().catch(() => null) });
 });
 
 const port = Number(process.env.PORT) || 3000;
