@@ -1,7 +1,7 @@
 {
-  "name": "ai-talent-search",
+  "name": "prospectly",
   "version": "1.0.0",
-  "description": "AI sourcing agent: job brief -> People Data Labs -> Claude-ranked shortlist",
+  "description": "Prospectly: AI-powered candidate sourcing without the expensive subscriptions. Search smarter, discover qualified candidates and only pay for the profiles you need.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

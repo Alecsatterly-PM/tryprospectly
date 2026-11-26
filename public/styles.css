@@ -1,4 +1,4 @@
-/* Sourcing Agent: frosted-glass UI in the spirit of iOS system apps.
+/* Prospectly: base styles (the theme block further down sets the current look).
    Restraint over decoration: one accent, system type, depth from blur and hairlines. */
 
 :root {
@@ -511,7 +511,7 @@ button { font: inherit; cursor: pointer; }
 @media (max-width: 420px) { .meters { gap: 12px; } .meter { row-gap: 5px; } }
 
 /* ==========================================================================
-   Halo theme: warm paper, deep green, editorial type.
+   Prospectly theme: warm paper, deep green, editorial type.
    Overrides the tokens above; components keep their class names.
    ========================================================================== */
 :root {
@@ -814,4 +814,22 @@ input:focus, textarea:focus { background: var(--glass-strong); box-shadow: inset
 @media (max-width: 980px) {
   .actions { width: calc(100% - 8px); }
   .actions .btn-primary, .actions .text-btn { white-space: nowrap; }
+}
+
+/* Header fits small phones with the longer "Prospectly" wordmark */
+.topbar { min-width: 0; }
+.brand { min-width: 0; flex-shrink: 1; }
+.topbar-right { flex-shrink: 0; }
+@media (max-width: 480px) {
+  .topbar { padding-left: 16px; padding-right: 16px; gap: 8px; }
+  .brand { gap: 9px; }
+  .wordmark { font-size: 23px; }
+  .mark { width: 30px; height: 30px; font-size: 18px; }
+  .menu-btn { width: 42px; height: 42px; border-radius: 12px; }
+  .topbar-right { gap: 6px; }
+  .pill { font-size: 12px; padding: 3px 8px; }
+}
+@media (max-width: 370px) {
+  .wordmark { font-size: 20px; }
+  #modeBadge { display: none; }
 }

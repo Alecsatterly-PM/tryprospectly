@@ -1,8 +1,13 @@
-# AI Talent Search
+# Prospectly
 
-**An LLM-powered prototype that translates plain-English recruiter queries into structured talent search filters.**
+**AI-powered candidate sourcing without the expensive subscriptions. Search smarter, discover qualified candidates and only pay for the profiles you need.**
 
----
+https://tryprospectly.com
+
+Describe a role (or pick a Workday requisition, or paste a job link) and Prospectly plans the search, finds people
+who truly fit, screens every profile with Claude, and ranks a shortlist with the reasoning behind each match. You
+pay only for the new profiles you unlock; profiles you've unlocked before are reused for free, and market insights
+cost nothing.
 
 ## The Problem
 
@@ -47,7 +52,7 @@ This is not about replacing boolean — it's about making it accessible to every
 
 ## Status
 
-🚧 **Early prototype**: the sourcing agent below is working.
+🚧 **Early prototype**: Prospectly (below) is working.
 
 ## Built With
 
@@ -60,7 +65,7 @@ I'm a product leader working in AI and recruiting technology. I built this proto
 
 ---
 
-## Sourcing Agent (working prototype)
+## Prospectly (working prototype)
 
 Describe a role in plain English and get a shortlist of the top 10 candidates from
 [People Data Labs](https://www.peopledatalabs.com/), screened and ranked by Claude, with

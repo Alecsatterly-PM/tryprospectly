@@ -90,5 +90,5 @@ app.get("/api/admin/runs", async (req, res) => {
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => {
   const mode = process.env.DEMO_MODE === "true" ? " (DEMO MODE: sample data, no API calls)" : "";
-  console.log(`Sourcing agent running at http://localhost:${port}${mode}`);
+  console.log(`Prospectly running at http://localhost:${port}${mode}`);
 });
