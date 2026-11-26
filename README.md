@@ -305,8 +305,11 @@ the list in `ADMIN_EMAILS` (default `alec@nexthustle.com,greg@nexthustle.com`). 
 Companies and schools on candidate cards, work history and the Candidates page show their logo from
 the Brandfetch Logo API (`BRANDFETCH_CLIENT_ID`, a public client ID that's meant for browser code).
 Logos load straight from Brandfetch's image server, as their terms require (no copying or
-re-hosting). Lookups use the employer's website from the PDL record. Without a logo, the company's
-initials show instead.
+re-hosting), so the images themselves are never stored. What is stored is a shared company
+directory (`company-directory`): every company/school name -> website pair seen in the PDL records
+searches buy. Each search adds to it and uses it to fill any job or school missing a website before
+results are shown, and Jobs/Projects cards use it to find the hiring company's website. Without a
+logo, the company's initials show instead.
 
 ## Reaching out
 

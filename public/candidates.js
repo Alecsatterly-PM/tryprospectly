@@ -176,6 +176,7 @@
         <article class="jb-card" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="Open ${esc(p.title)}">
           <div class="jb-top">${sourceBadge(p.source)}${arr}</div>
           <h3 class="jb-title">${esc(p.title)}</h3>
+          ${p.company ? `<div class="jb-co">${window.coLogo?.(p.company, p.company_domain, "md") || ""}<span>${esc(p.company)}</span></div>` : ""}
           ${p.location ? `<div class="jb-loc" title="${esc(p.location)}">${esc(p.location)}</div>` : ""}
           <div class="jb-people">${faces(p)}</div>
           <div class="jb-stats">
@@ -311,6 +312,7 @@
     $("#projectHead").innerHTML = `
       <div class="cx-kicker">Job/project</div>
       <h2>${esc(p.title)}</h2>
+      ${(() => { const s = projects.find((x) => x.id === p.id) || p; return s.company ? `<div class="jb-co">${window.coLogo?.(s.company, s.company_domain, "md") || ""}<span>${esc(s.company)}</span></div>` : ""; })()}
       <div class="muted">${[p.location, p.arrangement && cap(p.arrangement), `${p.searches} search${p.searches === 1 ? "" : "es"}`, `Updated ${fmtDay(p.updatedAt)}`].filter(Boolean).map(esc).join(" · ")}</div>
       <div class="cx-head-actions">
         <a class="btn-primary jb-again-btn" href="/app?project=${encodeURIComponent(p.id)}">Search again</a>

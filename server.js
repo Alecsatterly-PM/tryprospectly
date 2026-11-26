@@ -12,6 +12,7 @@ import { handleAtsJobs, importAtsJob } from "./lib/ats.js";
 import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 import { expressAuth, requireAdmin } from "./lib/auth.js";
+import { createCompanyDirectory } from "./lib/companies.js";
 import { revealContact, draftMessage, contactPrices } from "./lib/outreach.js";
 import { createCheckout, verifyEvent, handleEvent, setAutoTopup, publicAutoTopup } from "./lib/billing.js";
 import { canSee, publicRun } from "./lib/runs.js";
@@ -61,16 +62,17 @@ function fileStore(dir) {
 const profileCache = () => createProfileCache(fileStore(path.join(__dirname, ".data", "pdl-profiles")), fileStore(path.join(__dirname, ".data", "enrichment-needed")));
 
 const accountsStore = () => fileStore(path.join(__dirname, ".data", "accounts"));
+const companyDir = () => createCompanyDirectory(fileStore(path.join(__dirname, ".data", "company-directory")));
 app.get("/api/me/account", async (req, res) => { const a = await getAccount(accountsStore(), req.user); res.json({ ...publicAccount(a), autoTopup: publicAutoTopup(a) }); });
 app.get("/api/me/projects", async (req, res) => {
   if (req.query.id) { const p = await getProject(accountsStore(), req.user, String(req.query.id)); return p ? res.json(p) : res.status(404).json({ error: "Not found." }); }
-  res.json({ projects: await listProjects(accountsStore(), req.user) });
+  res.json({ projects: await listProjects(accountsStore(), req.user, companyDir()) });
 });
 app.post("/api/me/projects", async (req, res) => {
   try { res.json(await setShortlisted(accountsStore(), req.user, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
 app.get("/api/me/candidates", async (req, res) => {
-  if (req.query.id) { const c = await getCandidate(accountsStore(), req.user, String(req.query.id), fileStore(path.join(__dirname, ".data", "pdl-profiles"))); return c ? res.json(c) : res.status(404).json({ error: "Not found." }); }
+  if (req.query.id) { const c = await getCandidate(accountsStore(), req.user, String(req.query.id), fileStore(path.join(__dirname, ".data", "pdl-profiles")), companyDir()); return c ? res.json(c) : res.status(404).json({ error: "Not found." }); }
   res.json({ candidates: await listCandidates(accountsStore(), req.user) });
 });
 // Admin routes: Next Hustle admins only (verified @nexthustle.com email on the ADMIN_EMAILS list).
@@ -119,7 +121,7 @@ app.get("/api/config", (_req, res) => res.json(configInfo((k) => process.env[k])
 app.post("/api/source/start", (req, res) => {
   const parsed = validateRequest(req.body);
   if (parsed.error) return res.status(400).json({ error: parsed.error });
-  executeRun(memoryStore, { ...parsed, user: req.user }, profileCache(), null, accountsStore()); // runs in the background, like a Netlify background function
+  executeRun(memoryStore, { ...parsed, user: req.user }, profileCache(), null, accountsStore(), companyDir()); // runs in the background, like a Netlify background function
   res.status(202).end();
 });
 

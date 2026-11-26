@@ -1153,3 +1153,4 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .timeline.logos li::before { display: none; }
 .timeline.logos .co-logo { margin: 2px 0 0; }
 .edu-row { display: flex; align-items: center; gap: 2px; margin: 4px 0; }
+.jb-co { display: flex; align-items: center; gap: 2px; margin: 2px 0 4px; font-size: 13.5px; font-weight: 600; color: var(--muted); }

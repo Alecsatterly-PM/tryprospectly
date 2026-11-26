@@ -378,7 +378,7 @@ $("#reqList").addEventListener("click", async (e) => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Couldn't read that job.");
     fillForm(data.job);
-    showForm({ kind: `From ${atsConn.companyName} on ${atsConn.atsName}`, name: data.job.title || j.title, ref: `${atsConn.ats}:${atsConn.company}:${j.id}`, url: data.source?.url || j.url || null });
+    showForm({ kind: `From ${atsConn.companyName} on ${atsConn.atsName}`, name: data.job.title || j.title, ref: `${atsConn.ats}:${atsConn.company}:${j.id}`, url: data.source?.url || j.url || null, company: atsConn.companyName });
     renderJobList();
   } catch (err) {
     meta.innerHTML = `<span class="err-text">${esc(err.message)}</span>`;
@@ -589,6 +589,7 @@ form.addEventListener("submit", async (e) => {
     job.source = currentSource.ref || (currentSource.id ? `Workday ${currentSource.id}` : currentSource.kind);
     job.sourceKind = currentSource.kind;
     if (currentSource.url) job.sourceUrl = currentSource.url;
+    if (currentSource.company) job.hiringCompany = currentSource.company;
   }
   const mn = job.maxNew === "" || job.maxNew == null ? NaN : Number(job.maxNew);
   const options = { projectId: load("projectId", null), maxNew: Number.isFinite(mn) ? Math.max(0, Math.min(100, Math.round(mn))) : 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };
