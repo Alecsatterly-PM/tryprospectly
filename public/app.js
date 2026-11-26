@@ -219,6 +219,13 @@ function renderResults() {
   $("#cards").innerHTML = items.length ? items.map(cardHtml).join("") : `<p class="muted">No candidates in this filter.</p>`;
 }
 
+const LOC_HELP = {
+  home: "Where they live",
+  "home (verified by search)": "Where they live. Your PDL plan hides the exact address, but the search filtered on their home location.",
+  "current job": "Location of their current role. Their home location isn't available on your PDL plan.",
+  "country only": "Only the country is available on your PDL plan.",
+};
+
 function fmtDate(d) {
   if (!d) return "";
   if (d === "present") return "Present";
@@ -247,10 +254,11 @@ function cardHtml(s) {
         </div>
         <div class="role">${esc(p.title || "—")}${p.company ? ` · <strong>${esc(p.company)}</strong>` : ""}</div>
         <div class="meta">
-          ${p.location ? `<span title="${p.location_source === "home" ? "Where they live" : p.location_source === "current job" ? "Location of their current job (home location not included in your PDL plan)" : "Only the country is available on your PDL plan"}">📍 ${esc(p.location)}${p.location_source && p.location_source !== "home" ? ` <span class="loc-src">(${esc(p.location_source)})</span>` : ""}</span>` : ""}
-          ${p.years_experience != null ? `<span>${p.years_experience} yrs experience</span>` : ""}
+          ${p.location ? `<span title="${esc(LOC_HELP[p.location_source] || "")}">📍 ${esc(p.location)}${p.location_source && p.location_source !== "home" && p.location_source !== "home (verified by search)" ? ` <span class="loc-src">(${esc(p.location_source)})</span>` : ""}</span>` : ""}
+          ${p.years_experience != null ? `<span ${p.years_estimated ? `title="Estimated from their earliest job"` : ""}>${p.years_estimated ? "~" : ""}${p.years_experience} yrs experience</span>` : ""}
           ${p.company_industry ? `<span>${esc(p.company_industry)}</span>` : ""}
         </div>
+        ${p.found_by ? `<div class="found-by ${/widened/i.test(p.found_by) ? "wide" : ""}">Found by: ${esc(p.found_by)}</div>` : ""}
         <div class="headline">${esc(e.headline)}</div>
         <p class="rationale">${esc(e.rationale)}</p>
         <div class="sg">
