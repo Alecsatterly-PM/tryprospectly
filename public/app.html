@@ -91,18 +91,29 @@
       </div>
 
       <div class="src hidden" id="src-link">
-        <label class="field">
-          <span class="flabel">Job posting link</span>
-          <input id="importUrl" type="url" inputmode="url" placeholder="https://careers.company.com/jobs/123" />
-          <span class="fhint">Works with most careers sites. We'll read the posting and fill in the form.</span>
-        </label>
-        <button type="button" id="importBtn" class="btn-primary btn-block">Import job</button>
-        <details class="paste" id="pasteBox">
-          <summary>Or paste the job description</summary>
-          <textarea id="importText" rows="6" placeholder="Paste the full posting: title, location, responsibilities, requirements."></textarea>
-          <button type="button" id="importTextBtn" class="btn-secondary btn-block">Use this text</button>
-        </details>
+        <div class="imp-grid">
+          <div class="imp-col imp-drop" id="importDrop">
+            <span class="imp-label">Paste a job link <span class="imp-tip">or drag one here</span></span>
+            <input id="importUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Job posting link" placeholder="linkedin.com/jobs/view/4472983957" />
+            <button type="button" id="importBtn" class="btn-primary btn-block">Import job</button>
+            <div class="imp-works">
+              <span class="imp-chip"><img src="/brand/linkedin.svg" alt="" width="16" height="16" />LinkedIn</span>
+              <span class="imp-chip">Company careers pages</span>
+              <span class="imp-chip">Greenhouse, Lever and more</span>
+            </div>
+          </div>
+          <div class="imp-or" aria-hidden="true"><span>or</span></div>
+          <div class="imp-col">
+            <span class="imp-label">Paste the job description</span>
+            <textarea id="importText" rows="5" aria-label="Job description" placeholder="Copy the whole posting from LinkedIn, Indeed or anywhere: title, location, responsibilities and requirements."></textarea>
+            <button type="button" id="importTextBtn" class="btn-secondary btn-block">Use this text</button>
+          </div>
+        </div>
         <p class="note err hidden" id="importError"></p>
+        <div class="imp-fills">
+          <span class="imp-fills-label">We fill in</span>
+          <span>Title</span><span>Location</span><span>On-site, hybrid or remote</span><span>Experience</span><span>Must-haves</span><span>Nice-to-haves</span><span>Pay</span>
+        </div>
       </div>
 
       <div class="src hidden" id="src-new">

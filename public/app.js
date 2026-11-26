@@ -365,10 +365,14 @@ async function runImport(payload, btn) {
     fillForm(data.job);
     let host = "";
     try { host = new URL(data.source.url).hostname.replace(/^www\./, ""); } catch {}
-    showForm({ kind: data.source.type === "link" ? `Imported from ${host || "link"}` : "Imported from pasted text", name: data.job.title || "Job posting" });
+    showForm({ kind: data.source.type === "link" ? `Imported from ${data.source.site || host || "link"}` : "Imported from pasted text", name: data.job.title || "Job posting" });
   } catch (e) {
     err.textContent = e.message;
     err.classList.remove("hidden");
+    if (payload.url) {
+      const ta = $("#importText");
+      ta.classList.remove("flash"); void ta.offsetWidth; ta.classList.add("flash");
+    }
   } finally {
     btn.disabled = false; btn.classList.remove("loading"); btn.textContent = label;
   }
@@ -379,6 +383,19 @@ $("#importBtn").addEventListener("click", () => {
   runImport({ url: /^https?:\/\//i.test(url) ? url : `https://${url}` }, $("#importBtn"));
 });
 $("#importUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#importBtn").click(); } });
+// Pasting or dropping a link starts the import right away.
+const looksLikeUrl = (t) => /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(t.trim());
+$("#importUrl").addEventListener("paste", () => setTimeout(() => { if (looksLikeUrl($("#importUrl").value)) $("#importBtn").click(); }, 0));
+const drop = $("#importDrop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => {
+  e.preventDefault(); drop.classList.remove("over");
+  const t = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").split("\n").find((l) => l && !l.startsWith("#")) || "";
+  if (!looksLikeUrl(t)) return;
+  $("#importUrl").value = t.trim();
+  $("#importBtn").click();
+});
 $("#importTextBtn").addEventListener("click", () => {
   const text = $("#importText").value.trim();
   if (!text) { $("#importText").focus(); return; }

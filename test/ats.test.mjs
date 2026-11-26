@@ -22,3 +22,11 @@ test("detectBoard recognizes ATS board and job links", () => {
   assert.equal(detectBoard("https://careers.acme.com/jobs"), null);
   assert.equal(detectBoard("acme"), null);
 });
+
+test("linkedInJobUrl normalizes LinkedIn job links", async () => {
+  const { linkedInJobUrl } = await import("../lib/importer.js");
+  assert.equal(linkedInJobUrl("https://www.linkedin.com/jobs/view/senior-pm-at-ibm-4472983957?trk=x"), "https://www.linkedin.com/jobs/view/4472983957/");
+  assert.equal(linkedInJobUrl("https://www.linkedin.com/jobs/collections/recommended/?currentJobId=4472983957"), "https://www.linkedin.com/jobs/view/4472983957/");
+  assert.equal(linkedInJobUrl("https://boards.greenhouse.io/stripe"), null);
+  assert.throws(() => linkedInJobUrl("https://www.linkedin.com/in/someone"), /isn't a job posting/);
+});

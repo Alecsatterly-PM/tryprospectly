@@ -124,7 +124,7 @@ The page opens on **Start a search** with three choices:
   fills in the brief. No credentials or partner deals are needed, but only publicly posted jobs show up.
   Workday links are recognized but not supported yet. The connection is remembered in the browser.
   "Try sample requisitions" shows three demo reqs (`lib/workday.js`).
-- **Job link:** paste a job posting URL (or the posting text). `/api/import-job` fetches the page (public
+- **Job link:** paste or drag in a job posting URL (LinkedIn job links included), or paste the posting text. LinkedIn sometimes blocks automated reads; the recruiter is then asked to paste the description. `/api/import-job` fetches the page (public
   http(s) addresses only; private networks and redirects to them are refused), prefers the schema.org
   JobPosting data most careers sites embed, and has Claude turn it into the form's fields.
 - **New job:** a blank form.
