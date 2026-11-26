@@ -35,10 +35,10 @@ function renderTiles(data) {
   const tiles = [
     ["Searches", rows.length],
     ["Completed", done.length],
-    ["PDL credits spent", credits],
-    ["Profiles saved", data.savedProfiles ?? "—"],
-    ["Profiles reused free", rows.reduce((n, r) => n + (r.fromSaved || 0), 0)],
-    ["PDL credits left", latest ? latest.creditsRemaining : "—"],
+    ["Credits spent", credits],
+    ["Profiles in library", data.savedProfiles ?? "—"],
+    ["Reused from library", rows.reduce((n, r) => n + (r.fromSaved || 0), 0)],
+    ["Credits left", latest ? latest.creditsRemaining : "—"],
   ];
   $("#tiles").innerHTML = tiles.map(([k, v]) => `<div class="tile"><div class="v">${esc(typeof v === "number" ? v.toLocaleString() : v)}</div><div class="k">${esc(k)}</div></div>`).join("");
 }
@@ -102,7 +102,7 @@ function detailHtml(run) {
       </div>
       <div><h4>Search strategy</h4>${plan ? `<pre>${esc(plan.explanation || plan.role_summary)}</pre>` : `<span class="muted">—</span>`}</div>
       <div><h4>What was searched</h4>${searchSteps.length ? `<ol style="margin:0;padding-left:18px">${searchSteps.map((s) =>
-        `<li>${s.source === "saved" ? "Saved profiles" : "PDL"}: ${esc(s.label)} → ${s.returned} ${s.source === "saved" ? "reused" : `bought (of ${n(s.total)} unbought matches)`}</li>`).join("")}</ol>` : `<span class="muted">—</span>`}</div>
+        `<li>${s.source === "saved" ? "Library" : "New"}: ${esc(s.label)} → ${s.returned} ${s.source === "saved" ? "reused" : `unlocked (of ${n(s.total)} matches)`}</li>`).join("")}</ol>` : `<span class="muted">—</span>`}</div>
     </div>
     <h4>Returned (${returned.length}) · highlighted rows made the shortlist</h4>
     ${returned.length ? `<div style="overflow-x:auto"><table class="returned">

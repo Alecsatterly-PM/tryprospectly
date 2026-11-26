@@ -135,7 +135,8 @@ fetch("/api/config").then((r) => r.json()).then((c) => {
   const b = $("#modeBadge");
   if (c.demo) { b.textContent = "Demo data"; b.classList.remove("hidden"); }
   else if (!c.hasPdlKey || !c.hasAnthropicKey) {
-    b.textContent = `Missing ${[!c.hasPdlKey && "PDL key", !c.hasAnthropicKey && "Claude key"].filter(Boolean).join(" & ")}`;
+    b.textContent = "Setup incomplete";
+    b.title = "An API key is missing in the site settings.";
     b.classList.remove("hidden");
   }
 }).catch(() => {});
@@ -288,7 +289,7 @@ function renderPlan(plan, queries) {
       <div><h4>Excluded</h4>${chips([...plan.exclude_titles, ...plan.exclude_companies])}</div>
       <div><h4>Screening criteria</h4><ol style="margin:0;padding-left:18px">${plan.evaluation_criteria.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></div>
     </div>
-    ${queries.length ? `<div class="queries"><h4>People Data Labs queries</h4>${queries.map((q) => `
+    ${queries.length ? `<div class="queries"><h4>Search queries</h4>${queries.map((q) => `
       <details><summary>${esc(q.label)}: ${q.returned} pulled of ${q.total.toLocaleString()} matches</summary>
       <pre>${esc(JSON.stringify(q.query, null, 2))}</pre></details>`).join("")}</div>` : ""}`;
   $("#planBox").classList.remove("hidden");
@@ -329,10 +330,10 @@ function renderResults() {
     : `Top ${shortlist.length} candidates`;
   const stat = (v, label, title = "") => `<span class="stat" title="${esc(title)}"><b>${v}</b> ${esc(label)}</span>`;
   const chipsHtml = [];
-  if (mc) chipsHtml.push(stat(mc.total.toLocaleString(), "matches", `People in People Data Labs matching: ${mc.label}`));
+  if (mc) chipsHtml.push(stat(mc.total.toLocaleString(), "matches", `People matching: ${mc.label}`));
   chipsHtml.push(stat(stats.screened, "screened"));
   if (stats.fromSaved) chipsHtml.push(stat(stats.fromSaved, "from library", "Unlocked in earlier searches, reused for free"));
-  chipsHtml.push(stat(stats.creditsSpent ?? stats.bought ?? 0, (stats.creditsSpent ?? stats.bought) === 1 ? "credit" : "credits", "PDL credits used by this search"));
+  chipsHtml.push(stat(stats.creditsSpent ?? stats.bought ?? 0, (stats.creditsSpent ?? stats.bought) === 1 ? "credit" : "credits", "Credits used to unlock profiles in this search"));
   if (c.strong) chipsHtml.push(stat(c.strong, "strong"));
   if (c.good) chipsHtml.push(stat(c.good, "good"));
   $("#resultsStats").innerHTML = chipsHtml.join("");
@@ -344,9 +345,9 @@ function renderResults() {
 
 const LOC_HELP = {
   home: "Where they live",
-  "home (verified by search)": "Where they live. Your PDL plan hides the exact address, but the search filtered on their home location.",
-  "current job": "Location of their current role. Their home location isn't available on your PDL plan.",
-  "country only": "Only the country is available on your PDL plan.",
+  "home (verified by search)": "Where they live. The exact address isn't available, but the search confirmed they live in this area.",
+  "current job": "Location of their current role. Their home location isn't available.",
+  "country only": "Only the country is available.",
 };
 
 function fmtDate(d) {
@@ -440,7 +441,7 @@ function detailsHtml(p, ct) {
     <h5>Education</h5>
     ${p.education.length ? p.education.map((x) => `<div>${esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</div>`).join("") : `<span class="muted">Not listed</span>`}
     <h5>Skills</h5>${chips(p.skills)}
-    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">${ct.masked ? "Contact details exist but aren't included in your PDL plan" : "No contact details on record"}</span>`}</div>`;
+    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">${ct.masked ? "Contact details aren't included with this profile" : "No contact details on record"}</span>`}</div>`;
 }
 
 $("#cards").addEventListener("click", (e) => {
