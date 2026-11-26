@@ -123,8 +123,12 @@ function handleEvent(evt) {
       log(`Plan ready: ${evt.plan.title_variants.length} title variants, ${evt.plan.must_have_skills.length} must-have skills.`);
       renderPlan(evt.plan, []);
       break;
+    case "cache":
+      log(`You have ${evt.saved.toLocaleString()} saved profiles; ${evt.relevant.toLocaleString()} have relevant titles and will be skipped in PDL.`);
+      break;
     case "search":
-      log(`→ ${evt.returned} profiles pulled (${evt.total.toLocaleString()} matches in PDL). Pool: ${evt.poolSoFar}.`);
+      if (evt.source === "saved") log(`→ ${evt.returned} matching profiles reused from your saved profiles (free). Pool: ${evt.poolSoFar}.`);
+      else log(`→ ${evt.returned} new profiles bought from PDL (${evt.total.toLocaleString()} new matches available). Pool: ${evt.poolSoFar}.`);
       break;
     case "result":
       lastResult = evt;
@@ -195,7 +199,8 @@ function renderResults() {
   }
   const c = stats.counts;
   $("#resultsTitle").textContent = `Top ${shortlist.length} candidates`;
-  $("#resultsStats").textContent = `Screened ${stats.screened} profiles · ${c.strong} strong · ${c.good} good · ${c.possible} possible${c.weak ? ` · ${c.weak} weak` : ""}`;
+  const src = stats.bought != null ? ` (${stats.fromSaved} reused free, ${stats.bought} new from PDL = ${stats.bought} credits)` : "";
+  $("#resultsStats").textContent = `Screened ${stats.screened} profiles${src} · ${c.strong} strong · ${c.good} good · ${c.possible} possible${c.weak ? ` · ${c.weak} weak` : ""}`;
   const items = shortlist.filter((s) =>
     filter === "all" ? true : filter === "starred" ? starred.has(s.profile.id) : s.evaluation.verdict === filter);
   $("#cards").innerHTML = items.length ? items.map(cardHtml).join("") : `<p class="muted">No candidates in this filter.</p>`;
@@ -225,6 +230,7 @@ function cardHtml(s) {
           <span class="name">${esc(p.name)}</span>
           <span class="verdict ${e.verdict}">${e.verdict}</span>
           ${e.meets_must_haves ? "" : `<span class="mh">⚠ missing a must-have</span>`}
+          ${s.saved ? `<span class="saved-tag" title="Already paid for in an earlier search; reused at no cost">Saved</span>` : `<span class="new-tag" title="Bought from People Data Labs in this search">New</span>`}
         </div>
         <div class="role">${esc(p.title || "—")}${p.company ? ` · <strong>${esc(p.company)}</strong>` : ""}</div>
         <div class="meta">

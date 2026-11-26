@@ -4,7 +4,9 @@ import "dotenv/config";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import fs from "node:fs/promises";
 import { validateRequest, executeRun, configInfo } from "./lib/runs.js";
+import { createProfileCache } from "./lib/profile-cache.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -14,12 +16,33 @@ app.use(express.static(path.join(__dirname, "public")));
 const runs = new Map();
 const memoryStore = { setJSON: async (k, v) => void runs.set(k, v), get: async (k) => runs.get(k) ?? null };
 
+// Locally, purchased PDL profiles are kept in .data/pdl-profiles (git-ignored),
+// mirroring the "pdl-profiles" Netlify Blobs store used in production.
+function fileStore(dir) {
+  const file = (key) => path.join(dir, encodeURIComponent(key) + ".json");
+  return {
+    async setJSON(key, value) {
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(file(key), JSON.stringify(value));
+    },
+    async get(key) {
+      try { return JSON.parse(await fs.readFile(file(key), "utf8")); } catch { return null; }
+    },
+    async list({ prefix = "" } = {}) {
+      const names = await fs.readdir(dir).catch(() => []);
+      const keys = names.filter((n) => n.endsWith(".json")).map((n) => decodeURIComponent(n.slice(0, -5)));
+      return { blobs: keys.filter((k) => k.startsWith(prefix)).map((key) => ({ key })) };
+    },
+  };
+}
+const profileCache = () => createProfileCache(fileStore(path.join(__dirname, ".data", "pdl-profiles")));
+
 app.get("/api/config", (_req, res) => res.json(configInfo((k) => process.env[k])));
 
 app.post("/api/source/start", (req, res) => {
   const parsed = validateRequest(req.body);
   if (parsed.error) return res.status(400).json({ error: parsed.error });
-  executeRun(memoryStore, parsed); // runs in the background, like a Netlify background function
+  executeRun(memoryStore, parsed, profileCache()); // runs in the background, like a Netlify background function
   res.status(202).end();
 });
 

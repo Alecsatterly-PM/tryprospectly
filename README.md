@@ -102,6 +102,12 @@ DEMO_MODE=true npm start
 
 - **People Data Labs:** one credit per profile returned. "Candidates to screen" (under *More details*)
   sets the pool size (20–100, default 60).
+- **You never pay for the same profile twice.** Every profile bought from PDL is saved (Netlify Blobs
+  store `pdl-profiles`; `.data/` locally). Each search first reuses saved profiles that match, then
+  buys only what's missing, sending every saved id with a relevant title to PDL as an exclusion. If
+  saved profiles already fill a healthy pool (at least 2× the shortlist), no PDL call is made.
+  Results show which candidates were reused (Saved) and which were bought (New), plus the credits used.
+  Saved profiles older than `PROFILE_CACHE_MAX_AGE_DAYS` (default 365) are ignored.
 - **Claude:** one planning call plus one screening call per 20 candidates (run in parallel).
   It uses `claude-opus-5-5` by default; set `CLAUDE_MODEL` to change it.
 

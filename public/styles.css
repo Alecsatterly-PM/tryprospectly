@@ -165,3 +165,5 @@ button.ghost:hover { background: var(--bg); }
 .timeline .sum { color: var(--muted); font-size: 13px; margin-top: 2px; }
 .contact a { color: var(--accent); }
 .loc-src { font-size: 12px; opacity: .8; }
+.saved-tag, .new-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.new-tag { color: var(--accent); border-color: transparent; background: var(--accent-soft); }
