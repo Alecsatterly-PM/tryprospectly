@@ -35,7 +35,43 @@ form.addEventListener("input", () => save(DRAFT_KEY, readForm()));
 $("#clearBtn").addEventListener("click", () => { form.reset(); save(DRAFT_KEY, null); });
 restoreDraft();
 
+let SCORING = null;
+const WEIGHTS_KEY = "sourcing-agent:weights";
+
+function renderWeights(values) {
+  $("#weights").innerHTML = SCORING.criteria.map((c) => `
+    <label class="wrow" title="${esc(c.help)}"><span>${esc(c.label)}</span>
+      <input type="range" min="0" max="50" step="1" data-w="${c.key}" value="${values[c.key] ?? SCORING.defaults[c.key]}" />
+      <output>${values[c.key] ?? SCORING.defaults[c.key]}</output></label>`).join("");
+  $("#penalty").textContent = SCORING.mustHavePenalty;
+  updateWeightTotals();
+}
+function currentWeights() {
+  const w = {};
+  document.querySelectorAll("[data-w]").forEach((i) => (w[i.dataset.w] = Number(i.value)));
+  return w;
+}
+function updateWeightTotals() {
+  const w = currentWeights();
+  const total = Object.values(w).reduce((a, b) => a + b, 0) || 1;
+  document.querySelectorAll(".wrow").forEach((row) => {
+    const i = row.querySelector("input");
+    row.querySelector("output").textContent = `${Math.round((Number(i.value) / total) * 100)}%`;
+  });
+  const top = SCORING.criteria.slice().sort((a, b) => w[b.key] - w[a.key]).slice(0, 2).map((c) => c.label.toLowerCase());
+  $("#weightsSummary").textContent = `· ${top.join(", ")} count most`;
+  $("#weightsTotal").textContent = "Percentages are relative; they're rescaled to 100%.";
+}
+document.addEventListener("input", (e) => {
+  if (!e.target.matches("[data-w]")) return;
+  updateWeightTotals();
+  save(WEIGHTS_KEY, currentWeights());
+});
+$("#resetWeights").addEventListener("click", () => { renderWeights(SCORING.defaults); save(WEIGHTS_KEY, null); });
+
 fetch("/api/config").then((r) => r.json()).then((c) => {
+  SCORING = c.scoring;
+  if (SCORING) renderWeights(load(WEIGHTS_KEY, null) || SCORING.defaults);
   const b = $("#modeBadge");
   if (c.demo) { b.textContent = "Demo mode: sample data"; b.classList.remove("hidden"); }
   else if (!c.hasPdlKey || !c.hasAnthropicKey) {
@@ -48,7 +84,7 @@ fetch("/api/config").then((r) => r.json()).then((c) => {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const job = readForm();
-  const options = { maxNew: Number(job.maxNew) || 10, shortlistSize: Number(job.shortlistSize) || 10 };
+  const options = { maxNew: Number(job.maxNew) || 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };
   delete job.maxNew; delete job.shortlistSize; delete job.poolSize;
 
   setRunning(true);
@@ -261,6 +297,7 @@ function cardHtml(s) {
         ${p.found_by ? `<div class="found-by ${/widened/i.test(p.found_by) ? "wide" : ""}">Found by: ${esc(p.found_by)}</div>` : ""}
         <div class="headline">${esc(e.headline)}</div>
         <p class="rationale">${esc(e.rationale)}</p>
+        ${breakdownHtml(e)}
         <div class="sg">
           <div class="pos"><h5>Strengths</h5><ul>${e.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
           <div class="neg"><h5>Gaps / questions</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">None noted</span>`}</div>
@@ -274,6 +311,20 @@ function cardHtml(s) {
     </div>
     <div class="card-details hidden">${detailsHtml(p, ct)}</div>
   </article>`;
+}
+
+function breakdownHtml(e) {
+  if (!e.breakdown) return "";
+  const rows = e.breakdown.filter((b) => b.weight > 0).sort((a, b) => b.weight - a.weight);
+  const skipped = e.breakdown.filter((b) => b.weight === 0).map((b) => b.label.toLowerCase());
+  return `<div class="breakdown">
+    ${rows.map((b) => `<div class="brow" title="${esc(b.label)}: graded ${b.grade}/100, counts ${b.weight}% → ${b.points.toFixed(1)} points">
+      <span class="bl">${esc(b.label)} <span class="bw">${b.weight}%</span></span>
+      <span class="bar"><span style="width:${b.grade}%" class="${b.grade >= 75 ? "hi" : b.grade >= 50 ? "mid" : "lo"}"></span></span>
+      <span class="bg">${b.grade}</span></div>`).join("")}
+    ${e.penalty ? `<div class="bnote">−${e.penalty} points: missing a must-have</div>` : ""}
+    ${skipped.length ? `<div class="bnote muted">Not counted: ${esc(skipped.join(", "))}${skipped.includes("location") ? " (remote role)" : ""}</div>` : ""}
+  </div>`;
 }
 
 function detailsHtml(p, ct) {

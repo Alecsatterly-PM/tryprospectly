@@ -98,6 +98,25 @@ To preview the UI with generated sample data (no API calls and no credits used):
 DEMO_MODE=true npm start
 ```
 
+### Weighted scoring
+
+Claude grades every candidate 0–100 on each factor separately; the app combines the grades with
+weights (`lib/scoring.js`), so the ranking is predictable and tunable. Defaults:
+
+| Factor | Weight | Notes |
+|---|---|---|
+| Current title | 30 | Their current job vs. this role |
+| Location | 20 | Ignored for remote roles (its weight is spread across the rest) |
+| Past titles | 15 | Relevant earlier roles, recent ones count more |
+| Skills | 10 | |
+| Education | 10 | 50 when no degree is listed and none is required |
+| Experience level | 10 | Years and seniority |
+| Industry | 5 | |
+
+Missing a must-have costs 15 points. Verdicts follow the final score: strong ≥ 90, good ≥ 75,
+possible ≥ 55. Adjust the weights per search under **Scoring weights** in the form; each candidate
+card shows the grade and weight for every factor.
+
 ### Admin: search log
 
 `/admin.html` (linked as **Admin** in the header) lists every search: when it ran, the job brief,

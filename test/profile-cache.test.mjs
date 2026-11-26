@@ -17,7 +17,7 @@ const plan = { role_summary:"", title_variants:["senior backend engineer"], titl
   location:{remote_ok:false, locality:"austin", metro:"austin, texas", region:"texas", country:"united states"}, exclude_titles:["intern"], exclude_companies:[], evaluation_criteria:["x"], explanation:"" };
 mock.module(root + "/lib/claude.js", { namedExports: {
   planSearch: async () => plan,
-  rankBatch: async (_j, _p, batch) => batch.map((c, i) => ({ id: c.id, fit_score: 80 - i, meets_must_haves: true, verdict: "good", headline: "", rationale: "", strengths: [], gaps: [] })),
+  rankBatch: async (_j, _p, batch) => batch.map((c, i) => ({ id: c.id, scores: { current_title: 80 - i, location: 80, past_titles: 80, skills: 80, education: 80, experience: 80, industry: 80 }, meets_must_haves: true, headline: "", rationale: "", strengths: [], gaps: [] })),
 }});
 
 // Fake PDL universe: 100 Austin backend engineers. Honors the must_not id exclusion.

@@ -56,6 +56,12 @@
           </label>
         </div>
       </details>
+      <details class="more" id="weightsBox">
+        <summary>Scoring weights <span class="muted" id="weightsSummary"></span></summary>
+        <p class="hint">How much each factor counts toward a candidate's score. Location is ignored automatically for remote roles. Missing a must-have costs <span id="penalty">15</span> points.</p>
+        <div id="weights" class="weights"></div>
+        <div class="weights-foot"><span id="weightsTotal" class="muted"></span><button type="button" id="resetWeights" class="ghost small">Reset to defaults</button></div>
+      </details>
       <label class="credit-cap">Max new profiles to buy from PDL
         <input type="number" name="maxNew" min="1" max="100" value="10" />
       </label>
