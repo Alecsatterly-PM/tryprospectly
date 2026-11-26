@@ -13,6 +13,7 @@ import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 import { expressAuth } from "./lib/auth.js";
 import { canSee } from "./lib/runs.js";
+import { getUserState, patchUserState } from "./lib/user-state.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -53,6 +54,12 @@ function fileStore(dir) {
   };
 }
 const profileCache = () => createProfileCache(fileStore(path.join(__dirname, ".data", "pdl-profiles")));
+
+const userStore = () => fileStore(path.join(__dirname, ".data", "user-state"));
+app.get("/api/me/state", async (req, res) => res.set("Cache-Control", "no-store").json(await getUserState(userStore(), req.user)));
+app.patch("/api/me/state", async (req, res) => {
+  try { res.json(await patchUserState(userStore(), req.user, req.body)); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
 
 app.get("/api/config", (_req, res) => res.json(configInfo((k) => process.env[k])));
 

@@ -45,3 +45,17 @@ test("canSee: runs are private to their owner", async () => {
   assert.equal(canSee({ user: { id: "a" } }, { id: "b" }), false);
   assert.equal(!!canSee({ user: { id: "a" } }, null), false);
 });
+
+test("user state is kept per account and merges updates", async () => {
+  const { getUserState, patchUserState } = await import("../lib/user-state.js");
+  const m = new Map();
+  const store = { get: async (k) => m.get(k) ?? null, setJSON: async (k, v) => void m.set(k, v) };
+  const a = { id: "a" }, b = { id: "b" };
+  await patchUserState(store, a, { ats: { ats: "lever", company: "acme" }, draft: { title: "PM" }, evil: 1 });
+  await patchUserState(store, a, { draft: null });
+  const sa = await getUserState(store, a);
+  assert.deepEqual(sa.ats, { ats: "lever", company: "acme" });
+  assert.equal(sa.draft, undefined);
+  assert.equal(sa.evil, undefined);
+  assert.deepEqual(await getUserState(store, b), {});
+});

@@ -4,16 +4,41 @@ const DRAFT_KEY = "sourcing-agent:draft";
 const STAR_KEY = "sourcing-agent:starred";
 const CREDITS_KEY = "sourcing-agent:credits";
 
+// The workspace is saved per account on the server (boot.js loads it before this runs).
+const STATE = window.__USER_STATE || {};
+const STATE_NAMES = {
+  [DRAFT_KEY]: "draft", "sourcing-agent:source": "source", "prospectly:ats": "ats",
+  "sourcing-agent:weights": "weights", [STAR_KEY]: "starred", [CREDITS_KEY]: "credits", lastRunId: "lastRunId",
+};
+const pending = {};
+let flushTimer = null;
+
 let lastResult = null;
 let filter = "all";
 let starred = new Set(load(STAR_KEY, []));
 
 function load(key, fallback) {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+  const v = STATE[STATE_NAMES[key] || key];
+  return v ?? fallback;
 }
 function save(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  const name = STATE_NAMES[key] || key;
+  STATE[name] = val ?? null;
+  pending[name] = val ?? null;
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(flushState, 800);
 }
+function flushState(keepalive = false) {
+  clearTimeout(flushTimer);
+  const body = { ...pending };
+  if (!Object.keys(body).length) return;
+  for (const k of Object.keys(pending)) delete pending[k];
+  fetch("/api/me/state", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive })
+    .then((r) => { if (!r.ok) Object.assign(pending, body, pending); })
+    .catch(() => Object.assign(pending, body, pending));
+}
+addEventListener("pagehide", () => flushState(true));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushState(true); });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // ---- Draft persistence -----------------------------------------------------
@@ -42,6 +67,7 @@ $("#clearBtn").addEventListener("click", () => {
   form.reset();
   save(DRAFT_KEY, null);
   save("sourcing-agent:source", null);
+  save("lastRunId", null);
   syncSeg("#arrangementSeg", "onsite");
   syncSeg("#radiusSeg", "20");
   updateLocationUI();
@@ -163,6 +189,8 @@ function showChooser(tab) {
   $("#empty p").textContent = "Pick one of your open jobs, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.";
 }
 function showForm(source) {
+  // A different job means the last search's results no longer apply.
+  if (JSON.stringify(source) !== JSON.stringify(currentSource)) save("lastRunId", null);
   currentSource = source;
   save(SOURCE_KEY, source);
   $("#sourceKind").textContent = source.kind;
@@ -305,7 +333,7 @@ $("#atsConnectBtn").addEventListener("click", connectAts);
 $("#atsBoard").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); connectAts(); } });
 $("#atsChange").addEventListener("click", () => {
   atsConn = null; atsJobsList = [];
-  try { localStorage.removeItem(ATS_KEY); } catch {}
+  save(ATS_KEY, null);
   showAtsState();
   $("#atsBoard").focus();
 });
@@ -427,9 +455,32 @@ window.prospectlyAuth?.requireUser().then((user) => {
 });
 $("#signOut").addEventListener("click", () => window.prospectlyAuth.signOut());
 
-// Resume where the recruiter left off.
-if (currentSource && form.elements.title.value) showForm(currentSource);
-else showChooser();
+let restoring = false;
+// Resume where the recruiter left off: their job, and their last search if there was one.
+if (currentSource && form.elements.title.value) {
+  showForm(currentSource);
+  resumeLastRun();
+} else showChooser();
+
+async function resumeLastRun() {
+  const id = load("lastRunId", null);
+  if (!id) return;
+  try {
+    const res = await fetch(`/api/source/status?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const run = await res.json();
+    if (run.status === "running" && Date.now() - run.updatedAt < 5 * 60_000) {
+      setRunning(true);
+      try { await pollRun(id); } catch (err) { showError(err.message); } finally { setRunning(false); }
+      return;
+    }
+    if (!run.events?.some((e) => e.type === "result")) return;
+    restoring = true;
+    $("#empty").classList.add("hidden");
+    $("#progress").classList.remove("hidden");
+    for (const evt of run.events) if (evt.type !== "status") handleEvent(evt);
+  } catch {} finally { restoring = false; }
+}
 
 let SCORING = null;
 const WEIGHTS_KEY = "sourcing-agent:weights";
@@ -517,6 +568,7 @@ form.addEventListener("submit", async (e) => {
     // Start the run in the background, then poll for progress. A run can take a few
     // minutes, longer than a single serverless request is allowed to stay open.
     const id = crypto.randomUUID();
+    save("lastRunId", id);
     const res = await fetch("/api/source/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -618,7 +670,7 @@ function handleEvent(evt) {
       $("#progressTitle").textContent = `Done in ${(evt.stats.ms / 1000).toFixed(0)} seconds`;
       renderPlan(evt.plan, evt.queries);
       renderResults();
-      if (matchMedia("(max-width: 980px)").matches) $("#resultsHead").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!restoring && matchMedia("(max-width: 980px)").matches) $("#resultsHead").scrollIntoView({ behavior: "smooth", block: "start" });
       break;
     case "error":
       showError(evt.message);
