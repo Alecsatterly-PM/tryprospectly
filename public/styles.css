@@ -843,3 +843,16 @@ input:focus, textarea:focus { background: var(--glass-strong); box-shadow: inset
 .brand { gap: 0; }
 @media (max-width: 480px) { .wordmark { font-size: 22px; } }
 @media (max-width: 370px) { .wordmark { font-size: 20px; } }
+
+/* Your jobs: careers-site connection */
+.ats-head { align-items: flex-start; margin-bottom: 10px; }
+.ats-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ats-co { font-weight: 650; font-size: 16px; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ats-sub { font-size: 12.5px; color: var(--muted); }
+.ats-filter { width: 100%; margin-bottom: 10px; }
+.ats-more { margin: 10px 2px 0; }
+.ats-sample-link { display: block; margin: 14px auto 0; font-size: 13.5px; }
+.req.loading { opacity: .7; cursor: progress; }
+.req:disabled { cursor: default; }
+.err-text { color: var(--danger, #b3261e); }
+#src-ats .req-list { max-height: min(62vh, 640px); overflow-y: auto; }

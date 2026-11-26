@@ -4,7 +4,7 @@
 
 https://tryprospectly.com
 
-Describe a role (or pick a Workday requisition, or paste a job link) and Prospectly plans the search, finds people
+Describe a role (or pick one of your open jobs from your careers site, or paste a job link) and Prospectly plans the search, finds people
 who truly fit, screens every profile with Claude, and ranks a shortlist with the reasoning behind each match. You
 pay only for the new profiles you unlock; profiles you've unlocked before are reused for free, and market insights
 cost nothing.
@@ -118,15 +118,18 @@ DEMO_MODE=true npm start
 
 The page opens on **Start a search** with three choices:
 
-- **Workday:** pick an open requisition; it prefills the form. These are three sample requisitions
-  (`lib/workday.js`, served at `/api/workday/requisitions`) until a real Workday connection replaces
-  `listRequisitions()`.
+- **Your jobs:** paste your careers site (or a Greenhouse, Lever, SmartRecruiters, Ashby, Workable or
+  Recruitee board link, or just the company name) and Prospectly lists your open jobs from that ATS's free
+  public job-board API (`lib/ats.js`, served at `/api/ats/jobs`). Picking a job reads its full posting and
+  fills in the brief. No credentials or partner deals are needed, but only publicly posted jobs show up.
+  Workday links are recognized but not supported yet. The connection is remembered in the browser.
+  "Try sample requisitions" shows three demo reqs (`lib/workday.js`).
 - **Job link:** paste a job posting URL (or the posting text). `/api/import-job` fetches the page (public
   http(s) addresses only; private networks and redirects to them are refused), prefers the schema.org
   JobPosting data most careers sites embed, and has Claude turn it into the form's fields.
 - **New job:** a blank form.
 
-The form shows where the job came from ("From Workday · REQ-24017") with a **Change** link, and the
+The form shows where the job came from ("From Stripe on Greenhouse · Account Executive") with a **Change** link, and the
 source is recorded in the admin search log.
 
 ### Typeahead and spelling fixes

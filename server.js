@@ -8,6 +8,7 @@ import fs from "node:fs/promises";
 import { validateRequest, executeRun, configInfo, listRuns, adminAllowed } from "./lib/runs.js";
 import { createProfileCache } from "./lib/profile-cache.js";
 import { listRequisitions } from "./lib/workday.js";
+import { handleAtsJobs, importAtsJob } from "./lib/ats.js";
 import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 
@@ -70,6 +71,17 @@ app.post("/api/check-terms", async (req, res) => {
 });
 
 app.get("/api/workday/requisitions", async (_req, res) => res.json(await listRequisitions()));
+
+const atsError = (res, err) => {
+  if (!err.userFacing) console.error(err);
+  res.status(err.userFacing ? 400 : 502).json({ error: err.userFacing ? err.message : "Couldn't load jobs from that careers site. Try again, or import a single job from the Job link tab." });
+};
+app.get("/api/ats/jobs", async (req, res) => {
+  try { res.json(await handleAtsJobs(req.query)); } catch (err) { atsError(res, err); }
+});
+app.post("/api/ats/jobs", async (req, res) => {
+  try { res.json(await importAtsJob(req.body || {}, importJob)); } catch (err) { atsError(res, err); }
+});
 
 app.post("/api/import-job", async (req, res) => {
   try {

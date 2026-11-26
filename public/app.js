@@ -157,10 +157,10 @@ function showChooser(tab) {
   $("#startPanel").classList.remove("hidden");
   $("#sourceBar").classList.add("hidden");
   form.classList.add("hidden");
-  selectSourceTab(tab || "workday");
+  selectSourceTab(tab || "ats");
   setPageStep("choose");
   $("#empty h3").textContent = "Pick a job to get started";
-  $("#empty p").textContent = "Choose a Workday requisition, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.";
+  $("#empty p").textContent = "Pick one of your open jobs, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.";
 }
 function showForm(source) {
   currentSource = source;
@@ -177,7 +177,7 @@ function showForm(source) {
 }
 function selectSourceTab(v) {
   syncSeg("#sourceSeg", v);
-  for (const k of ["workday", "link", "new"]) $(`#src-${k}`).classList.toggle("hidden", k !== v);
+  for (const k of ["ats", "link", "new"]) $(`#src-${k}`).classList.toggle("hidden", k !== v);
 }
 $("#sourceSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-v]");
@@ -202,25 +202,152 @@ function fillForm(job) {
 
 const fmtPosted = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const ARR = { onsite: "On-site", hybrid: "Hybrid", remote: "Remote" };
-fetch("/api/workday/requisitions").then((r) => r.json()).then((data) => {
-  requisitions = data.requisitions || [];
-  $("#wdSample").classList.toggle("hidden", !data.sample);
-  $("#reqList").innerHTML = requisitions.length
-    ? requisitions.map((q) => `
+// ---- Your jobs: the company's careers site (public ATS job board), or sample reqs ---------
+// The connection is remembered in this browser only.
+const ATS_KEY = "prospectly:ats";
+let atsConn = load(ATS_KEY, null); // { ats, atsName, company, companyName } or { sample: true }
+let atsJobsList = [];
+let atsFilterTimer = null;
+
+const fmtAgo = (d) => {
+  if (!d) return "";
+  const days = Math.round((Date.now() - new Date(d + "T12:00:00")) / 864e5);
+  return days <= 0 ? "Posted today" : days === 1 ? "Posted yesterday" : days < 31 ? `Posted ${days} days ago` : `Posted ${fmtPosted(d)}`;
+};
+
+function renderJobList() {
+  const list = $("#reqList");
+  if (atsConn?.sample) {
+    list.innerHTML = requisitions.map((q) => `
       <button type="button" class="req ${currentSource?.id === q.id ? "on" : ""}" data-id="${esc(q.id)}">
         <div class="req-top"><span class="req-title">${esc(q.title)}</span><span class="req-id">${esc(q.id)}</span></div>
         <div class="req-meta">${esc(q.location)} · ${ARR[q.arrangement] || ""} · ${esc(q.department)} · Posted ${fmtPosted(q.postedOn)}${q.openings > 1 ? ` · ${q.openings} openings` : ""}</div>
+      </button>`).join("") || `<div class="muted sm">No open requisitions.</div>`;
+    return;
+  }
+  list.innerHTML = atsJobsList.length
+    ? atsJobsList.map((j) => `
+      <button type="button" class="req ${currentSource?.ref === `${atsConn.ats}:${atsConn.company}:${j.id}` ? "on" : ""}" data-id="${esc(j.id)}">
+        <div class="req-top"><span class="req-title">${esc(j.title)}</span></div>
+        <div class="req-meta">${[esc(j.location), ARR[j.arrangement] || "", esc(j.department), fmtAgo(j.postedOn)].filter(Boolean).join(" · ")}</div>
       </button>`).join("")
-    : `<div class="muted sm">No open requisitions.</div>`;
-}).catch(() => { $("#reqList").innerHTML = `<div class="note err">Couldn't load requisitions.</div>`; });
+    : `<div class="muted sm">${$("#atsFilter").value.trim() ? "No open jobs match that filter." : "No open jobs are posted right now."}</div>`;
+}
 
-$("#reqList").addEventListener("click", (e) => {
+function showAtsState() {
+  const connected = !!atsConn;
+  $("#atsConnect").classList.toggle("hidden", connected);
+  $("#atsJobs").classList.toggle("hidden", !connected);
+  if (!connected) return;
+  if (atsConn.sample) {
+    $("#atsCo").textContent = "Sample requisitions";
+    $("#atsSub").textContent = "Demo data";
+    $("#atsFilter").classList.add("hidden");
+    $("#atsMore").classList.add("hidden");
+    renderJobList();
+    return;
+  }
+  $("#atsCo").textContent = atsConn.companyName;
+  $("#atsFilter").classList.remove("hidden");
+  loadAtsJobs();
+}
+
+async function loadAtsJobs() {
+  const q = $("#atsFilter").value.trim();
+  $("#atsSub").textContent = `${atsConn.atsName} · loading jobs…`;
+  if (!atsJobsList.length) $("#reqList").innerHTML = `<div class="muted sm">Loading open jobs…</div>`;
+  try {
+    const params = new URLSearchParams({ ats: atsConn.ats, company: atsConn.company, q });
+    const res = await fetch(`/api/ats/jobs?${params}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Couldn't load your jobs.");
+    if ($("#atsFilter").value.trim() !== q) return; // a newer filter is on its way
+    atsJobsList = data.jobs || [];
+    const n = data.total;
+    $("#atsSub").textContent = `${data.atsName} · ${q ? `${n} matching` : `${n} open`} job${n === 1 ? "" : "s"}`;
+    const more = $("#atsMore");
+    more.classList.toggle("hidden", n <= atsJobsList.length);
+    more.textContent = `Showing the ${atsJobsList.length} newest. Filter to find a specific job.`;
+    renderJobList();
+  } catch (e) {
+    $("#atsSub").textContent = atsConn.atsName;
+    $("#reqList").innerHTML = `<div class="note err">${esc(e.message)}</div>`;
+  }
+}
+
+async function connectAts() {
+  const board = $("#atsBoard").value.trim();
+  const err = $("#atsError");
+  if (!board) { $("#atsBoard").focus(); return; }
+  err.classList.add("hidden");
+  const btn = $("#atsConnectBtn");
+  btn.disabled = true; btn.classList.add("loading"); btn.textContent = "Finding your jobs…";
+  try {
+    const res = await fetch(`/api/ats/jobs?${new URLSearchParams({ board })}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Couldn't find jobs on that site.");
+    atsConn = { ats: data.ats, atsName: data.atsName, company: data.company, companyName: data.companyName };
+    save(ATS_KEY, atsConn);
+    atsJobsList = [];
+    $("#atsFilter").value = "";
+    showAtsState();
+  } catch (e) {
+    err.textContent = e.message;
+    err.classList.remove("hidden");
+  } finally {
+    btn.disabled = false; btn.classList.remove("loading"); btn.textContent = "Show my open jobs";
+  }
+}
+$("#atsConnectBtn").addEventListener("click", connectAts);
+$("#atsBoard").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); connectAts(); } });
+$("#atsChange").addEventListener("click", () => {
+  atsConn = null; atsJobsList = [];
+  try { localStorage.removeItem(ATS_KEY); } catch {}
+  showAtsState();
+  $("#atsBoard").focus();
+});
+$("#atsSampleBtn").addEventListener("click", () => { atsConn = { sample: true }; save(ATS_KEY, atsConn); showAtsState(); });
+$("#atsFilter").addEventListener("input", () => {
+  clearTimeout(atsFilterTimer);
+  atsFilterTimer = setTimeout(loadAtsJobs, 300);
+});
+
+fetch("/api/workday/requisitions").then((r) => r.json()).then((data) => {
+  requisitions = data.requisitions || [];
+  if (atsConn?.sample) renderJobList();
+}).catch(() => {});
+showAtsState();
+
+$("#reqList").addEventListener("click", async (e) => {
   const b = e.target.closest(".req");
-  if (!b) return;
-  const q = requisitions.find((x) => x.id === b.dataset.id);
-  if (!q) return;
-  fillForm(q);
-  showForm({ kind: "From Workday", name: `${q.id} · ${q.title}`, id: q.id });
+  if (!b || b.classList.contains("loading")) return;
+  if (atsConn?.sample) {
+    const q = requisitions.find((x) => x.id === b.dataset.id);
+    if (!q) return;
+    fillForm(q);
+    showForm({ kind: "Sample requisition", name: `${q.id} · ${q.title}`, id: q.id });
+    return;
+  }
+  const j = atsJobsList.find((x) => x.id === b.dataset.id);
+  if (!j || !atsConn) return;
+  const meta = b.querySelector(".req-meta");
+  const before = meta.innerHTML;
+  b.classList.add("loading"); meta.textContent = "Reading the job…";
+  document.querySelectorAll("#reqList .req").forEach((x) => { x.disabled = true; });
+  try {
+    const res = await fetch("/api/ats/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ats: atsConn.ats, company: atsConn.company, id: j.id }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Couldn't read that job.");
+    fillForm(data.job);
+    showForm({ kind: `From ${atsConn.companyName} on ${atsConn.atsName}`, name: data.job.title || j.title, ref: `${atsConn.ats}:${atsConn.company}:${j.id}` });
+    renderJobList();
+  } catch (err) {
+    meta.innerHTML = `<span class="err-text">${esc(err.message)}</span>`;
+    setTimeout(() => { meta.innerHTML = before; }, 4000);
+  } finally {
+    b.classList.remove("loading");
+    document.querySelectorAll("#reqList .req").forEach((x) => { x.disabled = false; });
+  }
 });
 
 async function runImport(payload, btn) {
@@ -340,7 +467,7 @@ form.addEventListener("submit", async (e) => {
   }
   confirmRareTitle = false;
   const job = readForm();
-  if (currentSource) job.source = currentSource.id ? `Workday ${currentSource.id}` : currentSource.kind;
+  if (currentSource) job.source = currentSource.ref || (currentSource.id ? `Workday ${currentSource.id}` : currentSource.kind);
   const mn = job.maxNew === "" || job.maxNew == null ? NaN : Number(job.maxNew);
   const options = { maxNew: Number.isFinite(mn) ? Math.max(0, Math.min(100, Math.round(mn))) : 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };
   delete job.maxNew; delete job.shortlistSize; delete job.poolSize;

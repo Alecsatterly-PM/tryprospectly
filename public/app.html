@@ -55,14 +55,34 @@
     <!-- Step 1: where the job comes from -->
     <div id="startPanel" class="group start">
       <div class="seg seg-full" id="sourceSeg" role="tablist" aria-label="Start from">
-        <button type="button" data-v="workday" role="tab">Workday</button>
+        <button type="button" data-v="ats" role="tab">Your jobs</button>
         <button type="button" data-v="link" role="tab">Job link</button>
         <button type="button" data-v="new" role="tab">New job</button>
       </div>
 
-      <div class="src" id="src-workday">
-        <div class="src-head"><span class="flabel">Open requisitions</span><span class="tag" id="wdSample">Sample data</span></div>
-        <div id="reqList" class="req-list"><div class="muted sm">Loading requisitions…</div></div>
+      <div class="src" id="src-ats">
+        <!-- Not connected: paste a careers site -->
+        <div id="atsConnect">
+          <label class="field">
+            <span class="flabel">Your careers site</span>
+            <input id="atsBoard" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="careers.yourcompany.com or jobs.lever.co/yourcompany" />
+            <span class="fhint">We'll list your open jobs. Works with Greenhouse, Lever, SmartRecruiters, Ashby, Workable and Recruitee. Workday is coming soon.</span>
+          </label>
+          <button type="button" id="atsConnectBtn" class="btn-primary btn-block">Show my open jobs</button>
+          <p class="note err hidden" id="atsError"></p>
+          <button type="button" class="text-btn ats-sample-link" id="atsSampleBtn">No careers site handy? Try sample requisitions</button>
+        </div>
+
+        <!-- Connected: the company's open jobs -->
+        <div id="atsJobs" class="hidden">
+          <div class="src-head ats-head">
+            <div class="ats-who"><span class="ats-co" id="atsCo"></span><span class="ats-sub" id="atsSub"></span></div>
+            <button type="button" class="text-btn" id="atsChange">Change</button>
+          </div>
+          <input id="atsFilter" class="ats-filter" type="search" autocomplete="off" placeholder="Filter by title, location or team" aria-label="Filter jobs" />
+          <div id="reqList" class="req-list"></div>
+          <p class="muted sm ats-more hidden" id="atsMore"></p>
+        </div>
       </div>
 
       <div class="src hidden" id="src-link">
@@ -81,7 +101,7 @@
       </div>
 
       <div class="src hidden" id="src-new">
-        <p class="note" style="margin-top:12px">Write a new job requisition from scratch. You can save time by starting from a Workday requisition or a job link instead.</p>
+        <p class="note" style="margin-top:12px">Write a new job requisition from scratch. You can save time by starting from one of your open jobs or a job link instead.</p>
         <button type="button" id="blankBtn" class="btn-primary btn-block">Start a new job</button>
       </div>
     </div>
@@ -205,7 +225,7 @@
     <div id="empty" class="empty glass">
       <div class="empty-mark" aria-hidden="true"></div>
       <h3>Pick a job to get started</h3>
-      <p class="muted">Choose a Workday requisition, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.</p>
+      <p class="muted">Pick one of your open jobs, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.</p>
     </div>
 
     <div id="progress" class="glass progress hidden">
