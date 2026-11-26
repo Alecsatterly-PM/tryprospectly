@@ -833,3 +833,13 @@ input:focus, textarea:focus { background: var(--glass-strong); box-shadow: inset
   .wordmark { font-size: 20px; }
   #modeBadge { display: none; }
 }
+
+/* Wordmark: lowercase, heavy sans, tight tracking, one oxblood dot. No icon. */
+.wordmark {
+  font-family: var(--font); font-size: 25px; font-weight: 800; letter-spacing: -0.045em;
+  color: var(--text); line-height: 1;
+}
+.wm-dot { color: var(--accent); }
+.brand { gap: 0; }
+@media (max-width: 480px) { .wordmark { font-size: 22px; } }
+@media (max-width: 370px) { .wordmark { font-size: 20px; } }
