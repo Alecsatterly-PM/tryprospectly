@@ -140,6 +140,8 @@ function fillForm(job) {
   form.elements.radius.value = r;
   syncSeg("#radiusSeg", String(r));
   saveDraft();
+  // Let assist.js proofread what was just filled in.
+  if (Object.values(job).some(Boolean)) document.dispatchEvent(new Event("job-prefilled"));
 }
 
 const fmtPosted = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });

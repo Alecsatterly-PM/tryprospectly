@@ -9,6 +9,7 @@ import { validateRequest, executeRun, configInfo, listRuns, adminAllowed } from 
 import { createProfileCache } from "./lib/profile-cache.js";
 import { listRequisitions } from "./lib/workday.js";
 import { importJob } from "./lib/importer.js";
+import { suggest, checkTerms } from "./lib/suggest.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -56,6 +57,11 @@ app.get("/api/source/status", async (req, res) => {
   const run = await memoryStore.get(String(req.query.id || ""));
   if (!run) return res.status(404).json({ status: "pending" });
   res.json(run);
+});
+
+app.get("/api/suggest", async (req, res) => res.json(await suggest(String(req.query.field || ""), String(req.query.q || ""))));
+app.post("/api/check-terms", async (req, res) => {
+  try { res.json(await checkTerms(req.body)); } catch (err) { console.error(err); res.json({ corrections: [] }); }
 });
 
 app.get("/api/workday/requisitions", async (_req, res) => res.json(await listRequisitions()));

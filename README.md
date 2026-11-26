@@ -120,6 +120,14 @@ The page opens on **Start a search** with three choices:
 The form shows where the job came from ("From Workday · REQ-24017") with a **Change** link, and the
 source is recorded in the admin search log.
 
+### Typeahead and spelling fixes
+
+Job title, location and skills fields suggest values as you type (`/api/suggest`), using PDL's
+Autocomplete API: free (no credits) but limited to 60 calls a minute and 1,000 a day, so results are
+cached (in memory, in the `suggest-cache` Blobs store, and in the page) and requests wait for a typing
+pause. Rare entries that are usually typos are hidden. When a field loses focus, and after a job is
+prefilled, `/api/check-terms` has Claude flag misspellings, shown as "Did you mean …?" with a Fix button.
+
 ### Weighted scoring
 
 Claude grades every candidate 0–100 on each factor separately; the app combines the grades with
