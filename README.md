@@ -273,3 +273,20 @@ come from custom SMTP (Authentication → Emails → SMTP settings), e.g. Resend
 - Stores: `accounts` (credits ledger, candidates, projects per user), `user-state` (workspace).
 - What a recruiter receives from `/api/source/status` is filtered by `publicRun()`: no library
   counts, data-provider balance or queries.
+
+## Payments (Stripe)
+
+Recruiters buy credit packs on Stripe-hosted Checkout; bigger customers can be invoiced from the
+Stripe Dashboard. Credits are added only by the verified webhook, once per payment.
+
+- `lib/billing.js`: packs, Checkout Sessions (`/api/billing/checkout`), webhook handling
+  (`/api/stripe/webhook`: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+  `checkout.session.async_payment_failed`, `invoice.paid`).
+- `scripts/stripe-setup.mjs`: creates the Products/Prices (lookup keys `prospectly_credits_*`, with
+  `credits` metadata) and the webhook endpoint. Safe to re-run.
+- Netlify env: `STRIPE_SECRET_KEY` (secret; a restricted `rk_` key is better), `STRIPE_WEBHOOK_SECRET`
+  (secret), `STRIPE_PUBLISHABLE_KEY`. Optional `STRIPE_MANAGED_PAYMENTS=true` to make Stripe the
+  merchant of record (it then handles sales tax; Checkout receipt invoices are off).
+- **Invoicing a customer for credits:** in the Dashboard, create an invoice for their Stripe customer
+  (same email as their Prospectly account) using one of the Prospectly credit products, or add an
+  invoice metadata field `credits` = number of credits. When it's paid, the credits are added.

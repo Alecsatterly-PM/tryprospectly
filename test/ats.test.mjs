@@ -101,3 +101,29 @@ test("projects: searches for one job share a project; add with a note", async ()
   assert.equal(Object.keys((await acc.getProject(store, user, projectId)).shortlisted).length, 0);
   await assert.rejects(acc.setShortlisted(store, user, { projectId, candidateId: "zzz", add: true }), /isn't in this project/);
 });
+
+test("billing webhooks grant credits once per payment", async () => {
+  process.env.STRIPE_SECRET_KEY ||= "sk_test_dummy_for_unit_tests";
+  const { handleEvent } = await import("../lib/billing.js");
+  const acc = await import("../lib/accounts.js");
+  const m = new Map();
+  const store = { get: async (k) => m.get(k) ?? null, setJSON: async (k, v) => void m.set(k, v), list: async () => ({ blobs: [] }) };
+  const user = { id: "buyer1", email: "buyer@example.com" };
+  process.env.STARTER_CREDITS = "10";
+  await acc.getAccount(store, user);
+  const session = { id: "cs_test_1", mode: "payment", payment_status: "paid", client_reference_id: "buyer1", metadata: { prospectly_user_id: "buyer1", pack: "professional", credits: "100" } };
+  await handleEvent({ type: "checkout.session.completed", data: { object: session } }, store);
+  await handleEvent({ type: "checkout.session.completed", data: { object: session } }, store);
+  assert.equal(acc.balanceOf(await acc.getAccount(store, user)), 110);
+  // Unpaid (e.g. bank debit still pending) grants nothing until async success.
+  const pending = { ...session, id: "cs_test_2", payment_status: "unpaid" };
+  assert.ok((await handleEvent({ type: "checkout.session.completed", data: { object: pending } }, store)).ignored);
+  await handleEvent({ type: "checkout.session.async_payment_succeeded", data: { object: { ...pending, payment_status: "paid" } } }, store);
+  assert.equal(acc.balanceOf(await acc.getAccount(store, user)), 210);
+  // Checkout's own receipt invoice is ignored; a Dashboard invoice with credits counts once.
+  assert.ok((await handleEvent({ type: "invoice.paid", data: { object: { id: "in_1", metadata: { source: "checkout", credits: "100", prospectly_user_id: "buyer1" } } } }, store)).ignored);
+  const inv = { id: "in_2", number: "PRO-0001", metadata: { credits: "1000", prospectly_user_id: "buyer1" } };
+  await handleEvent({ type: "invoice.paid", data: { object: inv } }, store);
+  await handleEvent({ type: "invoice.paid", data: { object: inv } }, store);
+  assert.equal(acc.balanceOf(await acc.getAccount(store, user)), 1210);
+});

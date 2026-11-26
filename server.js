@@ -12,13 +12,15 @@ import { handleAtsJobs, importAtsJob } from "./lib/ats.js";
 import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 import { expressAuth } from "./lib/auth.js";
+import { createCheckout, verifyEvent, handleEvent } from "./lib/billing.js";
 import { canSee, publicRun } from "./lib/runs.js";
 import { getAccount, publicAccount, listProjects, getProject, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
 import { getUserState, patchUserState } from "./lib/user-state.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-app.use(express.json({ limit: "200kb" }));
+// Keep the raw body too: Stripe webhook signatures are checked against it.
+app.use(express.json({ limit: "200kb", verify: (req, _res, buf) => { req.rawBody = buf; } }));
 app.use(express.static(path.join(__dirname, "public")));
 // The app lives at /app; / is the marketing landing page.
 app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.html")));
@@ -27,7 +29,7 @@ app.get(["/login", "/signup"], (_req, res) => res.sendFile(path.join(__dirname, 
 
 // Everything under /api needs a signed-in user, except settings and the admin log (passcode).
 const auth = expressAuth();
-app.use("/api", (req, res, next) => (req.path === "/config" || req.path.startsWith("/admin/") ? next() : auth(req, res, next)));
+app.use("/api", (req, res, next) => (req.path === "/config" || req.path.startsWith("/admin/") || req.path === "/stripe/webhook" ? next() : auth(req, res, next)));
 
 const runs = new Map();
 const memoryStore = {
@@ -75,6 +77,20 @@ app.get("/api/admin/accounts", async (req, res) => (adminOk(req) ? res.json({ ac
 app.post("/api/admin/accounts", async (req, res) => {
   if (!adminOk(req)) return res.status(401).json({ error: "Admin passcode required." });
   try { res.json(await grantCredits(accountsStore(), req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
+app.post("/api/billing/checkout", async (req, res) => {
+  try {
+    const origin = process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
+    res.json(await createCheckout({ store: accountsStore(), user: req.user || { id: "local" }, packKey: req.body?.pack, origin }));
+  } catch (err) {
+    console.error(err);
+    res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Couldn't start checkout. Please try again." });
+  }
+});
+app.post("/api/stripe/webhook", async (req, res) => {
+  let event;
+  try { event = verifyEvent(req.rawBody, req.get("stripe-signature") || ""); } catch (err) { return res.status(400).send("Invalid signature"); }
+  try { console.log(event.type, JSON.stringify(await handleEvent(event, accountsStore()))); res.json({ received: true }); } catch (err) { console.error(err); res.status(500).send("Handler error"); }
 });
 const userStore = () => fileStore(path.join(__dirname, ".data", "user-state"));
 app.get("/api/me/state", async (req, res) => res.set("Cache-Control", "no-store").json(await getUserState(userStore(), req.user)));

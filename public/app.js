@@ -746,7 +746,7 @@ function showCredits(n) {
   p.textContent = `${n.toLocaleString()} credit${n === 1 ? "" : "s"}`;
   p.classList.toggle("low", n < 5);
   p.classList.remove("hidden");
-  $("#creditHint").textContent = `1 credit per new candidate · ${n.toLocaleString()} left. Candidates already in your account are free; set 0 to only see those.`;
+  $("#creditHint").innerHTML = `1 credit per new candidate · <b>${n.toLocaleString()} left</b> (<button type="button" class="text-btn inline-buy" onclick="window.openBuyCredits && window.openBuyCredits()">buy more</button>). Candidates already in your account are free; set 0 to only see those.`;
 }
 fetch("/api/me/account", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((a) => { if (a) showCredits(a.balance); }).catch(() => {});
 
