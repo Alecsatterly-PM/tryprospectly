@@ -407,6 +407,16 @@ $("#blankBtn").addEventListener("click", () => {
   form.elements.title.focus();
 });
 
+// Signed-in account (redirects to sign-up if needed).
+window.prospectlyAuth?.requireUser().then((user) => {
+  if (!user) return;
+  const who = $("#menuWho");
+  who.innerHTML = `<strong>${esc(user.profile?.full_name || user.email || "")}</strong>${esc(user.profile?.company || user.email || "")}`;
+  who.classList.remove("hidden");
+  $("#signOut").classList.remove("hidden");
+});
+$("#signOut").addEventListener("click", () => window.prospectlyAuth.signOut());
+
 // Resume where the recruiter left off.
 if (currentSource && form.elements.title.value) showForm(currentSource);
 else showChooser();

@@ -11,6 +11,8 @@ import { listRequisitions } from "./lib/workday.js";
 import { handleAtsJobs, importAtsJob } from "./lib/ats.js";
 import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
+import { expressAuth } from "./lib/auth.js";
+import { canSee } from "./lib/runs.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -18,6 +20,11 @@ app.use(express.json({ limit: "200kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 // The app lives at /app; / is the marketing landing page.
 app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.html")));
+app.get(["/login", "/signup"], (_req, res) => res.sendFile(path.join(__dirname, "public", "login.html")));
+
+// Everything under /api needs a signed-in user, except settings and the admin log (passcode).
+const auth = expressAuth();
+app.use("/api", (req, res, next) => (req.path === "/config" || req.path.startsWith("/admin/") ? next() : auth(req, res, next)));
 
 const runs = new Map();
 const memoryStore = {
@@ -52,13 +59,13 @@ app.get("/api/config", (_req, res) => res.json(configInfo((k) => process.env[k])
 app.post("/api/source/start", (req, res) => {
   const parsed = validateRequest(req.body);
   if (parsed.error) return res.status(400).json({ error: parsed.error });
-  executeRun(memoryStore, parsed, profileCache()); // runs in the background, like a Netlify background function
+  executeRun(memoryStore, { ...parsed, user: req.user }, profileCache()); // runs in the background, like a Netlify background function
   res.status(202).end();
 });
 
 app.get("/api/source/status", async (req, res) => {
   const run = await memoryStore.get(String(req.query.id || ""));
-  if (!run) return res.status(404).json({ status: "pending" });
+  if (!run || !canSee(run, req.user)) return res.status(404).json({ status: "pending" });
   res.json(run);
 });
 

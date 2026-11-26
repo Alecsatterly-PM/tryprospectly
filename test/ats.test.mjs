@@ -30,3 +30,18 @@ test("linkedInJobUrl normalizes LinkedIn job links", async () => {
   assert.equal(linkedInJobUrl("https://boards.greenhouse.io/stripe"), null);
   assert.throws(() => linkedInJobUrl("https://www.linkedin.com/in/someone"), /isn't a job posting/);
 });
+
+test("requireUser: off without Supabase settings, rejects missing tokens when on", async () => {
+  const { requireUser } = await import("../lib/auth.js");
+  assert.equal(await requireUser("", () => undefined), null);
+  const env = (k) => ({ SUPABASE_URL: "https://x.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" })[k];
+  await assert.rejects(requireUser("", env), /sign in/i);
+});
+
+test("canSee: runs are private to their owner", async () => {
+  const { canSee } = await import("../lib/runs.js");
+  assert.equal(canSee({ user: null }, null), true);
+  assert.equal(canSee({ user: { id: "a" } }, { id: "a" }), true);
+  assert.equal(canSee({ user: { id: "a" } }, { id: "b" }), false);
+  assert.equal(!!canSee({ user: { id: "a" } }, null), false);
+});

@@ -1,0 +1,121 @@
+// Sign in / sign up: Google or emailed magic link, then a one-time "tell us about you" step.
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const auth = window.prospectlyAuth;
+  const params = new URLSearchParams(location.search);
+  // Only same-site paths are allowed as the destination after sign-in.
+  const nextRaw = params.get("next") || "/app";
+  const next = /^\/(?!\/)[\w\-./?=&%#]*$/.test(nextRaw) ? nextRaw : "/app";
+  const isLogin = location.pathname.startsWith("/login");
+
+  function show(id) {
+    for (const v of document.querySelectorAll(".auth-view")) v.classList.toggle("hidden", v.id !== id);
+    const focus = document.querySelector(`#${id} input:not([type=radio])`);
+    if (focus && matchMedia("(pointer: fine)").matches) focus.focus();
+  }
+  function error(el, msg) { el.textContent = msg; el.classList.toggle("hidden", !msg); }
+
+  // Copy for "Sign in" vs "Create account" (the buttons do the same thing either way).
+  function setMode(login) {
+    $("#startEyebrow").textContent = login ? "Welcome back" : "Start sourcing";
+    $("#startTitle").textContent = login ? "Sign in to Prospectly" : "Create your free account";
+    $("#startSub").textContent = login
+      ? "Use the same Google account or email you signed up with."
+      : "Searching, screening and market insights are free. You only pay for the profiles you unlock.";
+    $("#switchLine").firstChild.textContent = login ? "New to Prospectly? " : "Already have an account? ";
+    $("#switchLink").textContent = login ? "Create an account" : "Sign in";
+    $("#switchLink").href = `${login ? "/signup" : "/login"}?next=${encodeURIComponent(next)}`;
+    document.title = `${login ? "Sign in" : "Create your account"} · Prospectly`;
+  }
+  setMode(isLogin);
+  $("#switchLink").addEventListener("click", (e) => {
+    e.preventDefault();
+    const login = $("#startTitle").textContent.startsWith("Create");
+    history.replaceState(null, "", `${login ? "/login" : "/signup"}?next=${encodeURIComponent(next)}`);
+    setMode(login);
+  });
+
+  const redirectTo = () => `${location.origin}/login?next=${encodeURIComponent(next)}`;
+
+  async function route() {
+    const { enabled } = await auth.ready;
+    if (!enabled) return show("vOff");
+    // Errors handed back by Google or an expired magic link.
+    const hashErr = new URLSearchParams(location.hash.slice(1)).get("error_description");
+    const urlErr = params.get("error_description") || hashErr;
+    const user = await auth.getUser();
+    if (!user) {
+      show("vStart");
+      if (urlErr) error($("#startError"), urlErr.includes("expired") ? "That sign-in link has expired. Send yourself a new one." : urlErr);
+      return;
+    }
+    const profile = await auth.getProfile(user);
+    if (profile) return location.replace(next);
+    $("#profileEmail").textContent = user.email || "your account";
+    const meta = user.user_metadata || {};
+    if (meta.full_name || meta.name) $("#fullName").value = meta.full_name || meta.name;
+    show("vProfile");
+  }
+
+  // Google
+  $("#googleBtn").addEventListener("click", async () => {
+    error($("#startError"), "");
+    const { error: err } = await auth.client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
+    if (err) error($("#startError"), err.message.includes("provider is not enabled") ? "Google sign-in isn't switched on yet. Use your email for now." : err.message);
+  });
+
+  // Magic link
+  let lastEmail = "";
+  async function sendLink(btn) {
+    const email = $("#email").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { error($("#startError"), "Enter a valid email address."); $("#email").focus(); return; }
+    error($("#startError"), "");
+    const label = btn.textContent;
+    btn.disabled = true; btn.classList.add("loading"); btn.textContent = "Sending…";
+    try {
+      const { error: err } = await auth.client.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo(), shouldCreateUser: true } });
+      if (err) throw err;
+      lastEmail = email;
+      $("#sentTo").textContent = email;
+      show("vSent");
+    } catch (err) {
+      const msg = /rate limit|security purposes/i.test(err.message) ? "Too many sign-in emails. Wait a minute and try again." : err.message;
+      error($("#startError"), msg);
+      show("vStart");
+    } finally {
+      btn.disabled = false; btn.classList.remove("loading"); btn.textContent = label;
+    }
+  }
+  $("#emailForm").addEventListener("submit", (e) => { e.preventDefault(); sendLink($("#emailBtn")); });
+  $("#resendBtn").addEventListener("click", () => { $("#email").value = lastEmail; sendLink($("#resendBtn")); });
+  $("#otherEmail").addEventListener("click", () => { $("#email").value = ""; show("vStart"); });
+
+  // Signup step
+  $("#profileForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const full_name = $("#fullName").value.trim();
+    const company = $("#company").value.trim();
+    const role = document.querySelector("input[name=role]:checked")?.value;
+    if (!full_name) return (error($("#profileError"), "Add your name."), $("#fullName").focus());
+    if (!company) return (error($("#profileError"), "Add your company."), $("#company").focus());
+    if (!role) return error($("#profileError"), "Choose what best describes you.");
+    error($("#profileError"), "");
+    const btn = $("#profileBtn");
+    btn.disabled = true; btn.classList.add("loading"); btn.textContent = "Setting up…";
+    try {
+      await auth.saveProfile(await auth.getUser(), { full_name, company, role });
+      location.replace(next);
+    } catch (err) {
+      error($("#profileError"), `Couldn't save your details: ${err.message}`);
+      btn.disabled = false; btn.classList.remove("loading"); btn.textContent = "Start sourcing";
+    }
+  });
+  $("#signOutBtn").addEventListener("click", () => auth.signOut());
+
+  // Finishing a sign-in in another tab (magic link) moves this one along too.
+  auth.ready.then(({ enabled }) => {
+    if (enabled) auth.client.auth.onAuthStateChange((evt) => { if (evt === "SIGNED_IN" && !$("#vSent").classList.contains("hidden")) route(); });
+  });
+
+  route();
+})();

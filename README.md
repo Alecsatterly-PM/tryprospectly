@@ -235,3 +235,19 @@ The Netlify project is linked to this GitHub repo, so every push to the producti
 Set `PDL_API_KEY` and `ANTHROPIC_API_KEY` under **Project configuration → Environment variables**
 (scope must include Functions), then redeploy: functions only pick up variables at deploy time.
 The local Express server (`npm start`) exposes the same endpoints with an in-memory store.
+
+## Accounts (sign in / sign up)
+
+Prospectly uses Supabase Auth with **Google** and **email magic links**. "Start sourcing" opens `/app`;
+visitors who aren't signed in go to `/signup` (`/login` is the same page with sign-in copy). After the
+first sign-in, a one-time step asks for name, company and role and saves it to `public.profiles`.
+
+- Browser: `public/auth.js` (adds the access token to every `/api` call), `public/login.html` + `login.js`.
+- Server: `lib/auth.js` checks the token on every `/api` route except `/api/config` and the admin log.
+  Each search is saved with its owner and only that user can read its results.
+- Setup: create a Supabase project, run `supabase/migrations/001_profiles.sql`, then set
+  `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Netlify. In Supabase → Authentication → URL
+  Configuration, set the Site URL and add `https://<your-domain>/login` to the redirect URLs. Turn on
+  the Google provider with a Google OAuth client, and add custom SMTP (e.g. Resend) so magic-link
+  emails reach everyone, not just your Supabase team.
+- Without the two variables (local dev, demo mode) sign-in is off and the app is open.

@@ -1,10 +1,11 @@
 import type { Config } from "@netlify/functions";
+import { withAuth } from "../../lib/auth.js";
 import { handleAtsJobs, importAtsJob } from "../../lib/ats.js";
 import { importJob } from "../../lib/importer.js";
 
 // GET ?board=<careers link or name>  or  ?ats=&company=  (&q=) -> open jobs from the public job board.
 // POST { ats, company, id } -> search-form fields for that job.
-export default async (req: Request) => {
+export default withAuth(async (req: Request) => {
   try {
     if (req.method === "POST") {
       const body = await req.json().catch(() => ({}));
@@ -19,6 +20,6 @@ export default async (req: Request) => {
       { status: err?.userFacing ? 400 : 502 },
     );
   }
-};
+});
 
 export const config: Config = { path: "/api/ats/jobs", method: ["GET", "POST"] };

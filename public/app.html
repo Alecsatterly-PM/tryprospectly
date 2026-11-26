@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="auth-pending">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -30,8 +30,10 @@
         <span></span><span></span><span></span>
       </button>
       <nav class="menu-pop hidden" id="menuPop">
+        <span class="menu-who hidden" id="menuWho"></span>
         <a href="/app">New search</a>
         <a href="/admin.html">Search log</a>
+        <button type="button" class="menu-item hidden" id="signOut">Sign out</button>
       </nav>
     </div>
   </div>
@@ -290,6 +292,8 @@
   </section>
 </main>
 
+<script src="/vendor/supabase-2.118.0.js"></script>
+<script src="/auth.js"></script>
 <script src="app.js"></script>
 <script src="assist.js"></script>
 <script src="insights.js"></script>

@@ -48,7 +48,7 @@ const n = (v) => (v == null ? "—" : Number(v).toLocaleString());
 
 function renderRows() {
   const q = $("#filter").value.trim().toLowerCase();
-  const list = rows.filter((r) => !q || `${r.title} ${r.location || ""}`.toLowerCase().includes(q));
+  const list = rows.filter((r) => !q || `${r.title} ${r.location || ""} ${r.userEmail || ""}`.toLowerCase().includes(q));
   if (!list.length) {
     $("#rows").innerHTML = `<tr><td colspan="7" class="muted">${rows.length ? "No searches match this filter." : "No searches yet. Searches run after this page was added appear here; earlier ones may be missing their job brief."}</td></tr>`;
     return;
@@ -56,7 +56,7 @@ function renderRows() {
   $("#rows").innerHTML = list.map((r) => `
     <tr class="run ${open === r.id ? "open" : ""}" data-id="${esc(r.id)}">
       <td class="when">${fmtWhen(r.startedAt)}<div class="sub">${r.durationMs ? Math.round(r.durationMs / 1000) + "s" : ""}</div></td>
-      <td><div class="stitle">${esc(r.title)}</div><div class="sub">${esc(r.location || "")}${r.remote ? " · remote OK" : ""}${r.demo ? " · demo" : ""}</div></td>
+      <td><div class="stitle">${esc(r.title)}</div><div class="sub">${esc(r.location || "")}${r.remote ? " · remote OK" : ""}${r.demo ? " · demo" : ""}${r.userEmail ? ` · ${esc(r.userEmail)}` : ""}</div></td>
       <td><span class="status ${esc(r.status)}">${esc(r.status)}</span>${r.error ? `<div class="sub" style="color:var(--danger);max-width:260px">${esc(r.error)}</div>` : ""}</td>
       <td class="num">${n(r.matchCount)}</td>
       <td class="num">${n(r.screened)}<div class="sub">${r.screened != null ? `${n(r.fromSaved)} saved · ${n(r.bought)} new` : ""}</div></td>

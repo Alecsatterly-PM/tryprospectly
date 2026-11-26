@@ -8,3 +8,14 @@
   from = "/app"
   to = "/app.html"
   status = 200
+
+# Sign in and sign up share one page.
+[[redirects]]
+  from = "/login"
+  to = "/login.html"
+  status = 200
+
+[[redirects]]
+  from = "/signup"
+  to = "/login.html"
+  status = 200
