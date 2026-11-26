@@ -689,6 +689,8 @@ function handleEvent(evt) {
       break;
     case "result":
       lastResult = evt;
+      // Follow the project this search was actually saved to.
+      if (evt.account?.projectId) save("projectId", evt.account.projectId);
       setPageStep("review");
       setStep("done");
       $("#progress").classList.add("done");
@@ -935,7 +937,7 @@ $("#cards").addEventListener("click", (e) => {
     btn.textContent = d.classList.contains("hidden") ? "Full profile" : "Hide profile";
   } else if (btn.dataset.act === "reach") {
     const s = lastResult?.shortlist.find((x) => x.profile.id === id);
-    if (s) window.openReachOut?.({ candidateId: id, projectId: load("projectId", null), name: s.profile.name, title: s.profile.title, company: s.profile.company, linkedin: s.contact?.linkedin, contact: s.contact });
+    if (s) window.openReachOut?.({ candidateId: id, projectId: lastResult?.account?.projectId || load("projectId", null), name: s.profile.name, title: s.profile.title, company: s.profile.company, linkedin: s.contact?.linkedin, contact: s.contact });
   } else if (btn.dataset.act === "add") {
     toggleInProject(card, id, btn);
   } else if (btn.dataset.act === "note") {
@@ -945,7 +947,7 @@ $("#cards").addEventListener("click", (e) => {
 
 // ---- Add to project ----------------------------------------------------------------
 async function projectCall(body) {
-  const res = await fetch("/api/me/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: load("projectId", null), ...body }) });
+  const res = await fetch("/api/me/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: lastResult?.account?.projectId || load("projectId", null), ...body }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Couldn't update the project.");
   return data;
@@ -994,7 +996,7 @@ function updateAddedCount() {
 }
 // Who's already in this job's project (e.g. after coming back to it).
 async function loadProjectShortlist() {
-  const pid = load("projectId", null);
+  const pid = lastResult?.account?.projectId || load("projectId", null);
   if (!pid) return;
   try {
     const res = await fetch(`/api/me/projects?id=${encodeURIComponent(pid)}`, { cache: "no-store" });
