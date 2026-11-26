@@ -79,7 +79,12 @@
       $("#sentTo").textContent = email;
       show("vSent");
     } catch (err) {
-      const msg = /rate limit|security purposes/i.test(err.message) ? "Too many sign-in emails. Wait a minute and try again." : err.message;
+      const wait = err.message.match(/after (\d+) seconds?/i);
+      const msg = wait
+        ? `For security, wait ${wait[1]} seconds before requesting another link.`
+        : /rate limit/i.test(err.message)
+          ? "We've hit our limit for sign-in emails right now. Try again in a little while, or continue with Google."
+          : err.message;
       error($("#startError"), msg);
       show("vStart");
     } finally {
