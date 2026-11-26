@@ -75,8 +75,12 @@ reasoning for each one.
    needs domain experience (e.g. HR tech), Claude lists the companies that define that domain and the
    first search steps require having worked at one of them, current or past. PDL tags most companies
    with generic industries and skills lists are self-reported, so employers are the reliable signal; this
-   turns thousands of generic matches into a short, relevant list. It then widens one step at a time
-   (titles without the domain, then state, then country) only if the pool is too small.
+   turns thousands of generic matches into a short, relevant list.
+   Location uses a **commute radius** (default 20 miles, set next to Location in the form). PDL has no
+   distance search, so Claude lists the towns around the job location with driving distances and the
+   first steps require living in one within the radius (matched with its state). It then widens one step
+   at a time (titles without the domain, then the metro area, the state, the country) only if the pool
+   is too small.
 3. **Screen:** Claude reviews every profile it pulled (10 new by default, plus any saved matches) against your brief, using
    a consistent rubric: current role, trajectory, recency, seniority, must-haves and location.
    Title keyword matches alone don't count as a fit.

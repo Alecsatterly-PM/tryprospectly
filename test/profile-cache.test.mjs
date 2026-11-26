@@ -107,3 +107,25 @@ test("domain tiers require experience at a domain company, current or past", asy
   assert.equal(matchesTier(indexEntry(person(["Acme Bank"])), p, tiers[0]), false);
   assert.equal(matchesTier(indexEntry(person(["Acme Bank"])), p, tiers.find((t) => !t.domain)), true, "still eligible in non-domain tiers");
 });
+
+test("commute radius: only towns within the radius, each tied to its state", async () => {
+  const { buildTiers, buildQuery, commuteTowns } = await import(root + "/lib/pdl.js");
+  const { matchesTier } = await import(root + "/lib/profile-cache.js");
+  const loc = { remote_ok: false, locality: "lansdale", metro: "philadelphia, pennsylvania", region: "pennsylvania", country: "united states", radius: 20,
+    nearby: [{ locality: "north wales", region: "pennsylvania", miles: 4 }, { locality: "ambler", region: "pennsylvania", miles: 9 },
+             { locality: "philadelphia", region: "pennsylvania", miles: 25 }] };
+  const p = { ...plan, location: loc };
+  const tiers = buildTiers(p);
+  assert.deepEqual(tiers.map((t) => t.scope), ["commute", "commute", "metro", "region", "country"]);
+  assert.match(tiers[0].label, /within 20 mi of Lansdale, Pennsylvania/);
+  assert.deepEqual([...commuteTowns(loc).get("pennsylvania")].sort(), ["ambler", "lansdale", "north wales"]);
+  const q = JSON.stringify(buildQuery(p, tiers[0]));
+  assert.ok(!q.includes("philadelphia"), "Philadelphia (25 mi) is outside a 20-mile radius");
+  assert.ok(q.includes('"location_region":"pennsylvania"'));
+  const e = (l, r) => ({ t: "senior backend engineer", l, r, c: "united states" });
+  assert.equal(matchesTier(e("ambler", "pennsylvania"), p, tiers[0]), true);
+  assert.equal(matchesTier(e("philadelphia", "pennsylvania"), p, tiers[0]), false);
+  assert.equal(matchesTier(e("ambler", "ohio"), p, tiers[0]), false, "same town name, wrong state");
+  assert.equal(matchesTier(e("philadelphia", "pennsylvania"), { ...p, location: { ...loc, radius: 30 } }, tiers[0]), true);
+  assert.equal(matchesTier({ ...e(null, "pennsylvania"), nc: "lansdale", nr: 20 }, p, tiers[0]), true, "verified by an earlier commute search");
+});
