@@ -1,6 +1,6 @@
 import type { Config } from "@netlify/functions";
+import { appStore } from "../../lib/netlify-stores.js";
 import { withAuth } from "../../lib/auth.js";
-import { getStore } from "@netlify/blobs";
 import { validateRequest, executeRun } from "../../lib/runs.js";
 import { createProfileCache } from "../../lib/profile-cache.js";
 import { createCompanyDirectory } from "../../lib/companies.js";
@@ -14,8 +14,8 @@ export default withAuth(async (req: Request, _ctx: unknown, user: { id: string; 
     return;
   }
   // Profiles bought from PDL are kept in "pdl-profiles" and reused by later searches.
-  const profiles = createProfileCache(getStore({ name: "pdl-profiles", consistency: "strong" }), getStore("enrichment-needed"));
-  await executeRun(getStore("sourcing-runs"), { ...parsed, user }, profiles, getStore("suggest-cache"), getStore({ name: "accounts", consistency: "strong" }), createCompanyDirectory(getStore("company-directory")));
+  const profiles = createProfileCache(appStore("pdl-profiles"), appStore("enrichment-needed"));
+  await executeRun(appStore("sourcing-runs"), { ...parsed, user }, profiles, appStore("suggest-cache"), appStore("accounts"), createCompanyDirectory(appStore("company-directory")));
 });
 
 export const config: Config = { background: true, path: "/api/source/start", method: "POST" };

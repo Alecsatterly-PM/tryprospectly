@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions";
-import { getStore } from "@netlify/blobs";
+import { appStore } from "../../lib/netlify-stores.js";
 import { withAuth } from "../../lib/auth.js";
 import { revealContact, draftMessage, contactPrices } from "../../lib/outreach.js";
 
@@ -8,10 +8,10 @@ import { revealContact, draftMessage, contactPrices } from "../../lib/outreach.j
 // POST { action: "draft", candidateId, projectId?, channel, recruiter } -> message draft (free)
 export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
   const body = (await req.json().catch(() => ({}))) || {};
-  const accounts = getStore({ name: "accounts", consistency: "strong" });
+  const accounts = appStore("accounts");
   try {
     if (body.action === "contact") {
-      return Response.json(await revealContact({ accounts, cache: getStore({ name: "contact-cache", consistency: "strong" }), profiles: getStore({ name: "pdl-profiles", consistency: "strong" }), user, candidateId: body.candidateId, want: body.want }));
+      return Response.json(await revealContact({ accounts, cache: appStore("contact-cache"), profiles: appStore("pdl-profiles"), user, candidateId: body.candidateId, want: body.want }));
     }
     if (body.action === "prices") {
       return Response.json({ prices: contactPrices() });

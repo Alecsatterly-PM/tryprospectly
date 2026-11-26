@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions";
-import { getStore } from "@netlify/blobs";
+import { appStore } from "../../lib/netlify-stores.js";
 import { verifyEvent, handleEvent } from "../../lib/billing.js";
 
 // Stripe -> Prospectly. Verifies the signature on the raw body, then grants credits for
@@ -13,7 +13,7 @@ export default async (req: Request) => {
     return new Response("Invalid signature", { status: 400 });
   }
   try {
-    const result = await handleEvent(event, getStore({ name: "accounts", consistency: "strong" }));
+    const result = await handleEvent(event, appStore("accounts"));
     console.log(`stripe ${event.type} ${event.id}:`, JSON.stringify(result));
     return Response.json({ received: true });
   } catch (err) {

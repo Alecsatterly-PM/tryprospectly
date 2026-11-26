@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions";
-import { getStore } from "@netlify/blobs";
+import { appStore } from "../../lib/netlify-stores.js";
 import { withAuth } from "../../lib/auth.js";
 import { listProjects, getProject, setShortlisted } from "../../lib/accounts.js";
 import { createCompanyDirectory } from "../../lib/companies.js";
@@ -7,7 +7,7 @@ import { createCompanyDirectory } from "../../lib/companies.js";
 // GET -> this user's projects.  GET ?id=<project> -> one project with its candidates.
 // POST { projectId, candidateId, add, note } -> add to / remove from the project's shortlist.
 export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
-  const store = getStore({ name: "accounts", consistency: "strong" });
+  const store = appStore("accounts");
   if (req.method === "POST") {
     try {
       return Response.json(await setShortlisted(store, user, (await req.json().catch(() => ({}))) || {}));
@@ -21,7 +21,7 @@ export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
     const p = await getProject(store, user, id);
     return p ? Response.json(p, { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Not found." }, { status: 404 });
   }
-  return Response.json({ projects: await listProjects(store, user, createCompanyDirectory(getStore("company-directory"))) }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ projects: await listProjects(store, user, createCompanyDirectory(appStore("company-directory"))) }, { headers: { "Cache-Control": "no-store" } });
 });
 
 export const config: Config = { path: "/api/me/projects", method: ["GET", "POST"] };

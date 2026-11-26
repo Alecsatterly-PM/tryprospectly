@@ -300,6 +300,24 @@ user (emailed code/link or Google); the server then allows only verified `@nexth
 the list in `ADMIN_EMAILS` (default `alec@nexthustle.com,greg@nexthustle.com`). Anyone else sees
 "Next Hustle admins only". Locally, with sign-in off, it's open.
 
+## Data storage
+
+App data lives in Supabase Postgres (the `prospectly` project, Next Hustle org) when
+`SUPABASE_URL` and `SUPABASE_SECRET_KEY` (server-only, Netlify secret) are set; otherwise in
+Netlify Blobs, and in `.data/` locally. See `lib/store.js`.
+
+- `public.kv`: one row per record, grouped by `store` (accounts, user-state, pdl-profiles,
+  contact-cache, company-directory, suggest-cache, sourcing-runs, enrichment-needed).
+- `public.credit_apply(...)`: every credit change (unlocks, contact reveals, purchases, admin
+  grants) happens in one locked step, refuses overspending, and applies a payment ref once.
+- `public.credit_ledger`: permanent history of every credit change.
+- Views for browsing and SQL: `app_accounts`, `app_candidates`, `app_projects`,
+  `app_pdl_profiles`, `app_companies`.
+- RLS is on with no policies: only the server key (and the Supabase dashboard) can read or write.
+
+While moving off Netlify Blobs, `LEGACY_BLOBS=true` reads anything not yet in Supabase from the
+old store and copies it over.
+
 ## Company logos
 
 Companies and schools on candidate cards, work history and the Candidates page show their logo from

@@ -1,11 +1,11 @@
 import type { Config } from "@netlify/functions";
-import { getStore } from "@netlify/blobs";
+import { appStore } from "../../lib/netlify-stores.js";
 import { withAuth } from "../../lib/auth.js";
 import { getUserState, patchUserState } from "../../lib/user-state.js";
 
 // GET -> this user's saved workspace. PATCH { key: value | null } -> merge and save.
 export default withAuth(async (req: Request, _ctx: unknown, user: { id: string } | null) => {
-  const store = getStore({ name: "user-state", consistency: "strong" });
+  const store = appStore("user-state");
   try {
     if (req.method === "PATCH") {
       const patch = await req.json().catch(() => null);

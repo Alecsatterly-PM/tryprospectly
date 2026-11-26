@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions";
-import { getStore } from "@netlify/blobs";
+import { appStore } from "../../lib/netlify-stores.js";
 import { withAuth } from "../../lib/auth.js";
 import { setAutoTopup } from "../../lib/billing.js";
 
@@ -7,7 +7,7 @@ import { setAutoTopup } from "../../lib/billing.js";
 export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
   try {
     const body = (await req.json().catch(() => ({}))) || {};
-    return Response.json(await setAutoTopup(getStore({ name: "accounts", consistency: "strong" }), user, body));
+    return Response.json(await setAutoTopup(appStore("accounts"), user, body));
   } catch (err: any) {
     return Response.json({ error: err?.userFacing ? err.message : "Couldn't update auto top-up." }, { status: err?.status || 500 });
   }
