@@ -1,7 +1,7 @@
 // Company directory: learned from PDL records during searches, used to fill logos everywhere.
 import { test } from "node:test";
 import assert from "node:assert";
-const { createCompanyDirectory, hiringCompanyOf, normCo } = await import("../lib/companies.js");
+const { createCompanyDirectory, hiringCompanyOf, normCo, domainFromPosting } = await import("../lib/companies.js");
 const { recordSearch, listProjects } = await import("../lib/accounts.js");
 const mem = () => { const m = new Map(); return { m, async get(k) { return m.has(k) ? structuredClone(m.get(k)) : null; }, async setJSON(k, v) { m.set(k, structuredClone(v)); } }; };
 
@@ -38,4 +38,11 @@ test("hiring company from the job, and job cards get its website", async () => {
   const [card] = await listProjects(store, { id: "u" }, dir);
   assert.equal(card.company, "Mercury");
   assert.equal(card.company_domain, "mercury.com");
+});
+
+test("posting link gives the website only when it's on the company's own site", () => {
+  assert.equal(domainFromPosting("https://stripe.com/jobs/search?gh_jid=8172510"), "stripe.com");
+  assert.equal(domainFromPosting("https://job-boards.greenhouse.io/mercury/jobs/6235209004"), null);
+  assert.equal(domainFromPosting("https://www.linkedin.com/jobs/view/123"), null);
+  assert.equal(domainFromPosting("https://jobs.lever.co/acme/1"), null);
 });
