@@ -442,3 +442,26 @@ button { font: inherit; cursor: pointer; }
 .fix .fix-yes { background: var(--accent); color: var(--on-accent); }
 .fix .fix-no { background: transparent; color: var(--muted); padding: 5px 8px; }
 @keyframes fixIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* Unusual job title ------------------------------------------------------------- */
+.title-check { margin-top: 10px; padding: 12px 14px; border-radius: var(--r-md); background: var(--possible-soft); font-size: 13.5px; animation: fixIn .18s ease-out; }
+.title-check.pending { background: var(--fill); color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.title-check.flash { animation: flash .9s ease-out; }
+@keyframes flash { 0%, 60% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--possible) 55%, transparent); } 100% { box-shadow: none; } }
+.tc-head b { font-weight: 650; }
+.tc-sub { margin: 10px 0 6px; color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.tc-opts { display: flex; flex-direction: column; gap: 6px; }
+.tc-opt {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left;
+  border: 0; border-radius: 10px; padding: 10px 12px; background: var(--menu); color: var(--text); font-size: 14.5px; font-weight: 600; cursor: pointer;
+  box-shadow: 0 0 0 0.5px var(--hairline);
+}
+.tc-opt:hover { box-shadow: 0 0 0 1.5px var(--accent); }
+.tc-keep { margin-top: 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 500; padding: 4px 0; cursor: pointer; }
+.tc-spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--fill-strong); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* iPhone Safari zooms into any field with text under 16px and stays zoomed. */
+@media (max-width: 980px) {
+  input:not([type=range]):not([type=checkbox]), textarea, select { font-size: 16px !important; }
+}

@@ -256,8 +256,26 @@ const lastCredits = load(CREDITS_KEY, null);
 if (lastCredits != null) showCredits(lastCredits);
 
 // ---- Run the agent ---------------------------------------------------------
+let confirmRareTitle = false;
+form.elements.title.addEventListener("input", () => {
+  if (confirmRareTitle) { confirmRareTitle = false; $("#runBtn").textContent = "Find candidates"; }
+});
+// Picking a suggested title or "Keep my title" also clears the pending confirmation.
+document.addEventListener("click", (e) => {
+  if (confirmRareTitle && e.target.closest(".tc-keep")) { confirmRareTitle = false; $("#runBtn").textContent = "Find candidates"; }
+});
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  // Don't spend credits on a title almost nobody uses without one confirmation.
+  const review = window.titleNeedsReview?.();
+  if (review && !confirmRareTitle) {
+    confirmRareTitle = true;
+    review.scrollIntoView({ behavior: "smooth", block: "center" });
+    review.classList.remove("flash"); void review.offsetWidth; review.classList.add("flash");
+    $("#runBtn").textContent = "Search anyway";
+    return;
+  }
+  confirmRareTitle = false;
   const job = readForm();
   if (currentSource) job.source = currentSource.id ? `Workday ${currentSource.id}` : currentSource.kind;
   const options = { maxNew: Number(job.maxNew) || 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };

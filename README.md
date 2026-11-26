@@ -128,6 +128,16 @@ cached (in memory, in the `suggest-cache` Blobs store, and in the page) and requ
 pause. Rare entries that are usually typos are hidden. When a field loses focus, and after a job is
 prefilled, `/api/check-terms` has Claude flag misspellings, shown as "Did you mean …?" with a Fix button.
 
+### Unusual job titles
+
+Clients often invent titles ("Director of AI products and tech badass") that almost no candidate has on
+their profile, so a search on them finds very few people. When the title field loses focus, or a job is
+prefilled, `/api/title-check` looks up how many profiles use that exact title (free autocomplete). Under
+300, Claude proposes the standard titles people in that role actually use, each checked against real
+profile counts; the recruiter taps one to swap it in or keeps their own. If they try to search with the
+unusual title, the button first asks them to confirm ("Search anyway"). The search planner is also told
+to base the search on what the job is, not on unusual wording in the title.
+
 ### Weighted scoring
 
 Claude grades every candidate 0–100 on each factor separately; the app combines the grades with

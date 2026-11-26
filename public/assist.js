@@ -116,7 +116,7 @@
   }
 
   // ---- Spelling fixes --------------------------------------------------------------------
-  const CHECKED = ["title", "location", "mustHaves", "niceToHaves"];
+  const CHECKED = ["location", "mustHaves", "niceToHaves"]; // the title has its own check below
   let checkTimer = null;
   let lastChecked = "";
   const dismissed = new Set();
@@ -172,6 +172,77 @@
     }
   }
 
+  // ---- Job title check ------------------------------------------------------------------------
+  // Made-up client titles match few people. If the title is rare, offer the standard titles
+  // candidates use (with how many profiles carry each); tapping one swaps it in.
+  const titleEl = form.elements.title;
+  const titleHost = titleEl.closest(".field");
+  const titleCard = document.createElement("div");
+  titleCard.className = "title-check hidden";
+  titleHost.appendChild(titleCard);
+  let titleState = { checked: "", status: "ok", kept: new Set() };
+  let titleTimer = null;
+  let titleCtrl = null;
+
+  function hideTitleCard() { titleCard.classList.add("hidden"); titleCard.innerHTML = ""; }
+
+  async function runTitleCheck() {
+    const title = titleEl.value.trim();
+    if (!title || title === titleState.checked) return;
+    titleState.checked = title;
+    titleCtrl?.abort();
+    titleCtrl = new AbortController();
+    titleCard.className = "title-check pending";
+    titleCard.innerHTML = `<span class="tc-spin"></span>Checking how candidates title this role…`;
+    let r;
+    try {
+      const res = await fetch("/api/title-check", {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: titleCtrl.signal,
+        body: JSON.stringify({ title, description: form.elements.description.value, experience: form.elements.experience.value }),
+      });
+      r = await res.json();
+    } catch (e) { if (e.name !== "AbortError") hideTitleCard(); return; }
+    if (titleEl.value.trim() !== title) return; // edited meanwhile
+    titleState.status = r.status;
+    if (r.status !== "rare" || titleState.kept.has(title.toLowerCase())) return hideTitleCard();
+    const few = r.count ? `Only about ${fmtCount(r.count)} profiles use` : "Almost no candidates use";
+    titleCard.className = "title-check";
+    titleCard.innerHTML = `
+      <div class="tc-head"><b>${few} “${escHtml(title)}”.</b> It may be an internal or client title, so the search would find very few people.</div>
+      ${r.suggestions?.length ? `<div class="tc-sub">Candidates usually go by:</div>
+      <div class="tc-opts">${r.suggestions.map((sug) => `<button type="button" class="tc-opt" data-t="${escHtml(sug.title)}">
+        <span>${escHtml(sug.title)}</span><span class="ta-count">${fmtCount(sug.count)} profiles</span></button>`).join("")}</div>` :
+        `<div class="tc-sub">Try the title people in this role put on their profiles.</div>`}
+      <button type="button" class="tc-keep">Keep my title</button>`;
+  }
+
+  titleCard.addEventListener("click", (e) => {
+    const opt = e.target.closest(".tc-opt");
+    if (opt) {
+      titleEl.value = opt.dataset.t;
+      titleState = { ...titleState, checked: opt.dataset.t, status: "ok" };
+      hideTitleCard();
+      titleEl.dispatchEvent(new Event("input", { bubbles: true }));
+      titleState.checked = opt.dataset.t; // the input event resets it; it's a known-good title
+      return;
+    }
+    if (e.target.closest(".tc-keep")) {
+      titleState.kept.add(titleEl.value.trim().toLowerCase());
+      hideTitleCard();
+    }
+  });
+
+  const scheduleTitleCheck = (delay) => { clearTimeout(titleTimer); titleTimer = setTimeout(runTitleCheck, delay); };
+  titleEl.addEventListener("blur", () => scheduleTitleCheck(300));
+  titleEl.addEventListener("input", () => { titleState.checked = ""; titleState.status = "ok"; hideTitleCard(); });
+
+  // Used by app.js before spending credits: returns the warning card if the title is rare
+  // and the recruiter hasn't chosen to keep it.
+  window.titleNeedsReview = () => {
+    const t = titleEl.value.trim().toLowerCase();
+    return titleState.status === "rare" && !titleState.kept.has(t) && !titleCard.classList.contains("hidden") ? titleCard : null;
+  };
+
   // ---- Wire up ---------------------------------------------------------------------------
   attach(form.elements.title, "title");
   attach(form.elements.location, "location");
@@ -182,6 +253,6 @@
     form.elements[k].addEventListener("input", () => clearFixes(k));
   }
   // app.js fires this after a Workday pick or a link import fills the form.
-  document.addEventListener("job-prefilled", () => { lastChecked = ""; scheduleCheck(50); });
+  document.addEventListener("job-prefilled", () => { lastChecked = ""; scheduleCheck(50); titleState.checked = ""; scheduleTitleCheck(50); });
   window.assistCheckNow = () => { lastChecked = ""; scheduleCheck(50); };
 })();
