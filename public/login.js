@@ -46,7 +46,20 @@
     const user = await auth.getUser();
     if (!user) {
       show("vStart");
-      if (urlErr) error($("#startError"), urlErr.includes("expired") ? "That sign-in link has expired. Send yourself a new one." : urlErr);
+      if (urlErr) {
+        // The link was already used (often by an email app previewing it) or expired: the code
+        // in the same email still works.
+        let saved = "";
+        try { saved = localStorage.getItem("pl_email") || ""; } catch {}
+        if (saved && /expired|invalid/i.test(urlErr)) {
+          lastEmail = saved;
+          $("#sentTo").textContent = saved;
+          show("vSent");
+          error($("#codeError"), "That link was already used or has expired. Enter the 6-digit code from the same email instead.");
+          return;
+        }
+        error($("#startError"), /expired|invalid/i.test(urlErr) ? "That sign-in link was already used or has expired. Send yourself a new one; the email also has a code you can type in." : urlErr);
+      }
       return;
     }
     const profile = await auth.getProfile(user);
@@ -66,8 +79,17 @@
 
   // Magic link
   let lastEmail = "";
+  const friendly = (err) => {
+    const wait = err.message.match(/after (\d+) seconds?/i);
+    return wait
+      ? `For security, please wait ${wait[1]} seconds before asking for another email.`
+      : /rate limit/i.test(err.message)
+        ? "We've hit our limit for sign-in emails right now. Try again in a little while, or continue with Google."
+        : err.message;
+  };
   async function sendLink(btn) {
-    const email = $("#email").value.trim();
+    const resending = btn.id === "resendBtn";
+    const email = resending ? lastEmail : $("#email").value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { error($("#startError"), "Enter a valid email address."); $("#email").focus(); return; }
     error($("#startError"), "");
     const label = btn.textContent;
@@ -76,23 +98,44 @@
       const { error: err } = await auth.client.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo(), shouldCreateUser: true } });
       if (err) throw err;
       lastEmail = email;
+      try { localStorage.setItem("pl_email", email); } catch {}
       $("#sentTo").textContent = email;
+      error($("#codeError"), "");
+      $("#code").value = "";
       show("vSent");
+      if (resending) { $("#resendNote").textContent = "Sent. Use the newest email: older links and codes stop working."; $("#resendNote").classList.remove("hidden"); }
+      else setTimeout(() => $("#code").focus(), 50);
     } catch (err) {
-      const wait = err.message.match(/after (\d+) seconds?/i);
-      const msg = wait
-        ? `For security, wait ${wait[1]} seconds before requesting another link.`
-        : /rate limit/i.test(err.message)
-          ? "We've hit our limit for sign-in emails right now. Try again in a little while, or continue with Google."
-          : err.message;
-      error($("#startError"), msg);
+      if (resending) { error($("#codeError"), friendly(err)); return; }
+      error($("#startError"), friendly(err));
       show("vStart");
     } finally {
       btn.disabled = false; btn.classList.remove("loading"); btn.textContent = label;
     }
   }
   $("#emailForm").addEventListener("submit", (e) => { e.preventDefault(); sendLink($("#emailBtn")); });
-  $("#resendBtn").addEventListener("click", () => { $("#email").value = lastEmail; sendLink($("#resendBtn")); });
+  $("#resendBtn").addEventListener("click", () => sendLink($("#resendBtn")));
+
+  // The code from the email: works even if the link was already opened (e.g. by an email
+  // scanner or on another device) or has been used.
+  $("#codeForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const token = $("#code").value.replace(/\D/g, "");
+    if (token.length < 6) { error($("#codeError"), "Enter the 6-digit code from the email."); $("#code").focus(); return; }
+    const btn = $("#codeBtn");
+    btn.disabled = true; btn.textContent = "Signing in…";
+    error($("#codeError"), "");
+    try {
+      const email = lastEmail || (() => { try { return localStorage.getItem("pl_email") || ""; } catch { return ""; } })();
+      const { error: err } = await auth.client.auth.verifyOtp({ email, token, type: "email" });
+      if (err) throw err;
+      route();
+    } catch (err) {
+      error($("#codeError"), /expired|invalid/i.test(err.message) ? "That code didn't work. Check you're using the newest email, or send a new code." : friendly(err));
+    } finally {
+      btn.disabled = false; btn.textContent = "Sign in";
+    }
+  });
   $("#otherEmail").addEventListener("click", () => { $("#email").value = ""; show("vStart"); });
 
   // Signup step

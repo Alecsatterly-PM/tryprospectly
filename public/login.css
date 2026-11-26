@@ -131,3 +131,7 @@
 .tv-match.m3 { bottom: -2%; }
 
 .tv-face, .auth-faces img { object-fit: cover; }
+.code-form { margin: 6px 0 4px; }
+.code-form input { font-size: 22px; letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
+#resendNote { margin-top: 10px; color: var(--muted); }
+#codeError { margin: 10px 0 14px; }
