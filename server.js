@@ -15,6 +15,8 @@ const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.json({ limit: "200kb" }));
 app.use(express.static(path.join(__dirname, "public")));
+// The app lives at /app; / is the marketing landing page.
+app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.html")));
 
 const runs = new Map();
 const memoryStore = {

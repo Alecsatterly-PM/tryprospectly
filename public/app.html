@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#141513" media="(prefers-color-scheme: dark)" />
+<title>Prospectly: AI candidate sourcing, pay per profile</title>
+<meta name="description" content="AI-powered candidate sourcing without the expensive subscriptions. Search smarter, discover qualified candidates and only pay for the profiles you need." />
+<link rel="canonical" href="https://tryprospectly.com/" />
+<meta property="og:site_name" content="Prospectly" />
+<meta property="og:title" content="Prospectly: AI candidate sourcing, pay per profile" />
+<meta property="og:description" content="AI-powered candidate sourcing without the expensive subscriptions. Search smarter, discover qualified candidates and only pay for the profiles you need." />
+<meta property="og:url" content="https://tryprospectly.com/" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%274%27 fill=%27%238c1d40%27/%3E%3Ctext x=%2732%27 y=%2746%27 font-family=%27Georgia,serif%27 font-size=%2740%27 font-weight=%27600%27 fill=%27white%27 text-anchor=%27middle%27%3EP%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+
+<header class="topbar glass-bar">
+  <a class="brand" href="/" aria-label="Prospectly home"><span class="mark" aria-hidden="true">P</span><span class="wordmark">Prospectly</span></a>
+  <div class="topbar-right">
+    <span id="modeBadge" class="pill warn hidden"></span>
+    <span id="creditsPill" class="pill hidden" title="Credits left to unlock profiles"></span>
+    <div class="menu-wrap">
+      <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menuPop">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="menu-pop hidden" id="menuPop">
+        <a href="/app">New search</a>
+        <a href="/admin.html">Search log</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="page-head">
+    <div class="crumb">Prospectly / Sourcing</div>
+    <h1>Sourcing</h1>
+    <p class="muted">AI-powered candidate sourcing without the expensive subscriptions. Search smarter, discover qualified candidates and only pay for the profiles you need.</p>
+    <ol class="page-steps" id="pageSteps">
+      <li data-ps="choose"><span>1</span>Choose req</li>
+      <li data-ps="brief"><span>2</span>Refine brief</li>
+      <li data-ps="review"><span>3</span>Review candidates</li>
+    </ol>
+  </section>
+
+  <!-- Search form -->
+  <section class="brief">
+
+    <!-- Step 1: where the job comes from -->
+    <div id="startPanel" class="group start">
+      <div class="seg seg-full" id="sourceSeg" role="tablist" aria-label="Start from">
+        <button type="button" data-v="workday" role="tab">Workday</button>
+        <button type="button" data-v="link" role="tab">Job link</button>
+        <button type="button" data-v="new" role="tab">New job</button>
+      </div>
+
+      <div class="src" id="src-workday">
+        <div class="src-head"><span class="flabel">Open requisitions</span><span class="tag" id="wdSample">Sample data</span></div>
+        <div id="reqList" class="req-list"><div class="muted sm">Loading requisitions…</div></div>
+      </div>
+
+      <div class="src hidden" id="src-link">
+        <label class="field">
+          <span class="flabel">Job posting link</span>
+          <input id="importUrl" type="url" inputmode="url" placeholder="https://careers.company.com/jobs/123" />
+          <span class="fhint">Works with most careers sites. We'll read the posting and fill in the form.</span>
+        </label>
+        <button type="button" id="importBtn" class="btn-primary btn-block">Import job</button>
+        <details class="paste" id="pasteBox">
+          <summary>Or paste the job description</summary>
+          <textarea id="importText" rows="6" placeholder="Paste the full posting: title, location, responsibilities, requirements."></textarea>
+          <button type="button" id="importTextBtn" class="btn-secondary btn-block">Use this text</button>
+        </details>
+        <p class="note err hidden" id="importError"></p>
+      </div>
+
+      <div class="src hidden" id="src-new">
+        <p class="note" style="margin-top:12px">Write a new job requisition from scratch. You can save time by starting from a Workday requisition or a job link instead.</p>
+        <button type="button" id="blankBtn" class="btn-primary btn-block">Start a new job</button>
+      </div>
+    </div>
+
+    <!-- Shown once a job is chosen -->
+    <div id="sourceBar" class="source-bar hidden">
+      <div class="source-info"><span class="source-kind" id="sourceKind"></span><span class="source-name" id="sourceName"></span></div>
+      <button type="button" id="changeSource" class="text-btn">Change</button>
+    </div>
+
+    <form id="jobForm" autocomplete="off" class="hidden">
+      <fieldset class="group">
+        <legend>Role</legend>
+        <label class="field">
+          <span class="flabel">Job title</span>
+          <input name="title" required placeholder="Director of Product Management" />
+        </label>
+        <label class="field">
+          <span class="flabel">What the job is</span>
+          <textarea name="description" rows="5" required placeholder="What they'll own, who they'll work with, what success looks like in year one."></textarea>
+        </label>
+        <label class="field">
+          <span class="flabel">Experience</span>
+          <input name="experience" placeholder="10+ years, people manager" />
+        </label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Location</legend>
+        <div class="seg seg-full" id="arrangementSeg" role="radiogroup" aria-label="Work arrangement">
+          <button type="button" data-v="onsite" role="radio">On-site</button>
+          <button type="button" data-v="hybrid" role="radio">Hybrid</button>
+          <button type="button" data-v="remote" role="radio">Remote</button>
+        </div>
+        <input type="hidden" name="arrangement" value="onsite" />
+        <label class="field">
+          <span class="flabel" id="locLabel">Office location</span>
+          <input name="location" placeholder="Lansdale, PA" />
+        </label>
+        <div class="field" id="radiusField">
+          <span class="flabel">Commute radius</span>
+          <div class="seg seg-full" id="radiusSeg" role="radiogroup" aria-label="Commute radius">
+            <button type="button" data-v="10" role="radio">10 mi</button>
+            <button type="button" data-v="20" role="radio">20 mi</button>
+            <button type="button" data-v="30" role="radio">30 mi</button>
+            <button type="button" data-v="50" role="radio">50 mi</button>
+          </div>
+          <input type="hidden" name="radius" value="20" />
+        </div>
+        <p class="note" id="locNote"></p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Requirements</legend>
+        <label class="field">
+          <span class="flabel">Must-haves</span>
+          <textarea name="mustHaves" rows="2" placeholder="HR tech, AI products, agile"></textarea>
+          <span class="fhint">Separate with commas. Missing one costs a candidate points.</span>
+        </label>
+        <label class="field">
+          <span class="flabel">Nice-to-haves</span>
+          <textarea name="niceToHaves" rows="2" placeholder="Recruiting background, startup experience"></textarea>
+        </label>
+        <label class="field">
+          <span class="flabel">Leave out</span>
+          <input name="exclusions" placeholder="Consultants, current employees of Acme" />
+        </label>
+      </fieldset>
+
+      <details class="group disclosure">
+        <summary><span>Company &amp; pay</span><span class="muted sm">Optional</span></summary>
+        <label class="field">
+          <span class="flabel">About the company</span>
+          <textarea name="company" rows="2" placeholder="Stage, size, industry, culture"></textarea>
+        </label>
+        <label class="field">
+          <span class="flabel">Compensation</span>
+          <input name="compensation" placeholder="$180–210k + bonus" />
+        </label>
+      </details>
+
+      <details class="group disclosure" id="weightsBox">
+        <summary><span>What matters most</span><span class="muted sm" id="weightsSummary"></span></summary>
+        <p class="fhint">Drag to change how much each factor counts. Missing a must-have costs <span id="penalty">15</span> points.</p>
+        <div id="weights" class="weights"></div>
+        <button type="button" id="resetWeights" class="text-btn">Reset to defaults</button>
+      </details>
+
+      <fieldset class="group">
+        <legend>Budget</legend>
+        <div class="stepper-row">
+          <div>
+            <div class="flabel">New profiles to unlock</div>
+            <div class="fhint" id="creditHint">1 credit each. Profiles you've unlocked before are free; set 0 to search only those.</div>
+          </div>
+          <div class="stepper" data-for="maxNew">
+            <button type="button" data-d="-1" aria-label="Fewer">−</button>
+            <input type="number" name="maxNew" min="0" max="100" value="10" inputmode="numeric" />
+            <button type="button" data-d="1" aria-label="More">+</button>
+          </div>
+        </div>
+        <div class="stepper-row">
+          <div><div class="flabel">Shortlist size</div></div>
+          <div class="stepper" data-for="shortlistSize">
+            <button type="button" data-d="-1" aria-label="Fewer">−</button>
+            <input type="number" name="shortlistSize" min="5" max="50" value="10" inputmode="numeric" />
+            <button type="button" data-d="1" aria-label="More">+</button>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="submit" id="runBtn" class="btn-primary">Find candidates</button>
+        <button type="button" id="clearBtn" class="text-btn">Start over</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Results -->
+  <section class="results" id="results">
+    <div id="empty" class="empty glass">
+      <div class="empty-mark" aria-hidden="true"></div>
+      <h3>Pick a job to get started</h3>
+      <p class="muted">Choose a Workday requisition, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.</p>
+    </div>
+
+    <div id="progress" class="glass progress hidden">
+      <ol class="steps" id="steps">
+        <li data-step="plan"><span class="dot"></span>Plan</li>
+        <li data-step="search"><span class="dot"></span>Search</li>
+        <li data-step="rank"><span class="dot"></span>Screen</li>
+        <li data-step="done"><span class="dot"></span>Shortlist</li>
+      </ol>
+      <div class="progress-now" id="progressTitle">Starting…</div>
+      <details class="progress-log"><summary>Details</summary><ol id="progressLog" class="log"></ol></details>
+    </div>
+
+    <div id="error" class="glass error hidden"></div>
+
+    <div class="seg view-seg hidden" id="viewSeg" role="tablist" aria-label="Results view">
+      <button type="button" data-v="shortlist" role="tab" class="on">Shortlist</button>
+      <button type="button" data-v="insights" role="tab">Market insights</button>
+    </div>
+
+    <section id="insights" class="insights hidden" aria-label="Market insights"></section>
+
+    <div id="resultsHead" class="results-head hidden">
+      <div>
+        <h2 id="resultsTitle">Shortlist</h2>
+        <div class="stat-row" id="resultsStats"></div>
+      </div>
+      <div class="toolbar">
+        <div class="seg" id="filterSeg">
+          <button data-f="all" class="on">All</button>
+          <button data-f="strong">Strong</button>
+          <button data-f="good">Good</button>
+          <button data-f="possible">Possible</button>
+          <button data-f="starred">Starred</button>
+        </div>
+        <button id="exportBtn" class="btn-secondary">Export CSV</button>
+      </div>
+    </div>
+
+    <div id="cards" class="cards"></div>
+
+    <details id="planBox" class="glass plan hidden">
+      <summary><strong>How the agent searched</strong><span class="muted" id="planSummary"></span></summary>
+      <div id="planBody"></div>
+    </details>
+  </section>
+</main>
+
+<script src="app.js"></script>
+<script src="assist.js"></script>
+<script src="insights.js"></script>
+</body>
+</html>

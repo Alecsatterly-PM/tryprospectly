@@ -2,3 +2,9 @@
   command = "npm install"
   publish = "public"
   functions = "netlify/functions"
+
+# The sourcing app lives at /app; / is the landing page.
+[[redirects]]
+  from = "/app"
+  to = "/app.html"
+  status = 200

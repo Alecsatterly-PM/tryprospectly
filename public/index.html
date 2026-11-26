@@ -16,246 +16,217 @@
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%274%27 fill=%27%238c1d40%27/%3E%3Ctext x=%2732%27 y=%2746%27 font-family=%27Georgia,serif%27 font-size=%2740%27 font-weight=%27600%27 fill=%27white%27 text-anchor=%27middle%27%3EP%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="landing.css" />
 </head>
-<body>
+<body class="landing">
 <div class="backdrop" aria-hidden="true"></div>
 
-<header class="topbar glass-bar">
+<header class="topbar glass-bar l-nav">
   <a class="brand" href="/" aria-label="Prospectly home"><span class="mark" aria-hidden="true">P</span><span class="wordmark">Prospectly</span></a>
-  <div class="topbar-right">
-    <span id="modeBadge" class="pill warn hidden"></span>
-    <span id="creditsPill" class="pill hidden" title="Credits left to unlock profiles"></span>
-    <div class="menu-wrap">
-      <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menuPop">
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="menu-pop hidden" id="menuPop">
-        <a href="/">New search</a>
-        <a href="/admin.html">Search log</a>
-      </nav>
-    </div>
-  </div>
+  <nav class="l-links" aria-label="Main">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <a class="l-btn l-btn-ink l-nav-cta" href="/app">Start sourcing</a>
 </header>
 
-<main class="layout">
-  <section class="page-head">
-    <div class="crumb">Prospectly / Sourcing</div>
-    <h1>Sourcing</h1>
-    <p class="muted">AI-powered candidate sourcing without the expensive subscriptions. Search smarter, discover qualified candidates and only pay for the profiles you need.</p>
-    <ol class="page-steps" id="pageSteps">
-      <li data-ps="choose"><span>1</span>Choose req</li>
-      <li data-ps="brief"><span>2</span>Refine brief</li>
-      <li data-ps="review"><span>3</span>Review candidates</li>
+<main>
+  <!-- Hero -->
+  <section class="l-hero">
+    <div class="l-hero-copy">
+      <p class="l-eyebrow">Candidate sourcing, pay per profile</p>
+      <h1>Find people who truly fit. Pay only for the profiles you unlock.</h1>
+      <p class="l-lede">AI-powered candidate sourcing without the expensive subscriptions. Search smarter, discover qualified candidates and only pay for the profiles you need.</p>
+      <div class="l-ctas">
+        <a class="l-btn l-btn-ink l-btn-lg" href="/app">Start sourcing</a>
+        <a class="l-btn l-btn-ghost l-btn-lg" href="#pricing">See pricing</a>
+      </div>
+      <ul class="l-proof" aria-label="Why Prospectly">
+        <li>No subscription</li>
+        <li>No contracts</li>
+        <li>Every feature in every package</li>
+      </ul>
+    </div>
+
+    <!-- Illustrative product preview (sample data) -->
+    <div class="l-hero-visual" aria-label="Example of a ranked candidate in Prospectly">
+      <div class="l-mock l-mock-back" aria-hidden="true"></div>
+      <div class="l-mock">
+        <div class="l-mock-top">
+          <span class="l-mock-label">Top 10 of 13 matches</span>
+          <span class="l-mock-chip">Within 20 mi of Lansdale, PA</span>
+        </div>
+        <div class="l-cand">
+          <div class="score v-strong" style="--p:91"><span>91</span></div>
+          <div>
+            <div class="name-row"><span class="name">Jordan M.</span><span class="verdict strong">strong</span></div>
+            <div class="role">Director of Product Management · <strong>HR tech scale-up</strong></div>
+            <div class="l-why">Leads AI matching products for recruiters; earlier product roles at two applicant-tracking companies.</div>
+          </div>
+        </div>
+        <div class="l-bars">
+          <div class="brow"><span class="bl">Current title <span class="bw">30%</span></span><span class="bar"><span style="width:95%" class="hi"></span></span><span class="bg">95</span></div>
+          <div class="brow"><span class="bl">Location <span class="bw">20%</span></span><span class="bar"><span style="width:100%" class="hi"></span></span><span class="bg">100</span></div>
+          <div class="brow"><span class="bl">Past titles <span class="bw">15%</span></span><span class="bar"><span style="width:88%" class="hi"></span></span><span class="bg">88</span></div>
+          <div class="brow"><span class="bl">Skills <span class="bw">10%</span></span><span class="bar"><span style="width:72%" class="mid"></span></span><span class="bg">72</span></div>
+        </div>
+        <div class="l-mock-foot"><span>Probe in the call: team size, agile practice</span><span class="l-mock-tag">1 credit</span></div>
+      </div>
+      <p class="l-caption">Illustration with sample data.</p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="l-section" id="how">
+    <div class="l-head">
+      <p class="l-eyebrow">How it works</p>
+      <h2>From req to ranked shortlist in minutes</h2>
+    </div>
+    <ol class="l-steps">
+      <li>
+        <span class="l-num">1</span>
+        <h3>Bring the req</h3>
+        <p>Pick an open requisition from Workday, paste a job posting link, or write a new brief. Prospectly fills in the title, location, must-haves and pay for you.</p>
+      </li>
+      <li>
+        <span class="l-num">2</span>
+        <h3>Prospectly searches and screens</h3>
+        <p>It plans the search the way a sharp recruiter would: real job titles, people who worked in your domain, and a commute radius around the office. Then it screens every profile against your brief.</p>
+      </li>
+      <li>
+        <span class="l-num">3</span>
+        <h3>Review, then unlock only who you need</h3>
+        <p>Get a ranked shortlist with a fit score, why each person matches and what to probe on a first call. You decide how many new profiles to unlock.</p>
+      </li>
     </ol>
   </section>
 
-  <!-- Search form -->
-  <section class="brief">
-
-    <!-- Step 1: where the job comes from -->
-    <div id="startPanel" class="group start">
-      <div class="seg seg-full" id="sourceSeg" role="tablist" aria-label="Start from">
-        <button type="button" data-v="workday" role="tab">Workday</button>
-        <button type="button" data-v="link" role="tab">Job link</button>
-        <button type="button" data-v="new" role="tab">New job</button>
-      </div>
-
-      <div class="src" id="src-workday">
-        <div class="src-head"><span class="flabel">Open requisitions</span><span class="tag" id="wdSample">Sample data</span></div>
-        <div id="reqList" class="req-list"><div class="muted sm">Loading requisitions…</div></div>
-      </div>
-
-      <div class="src hidden" id="src-link">
-        <label class="field">
-          <span class="flabel">Job posting link</span>
-          <input id="importUrl" type="url" inputmode="url" placeholder="https://careers.company.com/jobs/123" />
-          <span class="fhint">Works with most careers sites. We'll read the posting and fill in the form.</span>
-        </label>
-        <button type="button" id="importBtn" class="btn-primary btn-block">Import job</button>
-        <details class="paste" id="pasteBox">
-          <summary>Or paste the job description</summary>
-          <textarea id="importText" rows="6" placeholder="Paste the full posting: title, location, responsibilities, requirements."></textarea>
-          <button type="button" id="importTextBtn" class="btn-secondary btn-block">Use this text</button>
-        </details>
-        <p class="note err hidden" id="importError"></p>
-      </div>
-
-      <div class="src hidden" id="src-new">
-        <p class="note" style="margin-top:12px">Write a new job requisition from scratch. You can save time by starting from a Workday requisition or a job link instead.</p>
-        <button type="button" id="blankBtn" class="btn-primary btn-block">Start a new job</button>
-      </div>
+  <!-- Features -->
+  <section class="l-section" id="features">
+    <div class="l-head">
+      <p class="l-eyebrow">Features</p>
+      <h2>Built for recruiters who care about fit, not volume</h2>
     </div>
-
-    <!-- Shown once a job is chosen -->
-    <div id="sourceBar" class="source-bar hidden">
-      <div class="source-info"><span class="source-kind" id="sourceKind"></span><span class="source-name" id="sourceName"></span></div>
-      <button type="button" id="changeSource" class="text-btn">Change</button>
+    <div class="l-features">
+      <article class="l-feat">
+        <h3>Fit you can explain</h3>
+        <p>Every candidate is scored on current title, location, past roles, skills, education, experience and industry, with weights you control and the reasoning written out.</p>
+      </article>
+      <article class="l-feat">
+        <h3>Never pay twice for the same person</h3>
+        <p>Profiles you unlock go into your library. Later searches reuse them for free and only unlock people you haven't seen before.</p>
+      </article>
+      <article class="l-feat">
+        <h3>Market insights at no cost</h3>
+        <p>See how many people match, where they work now and before, typical tenure and skills, plus official salary ranges for the role and metro.</p>
+      </article>
+      <article class="l-feat">
+        <h3>Titles candidates actually use</h3>
+        <p>Made-up client titles find almost no one. Prospectly flags them before you search and suggests the titles people really put on their profiles.</p>
+      </article>
+      <article class="l-feat">
+        <h3>Commute-aware search</h3>
+        <p>Search within 10 to 50 miles of the office, not a whole metro area. For remote roles, location simply stops counting.</p>
+      </article>
+      <article class="l-feat">
+        <h3>Works with your reqs</h3>
+        <p>Start from a Workday requisition or any job posting link. Typo fixes and suggestions keep briefs clean as you type.</p>
+      </article>
     </div>
-
-    <form id="jobForm" autocomplete="off" class="hidden">
-      <fieldset class="group">
-        <legend>Role</legend>
-        <label class="field">
-          <span class="flabel">Job title</span>
-          <input name="title" required placeholder="Director of Product Management" />
-        </label>
-        <label class="field">
-          <span class="flabel">What the job is</span>
-          <textarea name="description" rows="5" required placeholder="What they'll own, who they'll work with, what success looks like in year one."></textarea>
-        </label>
-        <label class="field">
-          <span class="flabel">Experience</span>
-          <input name="experience" placeholder="10+ years, people manager" />
-        </label>
-      </fieldset>
-
-      <fieldset class="group">
-        <legend>Location</legend>
-        <div class="seg seg-full" id="arrangementSeg" role="radiogroup" aria-label="Work arrangement">
-          <button type="button" data-v="onsite" role="radio">On-site</button>
-          <button type="button" data-v="hybrid" role="radio">Hybrid</button>
-          <button type="button" data-v="remote" role="radio">Remote</button>
-        </div>
-        <input type="hidden" name="arrangement" value="onsite" />
-        <label class="field">
-          <span class="flabel" id="locLabel">Office location</span>
-          <input name="location" placeholder="Lansdale, PA" />
-        </label>
-        <div class="field" id="radiusField">
-          <span class="flabel">Commute radius</span>
-          <div class="seg seg-full" id="radiusSeg" role="radiogroup" aria-label="Commute radius">
-            <button type="button" data-v="10" role="radio">10 mi</button>
-            <button type="button" data-v="20" role="radio">20 mi</button>
-            <button type="button" data-v="30" role="radio">30 mi</button>
-            <button type="button" data-v="50" role="radio">50 mi</button>
-          </div>
-          <input type="hidden" name="radius" value="20" />
-        </div>
-        <p class="note" id="locNote"></p>
-      </fieldset>
-
-      <fieldset class="group">
-        <legend>Requirements</legend>
-        <label class="field">
-          <span class="flabel">Must-haves</span>
-          <textarea name="mustHaves" rows="2" placeholder="HR tech, AI products, agile"></textarea>
-          <span class="fhint">Separate with commas. Missing one costs a candidate points.</span>
-        </label>
-        <label class="field">
-          <span class="flabel">Nice-to-haves</span>
-          <textarea name="niceToHaves" rows="2" placeholder="Recruiting background, startup experience"></textarea>
-        </label>
-        <label class="field">
-          <span class="flabel">Leave out</span>
-          <input name="exclusions" placeholder="Consultants, current employees of Acme" />
-        </label>
-      </fieldset>
-
-      <details class="group disclosure">
-        <summary><span>Company &amp; pay</span><span class="muted sm">Optional</span></summary>
-        <label class="field">
-          <span class="flabel">About the company</span>
-          <textarea name="company" rows="2" placeholder="Stage, size, industry, culture"></textarea>
-        </label>
-        <label class="field">
-          <span class="flabel">Compensation</span>
-          <input name="compensation" placeholder="$180–210k + bonus" />
-        </label>
-      </details>
-
-      <details class="group disclosure" id="weightsBox">
-        <summary><span>What matters most</span><span class="muted sm" id="weightsSummary"></span></summary>
-        <p class="fhint">Drag to change how much each factor counts. Missing a must-have costs <span id="penalty">15</span> points.</p>
-        <div id="weights" class="weights"></div>
-        <button type="button" id="resetWeights" class="text-btn">Reset to defaults</button>
-      </details>
-
-      <fieldset class="group">
-        <legend>Budget</legend>
-        <div class="stepper-row">
-          <div>
-            <div class="flabel">New profiles to unlock</div>
-            <div class="fhint" id="creditHint">1 credit each. Profiles you've unlocked before are free; set 0 to search only those.</div>
-          </div>
-          <div class="stepper" data-for="maxNew">
-            <button type="button" data-d="-1" aria-label="Fewer">−</button>
-            <input type="number" name="maxNew" min="0" max="100" value="10" inputmode="numeric" />
-            <button type="button" data-d="1" aria-label="More">+</button>
-          </div>
-        </div>
-        <div class="stepper-row">
-          <div><div class="flabel">Shortlist size</div></div>
-          <div class="stepper" data-for="shortlistSize">
-            <button type="button" data-d="-1" aria-label="Fewer">−</button>
-            <input type="number" name="shortlistSize" min="5" max="50" value="10" inputmode="numeric" />
-            <button type="button" data-d="1" aria-label="More">+</button>
-          </div>
-        </div>
-      </fieldset>
-
-      <div class="actions">
-        <button type="submit" id="runBtn" class="btn-primary">Find candidates</button>
-        <button type="button" id="clearBtn" class="text-btn">Start over</button>
-      </div>
-    </form>
   </section>
 
-  <!-- Results -->
-  <section class="results" id="results">
-    <div id="empty" class="empty glass">
-      <div class="empty-mark" aria-hidden="true"></div>
-      <h3>Pick a job to get started</h3>
-      <p class="muted">Choose a Workday requisition, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.</p>
-    </div>
-
-    <div id="progress" class="glass progress hidden">
-      <ol class="steps" id="steps">
-        <li data-step="plan"><span class="dot"></span>Plan</li>
-        <li data-step="search"><span class="dot"></span>Search</li>
-        <li data-step="rank"><span class="dot"></span>Screen</li>
-        <li data-step="done"><span class="dot"></span>Shortlist</li>
-      </ol>
-      <div class="progress-now" id="progressTitle">Starting…</div>
-      <details class="progress-log"><summary>Details</summary><ol id="progressLog" class="log"></ol></details>
-    </div>
-
-    <div id="error" class="glass error hidden"></div>
-
-    <div class="seg view-seg hidden" id="viewSeg" role="tablist" aria-label="Results view">
-      <button type="button" data-v="shortlist" role="tab" class="on">Shortlist</button>
-      <button type="button" data-v="insights" role="tab">Market insights</button>
-    </div>
-
-    <section id="insights" class="insights hidden" aria-label="Market insights"></section>
-
-    <div id="resultsHead" class="results-head hidden">
-      <div>
-        <h2 id="resultsTitle">Shortlist</h2>
-        <div class="stat-row" id="resultsStats"></div>
+  <!-- Comparison -->
+  <section class="l-section">
+    <div class="l-compare">
+      <div class="l-col l-col-them">
+        <h3>Typical sourcing subscriptions</h3>
+        <ul>
+          <li>Annual seat licenses whether you hire or not</li>
+          <li>Best features locked behind higher tiers</li>
+          <li>Keyword searches that bury the right people</li>
+          <li>Contracts and renewals to manage</li>
+        </ul>
       </div>
-      <div class="toolbar">
-        <div class="seg" id="filterSeg">
-          <button data-f="all" class="on">All</button>
-          <button data-f="strong">Strong</button>
-          <button data-f="good">Good</button>
-          <button data-f="possible">Possible</button>
-          <button data-f="starred">Starred</button>
-        </div>
-        <button id="exportBtn" class="btn-secondary">Export CSV</button>
+      <div class="l-col l-col-us">
+        <h3>Prospectly</h3>
+        <ul>
+          <li>Buy profiles when you need them</li>
+          <li>Every feature in every package</li>
+          <li>AI screening with the reasoning behind each match</li>
+          <li>No contracts and no mandatory subscription</li>
+        </ul>
       </div>
     </div>
+  </section>
 
-    <div id="cards" class="cards"></div>
+  <!-- Pricing -->
+  <section class="l-section" id="pricing">
+    <div class="l-head">
+      <p class="l-eyebrow">Pricing</p>
+      <h2>Simple packages. Pay for profiles, not seats.</h2>
+      <p class="l-sub">A profile is one candidate you unlock. Searching, screening, market insights and profiles you've already unlocked don't use any.</p>
+    </div>
+    <div class="l-prices">
+      <article class="l-price">
+        <h3>Starter</h3>
+        <div class="l-amount">$19</div>
+        <div class="l-qty">25 profiles</div>
+        <div class="l-per">$0.76 per profile</div>
+        <a class="l-btn l-btn-ghost" href="/app">Get Starter</a>
+      </article>
+      <article class="l-price l-price-pop">
+        <span class="l-badge">Most popular</span>
+        <h3>Professional</h3>
+        <div class="l-amount">$69</div>
+        <div class="l-qty">100 profiles</div>
+        <div class="l-per">$0.69 per profile</div>
+        <a class="l-btn l-btn-ink" href="/app">Get Professional</a>
+      </article>
+      <article class="l-price">
+        <h3>Agency</h3>
+        <div class="l-amount">$149</div>
+        <div class="l-qty">250 profiles</div>
+        <div class="l-per">$0.60 per profile</div>
+        <a class="l-btn l-btn-ghost" href="/app">Get Agency</a>
+      </article>
+      <article class="l-price">
+        <h3>Power Sourcer</h3>
+        <div class="l-amount">$299</div>
+        <div class="l-qty">500 profiles</div>
+        <div class="l-per">$0.60 per profile</div>
+        <a class="l-btn l-btn-ghost" href="/app">Get Power Sourcer</a>
+      </article>
+    </div>
+    <p class="l-note">All packages include the same functionality. No feature gating, no contracts and no mandatory subscription.</p>
+  </section>
 
-    <details id="planBox" class="glass plan hidden">
-      <summary><strong>How the agent searched</strong><span class="muted" id="planSummary"></span></summary>
-      <div id="planBody"></div>
-    </details>
+  <!-- FAQ -->
+  <section class="l-section l-faq" id="faq">
+    <div class="l-head">
+      <p class="l-eyebrow">FAQ</p>
+      <h2>Questions recruiters ask</h2>
+    </div>
+    <details><summary>What counts as a profile?</summary><p>One candidate you unlock. Planning the search, screening, scoring and market insights are included. You choose how many new profiles each search may unlock, including zero to search only your library.</p></details>
+    <details><summary>Do I pay again if the same person shows up in another search?</summary><p>No. Every profile you unlock is saved to your library and reused for free in later searches.</p></details>
+    <details><summary>Is there a subscription or contract?</summary><p>No. Buy a package when you need profiles. Every package has the same features.</p></details>
+    <details><summary>How does Prospectly decide who fits?</summary><p>It reads your brief, searches for people with the right titles, domain experience and location, then scores each person on the factors you weight, with a written explanation and gaps to probe.</p></details>
+    <details><summary>Where does salary data come from?</summary><p>From official US Bureau of Labor Statistics wage data for the role's occupation in the job's metro area, with the source and year shown.</p></details>
+    <details><summary>Can I start from my ATS?</summary><p>Yes. Pick a Workday requisition, import any job posting link, or write a new brief from scratch.</p></details>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="l-final">
+    <h2>Your next great hire is already out there.</h2>
+    <p>Describe the role and get a ranked shortlist, with no subscription to sign.</p>
+    <a class="l-btn l-btn-ink l-btn-lg" href="/app">Start sourcing</a>
   </section>
 </main>
 
-<script src="app.js"></script>
-<script src="assist.js"></script>
-<script src="insights.js"></script>
+<footer class="l-footer">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true">P</span><span class="wordmark">Prospectly</span></a>
+  <span class="muted">© 2026 Prospectly · tryprospectly.com</span>
+</footer>
 </body>
 </html>

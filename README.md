@@ -9,6 +9,10 @@ who truly fit, screens every profile with Claude, and ranks a shortlist with the
 pay only for the new profiles you unlock; profiles you've unlocked before are reused for free, and market insights
 cost nothing.
 
+- `/` is the marketing landing page (hero, how it works, features, pricing, FAQ): `public/index.html`, `public/landing.css`.
+- `/app` is the sourcing app: `public/app.html` (Netlify serves it via a rewrite in `netlify.toml`).
+- `/admin.html` is the search log.
+
 ## The Problem
 
 Recruiters live in boolean search. Every day, they build long strings of AND/OR/NOT logic to find candidates across sourcing platforms — and it's one of the most painful parts of the job.
