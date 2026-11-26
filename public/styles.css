@@ -1174,3 +1174,13 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 @keyframes pv-glow { 0%, 100% { opacity: .45; scale: .9; } 45%, 60% { opacity: 1; scale: 1.08; } }
 @media (max-width: 640px) { .pv { transform: scale(.8); margin: 6px auto -14px; } }
 @media (prefers-reduced-motion: reduce) { .pv-ring, .pv-slot img, .pv-pulse { animation: none !important; } .pv-slot img { opacity: 1; } }
+
+/* The whole card summary opens the full profile. */
+.card .card-main { cursor: pointer; }
+.card .card-main :is(button, a) { cursor: pointer; }
+@media (hover: hover) { .card:not(.open) .card-main:hover .more { text-decoration: underline; text-underline-offset: 3px; } }
+.card-foot .more { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; }
+.more .chev { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+.card.open .more .chev { transform: translateY(1px) rotate(-135deg); }
+.card .card-main { -webkit-tap-highlight-color: transparent; transition: background-color .15s; }
+.card .card-main:active:not(:has(button:active, a:active)) { background-color: color-mix(in srgb, var(--text) 3%, transparent); }

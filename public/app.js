@@ -871,7 +871,7 @@ function cardHtml(s) {
           <button class="add-proj ${inProject ? "on" : ""}" data-act="add" title="${inProject ? "Remove from this job's project" : "Add to this job's project"}">${addBtn(inProject)}</button>
           <span class="grow"></span>
           ${links}
-          <button class="text-btn more" data-act="details" aria-expanded="false">Details</button>
+          <button class="text-btn more" data-act="details" aria-expanded="false">Full profile<span class="chev" aria-hidden="true"></span></button>
         </div>
       </div>
     </div>
@@ -926,16 +926,33 @@ function detailsHtml(p, ct) {
     <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to unlock their personal email or mobile</span>`}</div>`;
 }
 
+// Open or close a card's full profile.
+function toggleDetails(card, open) {
+  const d = card.querySelector(".card-details");
+  const show = open ?? d.classList.contains("hidden");
+  d.classList.toggle("hidden", !show);
+  card.classList.toggle("open", show);
+  const btn = card.querySelector('[data-act="details"]');
+  btn.innerHTML = `${show ? "Hide profile" : "Full profile"}<span class="chev" aria-hidden="true"></span>`;
+  btn.setAttribute("aria-expanded", String(show));
+}
+
 $("#cards").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-act]");
-  if (!btn) return;
+  if (!btn) {
+    // Tapping anywhere else on the card's summary opens the full profile. Links, form fields,
+    // the note box and text being selected are left alone.
+    const card = e.target.closest(".card");
+    if (!card || !e.target.closest(".card-main")) return;
+    if (e.target.closest("a, input, textarea, select, label, .card-note")) return;
+    if (String(window.getSelection?.() || "").trim()) return;
+    toggleDetails(card);
+    return;
+  }
   const card = btn.closest(".card");
   const id = card.dataset.id;
   if (btn.dataset.act === "details") {
-    const d = card.querySelector(".card-details");
-    d.classList.toggle("hidden");
-    btn.textContent = d.classList.contains("hidden") ? "Details" : "Hide details";
-    btn.setAttribute("aria-expanded", String(!d.classList.contains("hidden")));
+    toggleDetails(card);
   } else if (btn.dataset.act === "reach") {
     const s = lastResult?.shortlist.find((x) => x.profile.id === id);
     if (s) window.openReachOut?.({ candidateId: id, projectId: lastResult?.account?.projectId || load("projectId", null), name: s.profile.name, title: s.profile.title, company: s.profile.company, linkedin: s.contact?.linkedin, contact: s.contact });
