@@ -14,7 +14,7 @@ async function mapLimit<T>(items: T[], limit: number, fn: (x: T) => Promise<void
 }
 
 export default async (req: Request) => {
-  const token = Netlify.env.get("SUPABASE_SECRET_KEY");
+  const token = Netlify.env.get("SUPABASE_SECRET_KEY") || Netlify.env.get("supabase");
   if (!token || req.headers.get("x-migrate-token") !== token) return;
   const status = supabaseStore("migration");
   const report: Record<string, any> = { startedAt: new Date().toISOString(), stores: {} };
