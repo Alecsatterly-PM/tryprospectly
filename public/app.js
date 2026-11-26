@@ -187,7 +187,7 @@ function showChooser(tab) {
   selectSourceTab(tab || "ats");
   setPageStep("choose");
   $("#empty h3").textContent = "Pick a job to get started";
-  $("#empty p").textContent = "Pick one of your open jobs, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to probe in a first call.";
+  $("#empty p").textContent = "Pick one of your open jobs, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to ask them about.";
 }
 function showForm(source) {
   // A different job means the last search's results no longer apply.
@@ -208,7 +208,7 @@ function showForm(source) {
   updateLocationUI();
   setPageStep("brief"); // a newly chosen job starts at the brief, even if older results exist
   $("#empty h3").textContent = "Review the brief, then find candidates";
-  $("#empty p").textContent = "Check the title, location and must-haves. Each candidate comes back with a fit score, why they match, and what to probe in a first call.";
+  $("#empty p").textContent = "Check the title, location and must-haves. Each candidate comes back with a fit score, why they match, and what to ask them about.";
 }
 function selectSourceTab(v) {
   syncSeg("#sourceSeg", v);
@@ -889,7 +889,7 @@ function cardHtml(s) {
       ${breakdownHtml(e)}
       <div class="sg">
         <div class="pos"><h5>Strengths</h5><ul>${e.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-        <div class="neg"><h5>Probe in the call</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">Nothing noted</span>`}</div>
+        <div class="neg"><h5>Gaps to ask about</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">No gaps found</span>`}</div>
       </div>
       ${detailsHtml(p, ct)}
     </div>
