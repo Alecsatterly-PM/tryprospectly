@@ -138,7 +138,7 @@ password; set `ADMIN_PASSCODE` in Netlify to require an extra passcode for it.
   read from PDL's response headers and shown in the form.
 - **You never pay for the same profile twice.** Every profile bought from PDL is saved (Netlify Blobs
   store `pdl-profiles`; `.data/` locally). Each search first reuses saved profiles that match, then
-  buys only what's missing, sending every saved id with a relevant title to PDL as an exclusion. If
+  buys only what's missing, sending saved ids with a relevant title to PDL as exclusions (up to PDL's limit of 1,000 per query). If
   saved profiles already fill a healthy pool (at least 2× the shortlist), no PDL call is made.
   Results show which candidates were reused (Saved) and which were bought (New), plus the credits used.
   Saved profiles older than `PROFILE_CACHE_MAX_AGE_DAYS` (default 365) are ignored.
