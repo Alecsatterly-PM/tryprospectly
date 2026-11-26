@@ -1,2 +1,19 @@
-Avatars generated with DiceBear (https://www.dicebear.com) using the "Notionists" style by Zoish
-(https://heyzoish.gumroad.com/l/notionists), licensed CC0 1.0. Illustrations, not real people.
+Portrait photos from Unsplash (https://unsplash.com), used under the Unsplash License
+(https://unsplash.com/license): free for commercial use, no attribution required.
+They are stock photos shown as sample profiles with made-up names, not Prospectly candidates.
+
+Files and their Unsplash source images (https://images.unsplash.com/<id>):
+  p1.jpg  photo-1494790108377-be9c29b29330
+  p2.jpg  photo-1507003211169-0a1dd7228f2d
+  p3.jpg  photo-1438761681033-6461ffad8d80
+  p4.jpg  photo-1500648767791-00dcc994a43e
+  p5.jpg  photo-1531123897727-8f129e1688ce
+  p6.jpg  photo-1519085360753-af0119f7cbe7
+  p7.jpg  photo-1580489944761-15a19d654956
+  p8.jpg  photo-1506794778202-cad84cf45f1d
+  p9.jpg  photo-1544005313-94ddf0286df2
+  p10.jpg  photo-1560250097-0b93528c311a
+  p11.jpg  photo-1573497019940-1c28c88b4f3e
+  p12.jpg  photo-1522075469751-3a6694fb2f61
+  p13.jpg  photo-1607746882042-944635dfe10e
+  p14.jpg  photo-1534528741775-53994a69daeb
