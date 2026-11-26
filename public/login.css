@@ -62,53 +62,6 @@
     color: #f4f1ea; min-height: 620px; padding: 32px 40px 28px;
   }
 }
-.tv-stage { position: relative; width: 100%; max-width: 560px; aspect-ratio: 1 / 0.86; margin: 0 auto; }
-.tv-ring { position: absolute; left: 50%; top: 48%; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.14); transform: translate(-50%, -50%); }
-.tv-ring.r1 { width: 72%; aspect-ratio: 1; }
-.tv-ring.r2 { width: 100%; aspect-ratio: 1; border-color: rgba(255,255,255,0.08); }
-.tv-spin { position: absolute; inset: 0; animation: tv-orbit 46s linear infinite; }
-.tv-spin.rev { animation-duration: 70s; animation-direction: reverse; }
-.tv-slot { position: absolute; inset: 0; transform: rotate(var(--a)); }
-.tv-pin { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%) rotate(calc(-1 * var(--a))); }
-.tv-face { width: 64px; height: 64px; border-radius: 50%; display: block; background: #fff; box-shadow: 0 10px 24px rgba(0,0,0,0.35), 0 0 0 3px rgba(255,255,255,0.9); }
-.tv-face.sm { width: 48px; height: 48px; opacity: .9; }
-.tv-face.xs { width: 40px; height: 40px; box-shadow: none; }
-/* Counter-rotate so faces stay upright while the ring turns. */
-.tv-pin .tv-face { animation: tv-upright 46s linear infinite; }
-.tv-spin.rev .tv-pin .tv-face { animation-duration: 70s; animation-direction: reverse; }
-@keyframes tv-orbit { to { transform: rotate(360deg); } }
-@keyframes tv-upright { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
-.tv-core {
-  position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%); width: 210px; padding: 16px 18px; border-radius: 20px; text-align: center;
-  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: rgba(244,241,234,0.75);
-}
-.tv-core b { color: #fff; font-size: 16px; letter-spacing: -0.01em; }
-.tv-core-k { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #ef8fa9; }
-.tv-scan { margin-top: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: rgba(244,241,234,0.85); }
-.tv-scan i { width: 8px; height: 8px; border-radius: 50%; background: #7ee2a8; box-shadow: 0 0 0 0 rgba(126,226,168,.6); animation: tv-pulse 1.8s ease-out infinite; }
-@keyframes tv-pulse { 0% { box-shadow: 0 0 0 0 rgba(126,226,168,.55); } 100% { box-shadow: 0 0 0 10px rgba(126,226,168,0); } }
-.tv-match {
-  position: absolute; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 16px; min-width: 210px;
-  background: #fbfaf7; color: #151515; box-shadow: 0 18px 40px rgba(0,0,0,0.35); opacity: 0; transform: translateY(10px) scale(.96);
-  animation: tv-pop 9s ease-in-out infinite;
-}
-.tv-match span { display: flex; flex-direction: column; line-height: 1.25; }
-.tv-match b { font-size: 14px; }
-.tv-match small { font-size: 12px; color: #6b675f; }
-.tv-match em { margin-left: auto; font-style: normal; font-weight: 800; font-size: 14px; color: #1f8a4c; background: rgba(42,157,63,.12); border-radius: 999px; padding: 4px 9px; }
-.tv-match.m1 { right: 0; top: 6%; animation-delay: 0s; }
-.tv-match.m2 { left: -2%; top: 58%; animation-delay: 3s; }
-.tv-match.m3 { right: 4%; bottom: 0; animation-delay: 6s; }
-@keyframes tv-pop {
-  0%, 4% { opacity: 0; transform: translateY(10px) scale(.96); }
-  10%, 58% { opacity: 1; transform: translateY(0) scale(1); }
-  66%, 100% { opacity: 0; transform: translateY(-6px) scale(.98); }
-}
-.tv-copy { margin-top: 18px; text-align: center; }
-.tv-copy h2 { margin: 0; font-size: 30px; letter-spacing: -0.03em; color: #fff; }
-.tv-copy p { margin: 8px auto 0; max-width: 420px; color: rgba(244,241,234,0.72); font-size: 15px; line-height: 1.5; }
-.tv-credit { position: absolute; bottom: 12px; right: 18px; margin: 0; font-size: 11px; color: rgba(244,241,234,0.38); }
 
 /* Phones and tablets: a drifting row of faces above the card */
 .auth-faces { display: flex; justify-content: center; margin: 0 auto 18px; padding: 4px 0; overflow: hidden; width: 100%; max-width: 440px;
@@ -116,19 +69,12 @@
 .auth-faces img { width: 46px; height: 46px; border-radius: 50%; margin-left: -10px; flex: none; box-shadow: 0 0 0 3px var(--bg, #f3f2ee); animation: tv-bob 4.5s ease-in-out infinite; }
 .auth-faces img:nth-child(2n) { animation-delay: -1.5s; }
 .auth-faces img:nth-child(3n) { animation-delay: -3s; }
-@keyframes tv-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (min-width: 1040px) { .auth-faces { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .tv-spin, .tv-pin .tv-face, .auth-faces img, .tv-scan i { animation: none !important; }
   .tv-match { animation: none !important; opacity: 1; transform: none; }
 }
-.tv-stage { max-width: 520px; margin-bottom: 36px; }
-.tv-ring.r2 { width: 92%; }
-.tv-copy { position: relative; z-index: 3; }
-.tv-match { z-index: 2; }
-.tv-match.m2 { left: 0; top: auto; bottom: 14%; }
-.tv-match.m3 { bottom: -2%; }
 
 .tv-face, .auth-faces img { object-fit: cover; }
 .code-form { margin: 6px 0 4px; }
