@@ -1,11 +1,19 @@
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { withAuth } from "../../lib/auth.js";
-import { listProjects, getProject } from "../../lib/accounts.js";
+import { listProjects, getProject, setShortlisted } from "../../lib/accounts.js";
 
-// GET -> this user's sourcing projects.  GET ?id=<run> -> one project with its candidates.
+// GET -> this user's projects.  GET ?id=<project> -> one project with its candidates.
+// POST { projectId, candidateId, add, note } -> add to / remove from the project's shortlist.
 export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
   const store = getStore({ name: "accounts", consistency: "strong" });
+  if (req.method === "POST") {
+    try {
+      return Response.json(await setShortlisted(store, user, (await req.json().catch(() => ({}))) || {}));
+    } catch (err: any) {
+      return Response.json({ error: err?.message || "Couldn't update the project." }, { status: err?.status || 500 });
+    }
+  }
   const id = new URL(req.url).searchParams.get("id");
   if (id) {
     if (!/^[\w-]{8,64}$/.test(id)) return Response.json({ error: "Invalid project." }, { status: 400 });
@@ -15,4 +23,4 @@ export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
   return Response.json({ projects: await listProjects(store, user) }, { headers: { "Cache-Control": "no-store" } });
 });
 
-export const config: Config = { path: "/api/me/projects", method: "GET" };
+export const config: Config = { path: "/api/me/projects", method: ["GET", "POST"] };

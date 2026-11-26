@@ -40,7 +40,7 @@
   <section class="cx-head">
     <div class="crumb">Prospectly / Candidates</div>
     <h1>Candidates</h1>
-    <p class="muted">Everyone you've unlocked is saved to your account for good, grouped by the search that found them.</p>
+    <p class="muted">Everyone you've unlocked is saved here for good. Projects hold the candidates you added for each job, with your notes.</p>
   </section>
 
   <div class="cx-bar">
@@ -72,6 +72,10 @@
   <section id="vProject" class="cx-view hidden">
     <button type="button" class="text-btn cx-back" id="backToProjects">‹ All projects</button>
     <div id="projectHead" class="cx-project-head"></div>
+    <div class="seg cx-pseg" id="projectSeg" role="tablist" aria-label="Project candidates">
+      <button type="button" data-v="added" role="tab">Added to project <span class="cx-count" id="countAdded"></span></button>
+      <button type="button" data-v="results" role="tab">All results <span class="cx-count" id="countResults"></span></button>
+    </div>
     <div id="projectList2" class="cx-list"></div>
   </section>
 </main>

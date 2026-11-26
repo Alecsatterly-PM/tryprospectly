@@ -13,7 +13,7 @@ import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 import { expressAuth } from "./lib/auth.js";
 import { canSee, publicRun } from "./lib/runs.js";
-import { getAccount, publicAccount, listProjects, getProject, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
+import { getAccount, publicAccount, listProjects, getProject, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
 import { getUserState, patchUserState } from "./lib/user-state.js";
 
 const app = express();
@@ -62,6 +62,9 @@ app.get("/api/me/account", async (req, res) => res.json(publicAccount(await getA
 app.get("/api/me/projects", async (req, res) => {
   if (req.query.id) { const p = await getProject(accountsStore(), req.user, String(req.query.id)); return p ? res.json(p) : res.status(404).json({ error: "Not found." }); }
   res.json({ projects: await listProjects(accountsStore(), req.user) });
+});
+app.post("/api/me/projects", async (req, res) => {
+  try { res.json(await setShortlisted(accountsStore(), req.user, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
 app.get("/api/me/candidates", async (req, res) => {
   if (req.query.id) { const c = await getCandidate(accountsStore(), req.user, String(req.query.id)); return c ? res.json(c) : res.status(404).json({ error: "Not found." }); }

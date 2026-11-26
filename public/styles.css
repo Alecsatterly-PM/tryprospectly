@@ -963,3 +963,17 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
   .page-steps li { font-size: 12px; }
 }
 @media (max-width: 980px) { .layout[data-step="choose"] #results { display: none; } }
+
+/* Add to project + note */
+.card-actions .add-proj { font-weight: 600; }
+.card-actions .add-proj.on { background: var(--accent) !important; color: #fff !important; border-color: transparent !important; }
+.card-actions .add-proj.on .ico { stroke: #fff; }
+.card-note { margin: 0 22px 18px; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); }
+@media (max-width: 640px) { .card-note { margin: 0 14px 14px; } }
+.note-label { display: block; font-size: 13px; font-weight: 650; color: var(--accent); margin-bottom: 8px; }
+.note-label .muted { font-weight: 500; }
+.note-row { display: flex; gap: 8px; align-items: flex-start; }
+.note-row textarea { flex: 1; min-width: 0; min-height: 46px; resize: vertical; background: var(--glass-strong); }
+.note-row .btn-secondary { flex: none; padding: 10px 14px; font-size: 13.5px; }
+@media (max-width: 480px) { .note-row { flex-direction: column; align-items: stretch; } }
+.note-status { margin-top: 6px; min-height: 1em; }

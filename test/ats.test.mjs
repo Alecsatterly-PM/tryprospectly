@@ -79,3 +79,25 @@ test("accounts: charge once per candidate per account, never twice", async () =>
   assert.equal(g.balance, 12);
   assert.deepEqual([...(await acc.ownedIds(store, { id: "other" }))], []);
 });
+
+test("projects: searches for one job share a project; add with a note", async () => {
+  const acc = await import("../lib/accounts.js");
+  const m = new Map();
+  const store = { get: async (k) => m.get(k) ?? null, setJSON: async (k, v) => void m.set(k, v), list: async () => ({ blobs: [] }) };
+  const user = { id: "u2", email: "x@example.com" };
+  const item = (id, score) => ({ rank: 1, profile: { id, name: id, skills: [] }, contact: {}, evaluation: { fit_score: score, verdict: "good", headline: "" } });
+  const projectId = "proj-12345678";
+  await acc.recordSearch(store, user, { runId: "run-a1b2c3d4", projectId, job: { title: "PM" }, result: { shortlist: [item("a", 70), item("b", 80)], stats: {} } });
+  await acc.recordSearch(store, user, { runId: "run-e5f6g7h8", projectId, job: { title: "PM" }, result: { shortlist: [item("c", 75)], stats: {} } });
+  assert.equal((await acc.listProjects(store, user)).length, 1);
+  await acc.setShortlisted(store, user, { projectId, candidateId: "b", add: true, note: "Great fit" });
+  const p = await acc.getProject(store, user, projectId);
+  assert.equal(p.items.length, 3);
+  assert.equal(p.searches, 2);
+  assert.equal(p.shortlisted.b.note, "Great fit");
+  assert.equal((await acc.listProjects(store, user))[0].shortlisted, 1);
+  assert.equal((await acc.getCandidate(store, user, "b")).projects[0].note, "Great fit");
+  await acc.setShortlisted(store, user, { projectId, candidateId: "b", add: false });
+  assert.equal(Object.keys((await acc.getProject(store, user, projectId)).shortlisted).length, 0);
+  await assert.rejects(acc.setShortlisted(store, user, { projectId, candidateId: "zzz", add: true }), /isn't in this project/);
+});

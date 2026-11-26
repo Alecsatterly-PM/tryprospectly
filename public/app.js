@@ -15,7 +15,8 @@ let flushTimer = null;
 
 let lastResult = null;
 let filter = "all";
-let starred = new Set(load(STAR_KEY, []));
+// Candidates the recruiter added to this job's project, with their notes: id -> { note }.
+let added = new Map();
 
 function load(key, fallback) {
   const v = STATE[STATE_NAMES[key] || key];
@@ -190,7 +191,13 @@ function showChooser(tab) {
 }
 function showForm(source) {
   // A different job means the last search's results no longer apply.
-  if (JSON.stringify(source) !== JSON.stringify(currentSource)) save("lastRunId", null);
+  // A different job means the last search's results no longer apply, and it's a new project.
+  if (JSON.stringify(source) !== JSON.stringify(currentSource)) {
+    save("lastRunId", null);
+    save("projectId", crypto.randomUUID());
+    added = new Map();
+  }
+  if (!load("projectId", null)) save("projectId", crypto.randomUUID());
   currentSource = source;
   save(SOURCE_KEY, source);
   $("#sourceKind").textContent = source.kind;
@@ -558,7 +565,7 @@ form.addEventListener("submit", async (e) => {
   const job = readForm();
   if (currentSource) job.source = currentSource.ref || (currentSource.id ? `Workday ${currentSource.id}` : currentSource.kind);
   const mn = job.maxNew === "" || job.maxNew == null ? NaN : Number(job.maxNew);
-  const options = { maxNew: Number.isFinite(mn) ? Math.max(0, Math.min(100, Math.round(mn))) : 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };
+  const options = { projectId: load("projectId", null), maxNew: Number.isFinite(mn) ? Math.max(0, Math.min(100, Math.round(mn))) : 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };
   delete job.maxNew; delete job.shortlistSize; delete job.poolSize;
 
   setRunning(true);
@@ -662,6 +669,7 @@ function handleEvent(evt) {
       $("#progress").classList.add("done");
       $("#progressTitle").textContent = `Done in ${(evt.stats.ms / 1000).toFixed(0)} seconds`;
       renderPlan(evt.plan, evt.queries || []);
+      loadProjectShortlist();
       if (evt.account) showCredits(evt.account.balance);
       renderResults();
       if (!restoring && matchMedia("(max-width: 980px)").matches) $("#resultsHead").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -772,7 +780,7 @@ function renderResults() {
   $("#resultsStats").innerHTML = chipsHtml.join("");
   if (lastResult.account) showCredits(lastResult.account.balance);
   const items = shortlist.filter((s) =>
-    filter === "all" ? true : filter === "starred" ? starred.has(s.profile.id) : s.evaluation.verdict === filter);
+    filter === "all" ? true : filter === "added" ? added.has(s.profile.id) : s.evaluation.verdict === filter);
   $("#cards").innerHTML = items.length ? items.map(cardHtml).join("") : `<p class="muted" style="padding:0 6px">No candidates in this filter.</p>`;
 }
 
@@ -794,15 +802,18 @@ const ICON = {
   pin: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   clock: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   building: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/></svg>',
+  plus: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   star: '<svg class="ico" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   starOn: '<svg class="ico fill" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   link: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
 };
-const starBtn = (on) => `${on ? ICON.starOn : ICON.star}${on ? "Starred" : "Star"}`;
+const addBtn = (on) => (on ? `${ICON.check}In project` : `${ICON.plus}Add to project`);
 
 function cardHtml(s) {
   const { evaluation: e, profile: p, contact: ct } = s;
-  const isStar = starred.has(p.id);
+  const inProject = added.has(p.id);
+  const note = added.get(p.id)?.note || "";
   const links = [
     ct.linkedin && `<a href="${esc(ct.linkedin)}" target="_blank" rel="noopener">${ICON.link}LinkedIn</a>`,
     ct.github && `<a href="${esc(ct.github)}" target="_blank" rel="noopener">${ICON.link}GitHub</a>`,
@@ -838,10 +849,18 @@ function cardHtml(s) {
         </div>
       </div>
       <div class="card-actions">
-        <button class="star ${isStar ? "on" : ""}" data-act="star">${starBtn(isStar)}</button>
+        <button class="add-proj ${inProject ? "on" : ""}" data-act="add" title="${inProject ? "Remove from this job's project" : "Add to this job's project"}">${addBtn(inProject)}</button>
         ${links}
         <button data-act="details">Full profile</button>
       </div>
+    </div>
+    <div class="card-note ${inProject ? "" : "hidden"}">
+      <label class="note-label" for="note-${esc(p.id)}">Note for your project <span class="muted">(optional)</span></label>
+      <div class="note-row">
+        <textarea id="note-${esc(p.id)}" rows="2" maxlength="1000" placeholder="Why this candidate? e.g. Strong HR-tech background, reach out first">${esc(note)}</textarea>
+        <button type="button" class="btn-secondary" data-act="note">Save note</button>
+      </div>
+      <div class="note-status muted sm" aria-live="polite"></div>
     </div>
     <div class="card-details hidden">${detailsHtml(p, ct)}</div>
   </article>`;
@@ -886,23 +905,84 @@ $("#cards").addEventListener("click", (e) => {
     const d = card.querySelector(".card-details");
     d.classList.toggle("hidden");
     btn.textContent = d.classList.contains("hidden") ? "Full profile" : "Hide profile";
-  } else if (btn.dataset.act === "star") {
-    starred.has(id) ? starred.delete(id) : starred.add(id);
-    save(STAR_KEY, [...starred]);
-    const on = starred.has(id);
-    btn.classList.toggle("on", on);
-    btn.innerHTML = starBtn(on);
+  } else if (btn.dataset.act === "add") {
+    toggleInProject(card, id, btn);
+  } else if (btn.dataset.act === "note") {
+    saveNote(card, id);
   }
 });
+
+// ---- Add to project ----------------------------------------------------------------
+async function projectCall(body) {
+  const res = await fetch("/api/me/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: load("projectId", null), ...body }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Couldn't update the project.");
+  return data;
+}
+async function toggleInProject(card, id, btn) {
+  const on = !added.has(id);
+  btn.disabled = true;
+  try {
+    await projectCall({ candidateId: id, add: on });
+    if (on) added.set(id, { note: "" }); else added.delete(id);
+    btn.classList.toggle("on", on);
+    btn.innerHTML = addBtn(on);
+    btn.title = on ? "Remove from this job's project" : "Add to this job's project";
+    const noteBox = card.querySelector(".card-note");
+    noteBox.classList.toggle("hidden", !on);
+    if (on) noteBox.querySelector("textarea").focus();
+    updateAddedCount();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function saveNote(card, id) {
+  const ta = card.querySelector(".card-note textarea");
+  const status = card.querySelector(".note-status");
+  status.textContent = "Saving…";
+  try {
+    await projectCall({ candidateId: id, add: true, note: ta.value });
+    added.set(id, { note: ta.value.trim() });
+    status.textContent = "Saved to your project";
+  } catch (err) {
+    status.textContent = err.message;
+  }
+}
+// Saving on blur too, so a typed note is never lost.
+$("#cards").addEventListener("focusout", (e) => {
+  const ta = e.target.closest(".card-note textarea");
+  if (!ta) return;
+  const card = ta.closest(".card");
+  if ((added.get(card.dataset.id)?.note || "") !== ta.value.trim()) saveNote(card, card.dataset.id);
+});
+function updateAddedCount() {
+  const b = document.querySelector('#filterSeg button[data-f="added"]');
+  if (b) b.textContent = added.size ? `In project (${added.size})` : "In project";
+}
+// Who's already in this job's project (e.g. after coming back to it).
+async function loadProjectShortlist() {
+  const pid = load("projectId", null);
+  if (!pid) return;
+  try {
+    const res = await fetch(`/api/me/projects?id=${encodeURIComponent(pid)}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const proj = await res.json();
+    added = new Map(Object.entries(proj.shortlisted || {}).map(([k, v]) => [k, { note: v.note || "" }]));
+    updateAddedCount();
+    if (lastResult) renderResults();
+  } catch {}
+}
 
 // ---- CSV export ------------------------------------------------------------
 $("#exportBtn").addEventListener("click", () => {
   if (!lastResult?.shortlist.length) return;
-  const cols = ["Rank", "Name", "Score", "Verdict", "Meets must-haves", "Title", "Company", "Location", "Years exp", "Why", "Strengths", "Gaps", "LinkedIn", "Emails", "Starred"];
+  const cols = ["Rank", "Name", "Score", "Verdict", "Meets must-haves", "Title", "Company", "Location", "Years exp", "Why", "Strengths", "Gaps", "LinkedIn", "Emails", "In project", "Note"];
   const rows = lastResult.shortlist.map(({ rank, evaluation: e, profile: p, contact: c }) => [
     rank, p.name, e.fit_score, e.verdict, e.meets_must_haves ? "yes" : "no", p.title, p.company, p.location,
     p.years_experience, e.rationale, e.strengths.join("; "), e.gaps.join("; "), c.linkedin, c.emails.join("; "),
-    starred.has(p.id) ? "yes" : "",
+    added.has(p.id) ? "yes" : "", added.get(p.id)?.note || "",
   ]);
   const csv = [cols, ...rows].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a");

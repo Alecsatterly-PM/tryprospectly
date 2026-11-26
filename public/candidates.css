@@ -81,3 +81,9 @@
 .cx-d-proj:hover { background: var(--fill-strong); }
 .cx-d-proj > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .cx-d-proj .muted { font-size: 12.5px; }
+.cx-pseg { margin-bottom: 14px; }
+.cx-pseg button { padding: 8px 14px; font-size: 14px; }
+.cx-tag { font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.cx-note { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 13.5px; line-height: 1.45; border-left: 3px solid var(--accent); }
+.cx-proj-stats .s-added b { color: var(--accent); }
+.cx-empty .btn-secondary { padding: 9px 18px; }

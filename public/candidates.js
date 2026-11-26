@@ -47,9 +47,10 @@
       <button type="button" class="cx-row" data-id="${esc(c.id)}">
         <span class="cx-avatar" aria-hidden="true">${esc(initials(c.name))}</span>
         <span class="cx-main">
-          <span class="cx-name">${esc(c.name)}${extra.rank ? `<span class="cx-rank">#${extra.rank}</span>` : ""}</span>
+          <span class="cx-name">${esc(c.name)}${extra.added ? `<span class="cx-tag">In project</span>` : ""}</span>
           <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · <strong>${esc(c.company)}</strong>` : ""}</span>
           <span class="cx-meta">${[c.location ? esc(c.location) : "", extra.headline ? esc(extra.headline) : c.projects > 1 ? `In ${c.projects} projects` : c.lastProject ? `From: ${esc(c.lastProject)}` : ""].filter(Boolean).join(" · ")}</span>
+          ${extra.note ? `<span class="cx-note">${esc(extra.note)}</span>` : ""}
           ${(c.skills || []).length && !extra.headline ? `<span class="cx-skills">${c.skills.slice(0, 4).map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}
         </span>
         ${score != null ? `<span class="cx-score v-${verdictOf(score)}" title="Best fit score">${score}</span>` : ""}
@@ -90,6 +91,7 @@
           <span class="cx-proj-title">${esc(p.title)}</span>
           <span class="cx-proj-meta">${[p.location, fmtDay(p.createdAt)].filter(Boolean).map(esc).join(" · ")}</span>
           <span class="cx-proj-stats">
+            ${p.shortlisted ? `<span class="s-added"><b>${p.shortlisted}</b> added</span>` : ""}
             <span><b>${p.candidates}</b> candidates</span>
             ${p.strong ? `<span class="s-strong"><b>${p.strong}</b> strong</span>` : ""}
             ${p.good ? `<span class="s-good"><b>${p.good}</b> good</span>` : ""}
@@ -97,6 +99,35 @@
         </button>`).join("")
       : empty("No projects yet", "Each search you run becomes a project, with its shortlist saved here.");
   }
+
+  let currentProject = null;
+  let projectTab = "added";
+  function renderProjectList() {
+    const p = currentProject;
+    if (!p) return;
+    const sl = p.shortlisted || {};
+    const all = p.items || [];
+    const addedItems = all.filter((s) => sl[s.profile.id]).sort((a, b) => (sl[b.profile.id].addedAt || 0) - (sl[a.profile.id].addedAt || 0));
+    $("#countAdded").textContent = addedItems.length || "";
+    $("#countResults").textContent = all.length || "";
+    for (const b of document.querySelectorAll("#projectSeg button")) b.classList.toggle("on", b.dataset.v === projectTab);
+    const list = projectTab === "added" ? addedItems : all;
+    const row = (s) => rowHtml(
+      { id: s.profile.id, name: s.profile.name, title: s.profile.title, company: s.profile.company, location: s.profile.location },
+      { score: s.evaluation.fit_score, headline: s.evaluation.headline, added: projectTab === "results" && !!sl[s.profile.id], note: sl[s.profile.id]?.note },
+    );
+    $("#projectList2").innerHTML = list.length ? list.map(row).join("")
+      : projectTab === "added"
+        ? `<div class="cx-empty"><h3>No one added yet</h3><p class="muted">In your search results, use “Add to project” on the candidates you want to keep for this job. Add a note to remember why.</p><button type="button" class="btn-secondary" data-goto="results">See all results</button></div>`
+        : `<p class="muted cx-none">No candidates in this project.</p>`;
+  }
+  $("#projectSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (b) { projectTab = b.dataset.v; renderProjectList(); }
+  });
+  $("#projectList2").addEventListener("click", (e) => {
+    if (e.target.closest("[data-goto=results]")) { projectTab = "results"; renderProjectList(); }
+  });
 
   async function openProject(id) {
     setView("project", false);
@@ -106,13 +137,12 @@
     const res = await fetch(`/api/me/projects?id=${encodeURIComponent(id)}`, { cache: "no-store" });
     if (!res.ok) { $("#projectHead").innerHTML = `<p class="note err">Couldn't open that project.</p>`; return; }
     const p = await res.json();
+    currentProject = p;
+    projectTab = Object.keys(p.shortlisted || {}).length ? "added" : "results";
     $("#projectHead").innerHTML = `
       <h2>${esc(p.title)}</h2>
-      <div class="muted">${[p.location, p.arrangement && p.arrangement[0].toUpperCase() + p.arrangement.slice(1), `Searched ${fmtDay(p.createdAt)}`, `${p.candidates} candidates`].filter(Boolean).map(esc).join(" · ")}</div>`;
-    $("#projectList2").innerHTML = (p.shortlist || []).map((s) => rowHtml(
-      { id: s.profile.id, name: s.profile.name, title: s.profile.title, company: s.profile.company, location: s.profile.location },
-      { score: s.evaluation.fit_score, rank: s.rank, headline: s.evaluation.headline },
-    )).join("") || `<p class="muted cx-none">No candidates in this project.</p>`;
+      <div class="muted">${[p.location, p.arrangement && p.arrangement[0].toUpperCase() + p.arrangement.slice(1), `${p.searches} search${p.searches === 1 ? "" : "es"}`, `Updated ${fmtDay(p.updatedAt)}`].filter(Boolean).map(esc).join(" · ")}</div>`;
+    renderProjectList();
   }
   $("#projectList").addEventListener("click", (e) => {
     const b = e.target.closest(".cx-proj");
@@ -147,9 +177,9 @@
       ${links ? `<div class="cx-links">${links}</div>` : ""}
       <h5>Projects</h5>
       <div class="cx-d-projects">${(c.projects || []).slice().reverse().map((x) => `
-        <button type="button" class="cx-d-proj" data-project="${esc(x.runId)}">
+        <button type="button" class="cx-d-proj" data-project="${esc(x.projectId || x.runId)}">
           <span class="cx-score sm v-${esc(x.verdict || verdictOf(x.fit_score))}">${x.fit_score}</span>
-          <span><b>${esc(x.title)}</b><span class="muted">${esc(x.headline || "")}${x.headline ? " · " : ""}${fmtDay(x.at)}</span></span>
+          <span><b>${esc(x.title)}${x.shortlisted ? ` <span class="cx-tag">In project</span>` : ""}</b><span class="muted">${esc(x.headline || "")}${x.headline ? " · " : ""}${fmtDay(x.at)}</span>${x.note ? `<span class="cx-note">${esc(x.note)}</span>` : ""}</span>
         </button>`).join("")}</div>
       ${p.summary ? `<h5>Summary</h5><p>${esc(p.summary)}</p>` : ""}
       <h5>Experience</h5>
