@@ -699,7 +699,8 @@ function handleEvent(evt) {
       $("#progressTitle").textContent = `Done in ${(evt.stats.ms / 1000).toFixed(0)} seconds`;
       renderPlan(evt.plan, evt.queries || []);
       loadProjectShortlist();
-      if (evt.account) showCredits(evt.account.balance);
+      // The live balance comes from the server; a restored (older) search must never overwrite it.
+      if (evt.account && !restoring) refreshCredits();
       renderResults();
       if (!restoring && matchMedia("(max-width: 980px)").matches) $("#resultsHead").scrollIntoView({ behavior: "smooth", block: "start" });
       break;
@@ -778,7 +779,13 @@ function showCredits(n) {
   p.classList.remove("hidden");
   $("#creditHint").innerHTML = `1 credit per new candidate · <b>${n.toLocaleString()} left</b> (<button type="button" class="text-btn inline-buy" onclick="window.openBuyCredits && window.openBuyCredits()">buy more</button>). Candidates already in your account are free; set 0 to only see those.`;
 }
-fetch("/api/me/account", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((a) => { if (a) showCredits(a.balance); }).catch(() => {});
+// Always the account's current balance, straight from the server.
+function refreshCredits() {
+  return fetch("/api/me/account", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((a) => { if (a) showCredits(a.balance); }).catch(() => {});
+}
+refreshCredits();
+// Coming back to the tab (e.g. from Stripe checkout or another tab): show the latest balance.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshCredits(); });
 
 function renderResults() {
   if (!lastResult) return;
@@ -803,7 +810,6 @@ function renderResults() {
     `${used} ${used === 1 ? "credit" : "credits"} used`,
   ].filter(Boolean);
   $("#resultsStats").innerHTML = `<span class="muted">${esc(bits.join(" · ").replace(/^./, (m) => m.toUpperCase()))}</span>`;
-  if (lastResult.account) showCredits(lastResult.account.balance);
   const items = shortlist.filter((s) =>
     filter === "all" ? true : filter === "added" ? added.has(s.profile.id) : s.evaluation.verdict === filter);
   $("#cards").innerHTML = items.length ? items.map(cardHtml).join("") : `<p class="muted" style="padding:0 6px">No candidates in this filter.</p>`;
