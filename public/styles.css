@@ -924,8 +924,8 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 @media (max-width: 400px) { .app-tabs a { padding: 6px 8px; font-size: 12.5px; } }
 
 /* Progress: a slim three-part bar above the work area (not tab-like) */
-.page-head { padding: 2px 4px 0; }
-.page-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 2px; max-width: 640px; }
+.page-head { padding: 2px 0 0; }
+.page-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 2px; }
 .page-steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--faint); }
 .page-steps li::before { content: ""; display: block; width: 100%; height: 4px; border-radius: 4px; background: var(--fill-strong); }
 .page-steps li.done::before, .page-steps li.active::before { background: var(--accent); }
