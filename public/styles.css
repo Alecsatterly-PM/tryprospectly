@@ -1207,3 +1207,17 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .gh-note { margin: 10px 0 0; }
 .gh-head .muted { font-weight: 400; }
 .gh-stat:has(> b:last-child) b { margin: 0 0 0 4px; }
+
+/* Note under a card once it's in the project: calm, inline, saves on its own. */
+.card-note { margin: 0 22px 16px 94px; padding: 12px 0 0; border-radius: 0; background: none; border-top: 1px solid var(--hairline); }
+@media (max-width: 640px) { .card-note { margin: 0 16px 14px; } }
+.note-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.note-added { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; color: var(--strong); }
+.note-added .ico { width: 15px; height: 15px; stroke: currentColor; }
+.note-input { display: block; width: 100%; min-height: 40px; resize: none; overflow: auto; field-sizing: content; max-height: 220px; font: inherit; font-size: 14.5px; line-height: 1.45;
+  padding: 9px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--glass-strong, #fff); color: var(--text); }
+.note-input:focus { outline: none; border-color: color-mix(in srgb, var(--text) 30%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 7%, transparent); }
+.note-save { margin-top: 6px; font-size: 13.5px; }
+.note-status { min-height: 0; }
+.org-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
+.org-link:hover { text-decoration-color: currentColor; }

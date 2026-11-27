@@ -38,3 +38,17 @@
       .observe(document.body, { childList: true, subtree: true });
   }).catch(() => {});
 })();
+
+// A company or school name that links out when we know where to: its LinkedIn page first
+// (size, people, posts), else its website. Plain text when we have neither.
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  window.orgLink = (name, linkedin, domain, strong = false) => {
+    if (!name) return "";
+    const text = strong ? `<strong>${esc(name)}</strong>` : esc(name);
+    const href = linkedin || (domain ? `https://${domain}` : null);
+    if (!href) return text;
+    const where = linkedin ? "on LinkedIn" : "website";
+    return `<a class="org-link" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(`${name} ${where}`)}">${text}</a>`;
+  };
+})();

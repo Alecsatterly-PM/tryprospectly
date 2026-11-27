@@ -863,7 +863,7 @@ function cardHtml(s) {
           ${e.meets_must_haves ? "" : `<span class="tag warn" title="Doesn't clearly meet one of your must-haves">Missing a must-have</span>`}
           ${window.ghBadge?.(s.github) || ""}
         </div>
-        <div class="role">${esc(p.title || "—")}${p.company ? ` · ${window.coLogo?.(p.company, p.company_domain) || ""}<strong>${esc(p.company)}</strong>` : ""}</div>
+        <div class="role">${esc(p.title || "—")}${p.company ? ` · ${window.coLogo?.(p.company, p.company_domain) || ""}${window.orgLink ? window.orgLink(p.company, p.company_linkedin, p.company_domain, true) : `<strong>${esc(p.company)}</strong>`}` : ""}</div>
         <div class="meta">
           ${p.location ? `<span title="${esc(LOC_HELP[p.location_source] || "")}">${ICON.pin}${esc(p.location)}${unverified ? ` <span class="loc-src">(${esc(p.location_source)})</span>` : ""}</span>` : ""}
           ${p.years_experience != null ? `<span ${p.years_estimated ? `title="Estimated from their earliest job"` : ""}>${ICON.clock}${p.years_estimated ? "~" : ""}${p.years_experience} yrs</span>` : ""}
@@ -883,12 +883,12 @@ function cardHtml(s) {
       </div>
     </div>
     <div class="card-note ${inProject ? "" : "hidden"}">
-      <label class="note-label" for="note-${esc(p.id)}">Note for your project <span class="muted">(optional)</span></label>
-      <div class="note-row">
-        <textarea id="note-${esc(p.id)}" rows="2" maxlength="1000" placeholder="Why this candidate? e.g. Strong HR-tech background, reach out first">${esc(note)}</textarea>
-        <button type="button" class="btn-secondary" data-act="note">Save note</button>
+      <div class="note-head">
+        <span class="note-added">${ICON.check}Added to this job's project</span>
+        <span class="note-status muted sm" aria-live="polite"></span>
       </div>
-      <div class="note-status muted sm" aria-live="polite"></div>
+      <textarea id="note-${esc(p.id)}" class="note-input" rows="1" maxlength="1000" aria-label="Note for your project (optional)" placeholder="Add a note for later (optional), e.g. strong payments background">${esc(note)}</textarea>
+      <button type="button" class="text-btn note-save hidden" data-act="note">Save note</button>
     </div>
     <div class="card-details hidden">
       ${p.found_by ? `<div class="matched ${/widened/i.test(p.found_by) ? "wide" : ""}">${/widened/i.test(p.found_by) ? "Outside your radius: " : "Matched on: "}${esc(p.found_by.replace(/^(Exact|Broader) titles/, (m) => m.toLowerCase()))}</div>` : ""}
@@ -925,11 +925,11 @@ function detailsHtml(p, ct) {
     ${p.summary ? `<h5>Summary</h5><div>${esc(p.summary)}</div>` : ""}
     <h5>Experience</h5>
     ${p.experience.length ? `<ul class="timeline logos">${p.experience.map((x) => `
-      <li>${window.coLogo?.(x.company || "?", x.company_domain, "md") || ""}<div><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${esc(x.company)}` : ""}</div>
+      <li>${window.coLogo?.(x.company || "?", x.company_domain, "md") || ""}<div><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${window.orgLink ? window.orgLink(x.company, x.company_linkedin, x.company_domain) : esc(x.company)}` : ""}</div>
       <div class="when">${x.location ? `${esc(x.location)} · ` : ""}${fmtDate(x.start)}${x.start || x.end ? " – " : ""}${fmtDate(x.end)}${x.company_size ? ` · ${esc(x.company_size)} employees` : ""}</div>
       ${x.summary ? `<div class="sum">${esc(x.summary)}</div>` : ""}</div></li>`).join("")}</ul>` : `<span class="muted">Not listed</span>`}
     <h5>Education</h5>
-    ${p.education.length ? p.education.map((x) => `<div class="edu-row">${window.coLogo?.(x.school, x.school_domain) || ""}<span>${esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</span></div>`).join("") : `<span class="muted">Not listed</span>`}
+    ${p.education.length ? p.education.map((x) => `<div class="edu-row">${window.coLogo?.(x.school, x.school_domain) || ""}<span>${x.school && window.orgLink ? window.orgLink(x.school, x.school_linkedin, x.school_domain) : esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</span></div>`).join("") : `<span class="muted">Not listed</span>`}
     <h5>Skills</h5>${chips(p.skills)}
     <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to unlock their personal email or mobile</span>`}</div>`;
 }
@@ -989,7 +989,7 @@ async function toggleInProject(card, id, btn) {
     btn.title = on ? "Remove from this job's project" : "Add to this job's project";
     const noteBox = card.querySelector(".card-note");
     noteBox.classList.toggle("hidden", !on);
-    if (on) noteBox.querySelector("textarea").focus();
+    if (on && matchMedia("(hover: hover)").matches) noteBox.querySelector("textarea").focus(); // no keyboard pop-up on phones
     updateAddedCount();
   } catch (err) {
     alert(err.message);
@@ -1004,11 +1004,22 @@ async function saveNote(card, id) {
   try {
     await projectCall({ candidateId: id, add: true, note: ta.value });
     added.set(id, { note: ta.value.trim() });
-    status.textContent = "Saved to your project";
+    status.textContent = ta.value.trim() ? "Note saved" : "";
+    card.querySelector(".note-save")?.classList.add("hidden");
   } catch (err) {
     status.textContent = err.message;
   }
 }
+// The note field grows with its text; "Save note" only shows once something's typed.
+const fitNote = (ta) => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight}px`; };
+$("#cards").addEventListener("input", (e) => {
+  const ta = e.target.closest(".card-note textarea");
+  if (!ta) return;
+  fitNote(ta);
+  const card = ta.closest(".card");
+  card.querySelector(".note-save").classList.toggle("hidden", (added.get(card.dataset.id)?.note || "") === ta.value.trim());
+  card.querySelector(".note-status").textContent = "";
+});
 // Saving on blur too, so a typed note is never lost.
 $("#cards").addEventListener("focusout", (e) => {
   const ta = e.target.closest(".card-note textarea");
