@@ -46,3 +46,10 @@ test("posting link gives the website only when it's on the company's own site", 
   assert.equal(domainFromPosting("https://www.linkedin.com/jobs/view/123"), null);
   assert.equal(domainFromPosting("https://jobs.lever.co/acme/1"), null);
 });
+
+test("career path: previous employers, newest first, no repeats or current company", async () => {
+  const { careerPath } = await import("../lib/accounts.js");
+  const p = { company: "Dropbox", experience: [{ company: "Dropbox" }, { company: "Udacity", company_domain: "udacity.com" }, { company: "Reforge" }, { company: "Udacity" }, { company: "A" }, { company: "B" }, { company: "C" }] };
+  assert.deepEqual(careerPath(p), [{ c: "Udacity", d: "udacity.com" }, { c: "Reforge", d: null }, { c: "A", d: null }, { c: "B", d: null }]);
+  assert.deepEqual(careerPath({}), []);
+});

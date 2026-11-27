@@ -54,3 +54,18 @@
     return `<a class="org-link" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(`${name} ${where}`)}">${text}</a>`;
   };
 })();
+
+// Rich candidate visuals: initials avatar with the current company's logo as a badge, and a
+// "Previously" strip of earlier employers' logos (names on hover).
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  window.candAvatar = (name, company, domain, cls = "") =>
+    `<span class="cand-av ${esc(cls)}" aria-hidden="true"><span class="cand-av-i">${esc(initials(name))}</span>${company ? `<span class="cand-av-co">${window.coLogo(company, domain, "badge")}</span>` : ""}</span>`;
+  // path: [{ c: company, d: domain }]
+  window.careerStrip = (path) => {
+    const list = (path || []).filter((x) => x && x.c);
+    if (!list.length) return "";
+    return `<span class="cand-path" title="Previously: ${esc(list.map((x) => x.c).join(", "))}"><span class="cand-path-l">Previously</span>${list.map((x) => `<span class="cand-path-i" title="${esc(x.c)}">${window.coLogo(x.c, x.d, "pth")}</span>`).join("")}</span>`;
+  };
+})();

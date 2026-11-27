@@ -65,15 +65,27 @@
     </div>`;
 
   // ---- Candidate rows ---------------------------------------------------------------
+  // Previous employers from a full profile (same rule as the server's careerPath).
+  function pathOf(p) {
+    const seen = new Set([String(p?.company || "").toLowerCase()]), out = [];
+    for (const e of p?.experience || []) {
+      const k = String(e.company || "").toLowerCase();
+      if (!e.company || seen.has(k)) continue;
+      seen.add(k); out.push({ c: e.company, d: e.company_domain || null });
+      if (out.length === 4) break;
+    }
+    return out;
+  }
   function rowHtml(c, extra = {}) {
     const score = extra.score ?? c.best;
     return `
       <button type="button" class="cx-row" data-id="${esc(c.id)}">
-        <span class="cx-avatar" aria-hidden="true">${esc(initials(c.name))}</span>
+        ${window.candAvatar ? window.candAvatar(c.name, c.company, c.company_domain) : `<span class="cx-avatar" aria-hidden="true">${esc(initials(c.name))}</span>`}
         <span class="cx-main">
           <span class="cx-name">${esc(c.name)}${extra.added ? `<span class="cx-tag">In project</span>` : ""}${extra.feedback ? window.feedbackChip?.(extra.feedback) || "" : ""}</span>
           <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · <span class="co-name">${window.coLogo?.(c.company, c.company_domain) || ""}<strong>${esc(c.company)}</strong></span>` : ""}</span>
           <span class="cx-meta">${[c.location ? esc(c.location) : "", extra.headline ? esc(extra.headline) : c.projects > 1 ? `In ${c.projects} jobs/projects` : c.lastProject ? `From: ${esc(c.lastProject)}` : ""].filter(Boolean).join(" · ")}</span>
+          ${window.careerStrip?.(c.path) || ""}
           ${extra.note ? `<span class="cx-note">${esc(extra.note)}</span>` : ""}
           ${(c.skills || []).length && !extra.headline ? `<span class="cx-skills">${c.skills.slice(0, 4).map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}
         </span>
@@ -226,7 +238,7 @@
     for (const b of document.querySelectorAll("#projectSeg button")) b.classList.toggle("on", b.dataset.v === projectTab);
     const list = projectTab === "added" ? addedItems : all;
     const row = (s) => rowHtml(
-      { id: s.profile.id, name: s.profile.name, title: s.profile.title, company: s.profile.company, location: s.profile.location },
+      { id: s.profile.id, name: s.profile.name, title: s.profile.title, company: s.profile.company, company_domain: s.profile.company_domain, location: s.profile.location, path: pathOf(s.profile) },
       { score: s.evaluation.fit_score, headline: s.evaluation.headline, added: projectTab === "results" && !!sl[s.profile.id], note: sl[s.profile.id]?.note, feedback: p.feedback?.[s.profile.id] },
     );
     $("#projectList2").innerHTML = list.length ? list.map(row).join("")

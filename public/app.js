@@ -876,6 +876,7 @@ function cardHtml(s) {
           ${p.years_experience != null ? `<span ${p.years_estimated ? `title="Estimated from their earliest job"` : ""}>${ICON.clock}${p.years_estimated ? "~" : ""}${p.years_experience} yrs</span>` : ""}
           ${p.company_industry ? `<span>${ICON.building}${esc(p.company_industry)}</span>` : ""}
         </div>
+        ${window.careerStrip?.((() => { const seen = new Set([String(p.company || "").toLowerCase()]), out = []; for (const x of p.experience || []) { const k = String(x.company || "").toLowerCase(); if (!x.company || seen.has(k)) continue; seen.add(k); out.push({ c: x.company, d: x.company_domain || null }); if (out.length === 4) break; } return out; })()) || ""}
         <div class="why">
           <div class="headline">${esc(e.headline)}</div>
           <p class="rationale">${esc(e.rationale)}</p>

@@ -88,7 +88,7 @@ app.post("/api/me/projects", async (req, res) => {
 });
 app.get("/api/me/candidates", async (req, res) => {
   if (req.query.id) { const c = await getCandidate(accountsStore(), req.user, String(req.query.id), fileStore(path.join(__dirname, ".data", "pdl-profiles")), companyDir(), fileStore(path.join(__dirname, ".data", "suggest-cache"))); return c ? res.json(c) : res.status(404).json({ error: "Not found." }); }
-  res.json({ candidates: await listCandidates(accountsStore(), req.user) });
+  res.json({ candidates: await listCandidates(accountsStore(), req.user, companyDir()) });
 });
 // Admin routes: Next Hustle admins only (verified @nexthustle.com email on the ADMIN_EMAILS list).
 const adminGate = async (req, res, next) => {
