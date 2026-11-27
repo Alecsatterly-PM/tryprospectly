@@ -35,7 +35,7 @@ test("finds licensed clinicians where they practise, not where their mail goes",
 
 test("registry record becomes a profile with a license", () => {
   const p = toProfile(rec(10, "ANA", "ABBOTT", "BOSTON", "MA"));
-  assert.equal(p.id, "npi-10"); assert.equal(p.full_name, "Ana Abbott"); assert.equal(p.location_region, "massachusetts");
+  assert.equal(p.id, "npi-10"); assert.equal(p.full_name, "Ana Abbott"); assert.equal(p.location_region, "massachusetts"); assert.equal(p.location_name, "Boston, Massachusetts, United States");
   assert.equal(p._license.licenses[0].state, "MA"); assert.equal(p._license.practice.phone, "617-555-0100");
   assert.match(p._license.url, /provider-view\/10$/);
 });
