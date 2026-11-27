@@ -1444,3 +1444,22 @@ button.score:focus-visible, button.cx-score:focus-visible, button.rv-score:focus
 .cx-lic, .rv-lic { margin: 4px 0 2px; }
 .lic-ok { color: var(--good); font-weight: 650; }
 .lic-warn { color: var(--possible); font-weight: 650; }
+
+/* While the page gets ready (sign-in check, workspace, first draw): the brand mark, gently
+   pulsing, instead of a blank or half-drawn screen. */
+html { background: var(--bg); }
+html.booting body > :not(.backdrop) { visibility: hidden; }
+html.auth-pending body::after, html.booting body::after {
+  content: ""; position: fixed; inset: 0; margin: auto; width: 56px; height: 56px; z-index: 1000; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='26' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='58' font-weight='800' text-anchor='middle' fill='%23151515'%3Ep%3C/text%3E%3Ccircle cx='52' cy='44' r='7' fill='%238c1d40'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: bootIn .25s ease-out .15s both, bootPulse 1.4s ease-in-out .4s infinite;
+}
+@media (prefers-color-scheme: dark) {
+  html.auth-pending body::after, html.booting body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='26' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='58' font-weight='800' text-anchor='middle' fill='%23f1efe9'%3Ep%3C/text%3E%3Ccircle cx='52' cy='44' r='7' fill='%23ef8fa9'/%3E%3C/svg%3E"); }
+}
+@keyframes bootIn { from { opacity: 0; transform: scale(.92); } }
+@keyframes bootPulse { 50% { opacity: .55; transform: scale(.94); } }
+/* The page appears once, fully drawn. */
+html:not(.auth-pending):not(.booting) body > main, html:not(.auth-pending):not(.booting) body > header { animation: pageIn .2s ease-out; }
+@keyframes pageIn { from { opacity: 0; } }
+#creditsPill:not(.hidden) { animation: pageIn .25s ease-out; }

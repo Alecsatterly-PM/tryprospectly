@@ -21,4 +21,10 @@
       document.body.appendChild(s);
     });
   }
+  // Show the page once it's fully drawn (two frames: styles and layout settle).
+  requestAnimationFrame(() => requestAnimationFrame(bootReveal));
 })();
+
+// Never leave someone on the loading screen if something above fails.
+function bootReveal() { document.documentElement.classList.remove("booting"); }
+setTimeout(bootReveal, 12000);
