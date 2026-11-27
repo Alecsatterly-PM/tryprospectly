@@ -1366,3 +1366,29 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
   .lt-x { width: 30px; height: 30px; }
   .loc-tag { font-size: 14.5px; }
 }
+
+/* Job header: logo, title, then "Company · ATS" ------------------------------------ */
+.source-bar { padding: 12px 12px 12px 12px; gap: 12px; }
+.source-mark { flex: none; display: grid; place-items: center; }
+.source-mark .co-logo.src { --s: 40px; margin: 0; border-radius: 10px; vertical-align: 0; font-size: 15px; box-shadow: inset 0 0 0 1px var(--hairline); }
+.src-doc { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--fill); color: var(--muted); }
+.source-info { gap: 2px; }
+.source-bar .source-name {
+  font-size: 15.5px; font-weight: 650; line-height: 1.3; white-space: normal;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.source-bar .source-kind {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; min-width: 0;
+  font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted);
+}
+.sk-dot { color: var(--faint); }
+.sk-ats { display: inline-flex; align-items: center; gap: 5px; }
+.sk-ats .co-logo.ats { --s: 14px; margin: 0; border-radius: 3px; vertical-align: 0; }
+.source-acts { display: flex; gap: 2px; flex: none; }
+.source-acts .text-btn { padding: 7px 10px; border-radius: 9px; font-size: 14px; }
+.source-acts .text-btn:hover { background: var(--fill); }
+@media (max-width: 640px) {
+  .source-bar { align-items: flex-start; }
+  .source-acts { flex-direction: column; align-items: flex-end; gap: 0; margin: -4px -4px -4px 0; }
+  .source-acts .text-btn { padding: 6px 8px; font-size: 13.5px; }
+}

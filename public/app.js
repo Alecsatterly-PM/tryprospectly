@@ -332,6 +332,42 @@ function showChooser(tab) {
   $("#empty h3").textContent = "Pick a job to get started";
   $("#empty p").textContent = "Pick one of your open jobs, import a job link, or write a new one. Each candidate comes back with a fit score, why they match, and what to ask them about.";
 }
+// The job header: hiring company logo, the job title, then where it came from
+// ("Mercury · [Greenhouse mark] Greenhouse").
+const ATS_DOMAINS = { greenhouse: "greenhouse.io", lever: "lever.co", ashby: "ashbyhq.com", smartrecruiters: "smartrecruiters.com",
+  workable: "workable.com", recruitee: "recruitee.com", workday: "workday.com", bamboohr: "bamboohr.com", jobvite: "jobvite.com" };
+let companyDomain = null; // the hiring company's website, once found
+const DOC_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>`;
+function renderSourceBar(source) {
+  const ats = /^From (.+?) on (.+)$/.exec(source.kind || "");
+  const company = source.company || ats?.[1] || "";
+  const atsKey = String(source.ref || "").split(":")[0];
+  const host = (() => { try { return source.url ? new URL(source.url).hostname.replace(/^www\./, "") : ""; } catch { return ""; } })();
+  $("#sourceName").textContent = source.name;
+  let sub;
+  if (ats) {
+    const ad = ATS_DOMAINS[atsKey] || ATS_DOMAINS[ats[2].toLowerCase()] || null;
+    sub = `<span>${esc(company)}</span><span class="sk-dot">·</span><span class="sk-ats">${ad ? coLogo(ats[2], ad, "ats") : ""}${esc(ats[2])}</span>`;
+  } else {
+    sub = esc(source.kind || "");
+  }
+  $("#sourceKind").innerHTML = sub;
+  companyDomain = null;
+  const mark = $("#sourceMark");
+  if (company) {
+    mark.innerHTML = coLogo(company, null, "md src");
+    const slug = String(source.ref || "").split(":")[1] || "";
+    window.findCompanyDomain?.(company, slug).then((d) => {
+      if (!d || currentSource !== source) return;
+      companyDomain = d;
+      mark.innerHTML = coLogo(company, d, "md src");
+    });
+  } else if (host && !/greenhouse|lever|ashby|workday|linkedin|indeed/i.test(host)) {
+    mark.innerHTML = coLogo(host, host, "md src");
+  } else {
+    mark.innerHTML = `<span class="src-doc">${DOC_ICON}</span>`;
+  }
+}
 function showForm(source) {
   // A different job means the last search's results no longer apply.
   // A different job means the last search's results no longer apply, and it's a new project.
@@ -343,8 +379,7 @@ function showForm(source) {
   if (!load("projectId", null)) save("projectId", crypto.randomUUID());
   currentSource = source;
   save(SOURCE_KEY, source);
-  $("#sourceKind").textContent = source.kind;
-  $("#sourceName").textContent = source.name;
+  renderSourceBar(source);
   $("#startPanel").classList.add("hidden");
   $("#sourceBar").classList.remove("hidden");
   form.classList.remove("hidden");
@@ -734,6 +769,7 @@ form.addEventListener("submit", async (e) => {
     job.sourceKind = currentSource.kind;
     if (currentSource.url) job.sourceUrl = currentSource.url;
     if (currentSource.company) job.hiringCompany = currentSource.company;
+    if (companyDomain) job.company_domain = companyDomain;
   }
   const mn = job.maxNew === "" || job.maxNew == null ? NaN : Number(job.maxNew);
   const options = { projectId: load("projectId", null), maxNew: Number.isFinite(mn) ? Math.max(0, Math.min(100, Math.round(mn))) : 10, shortlistSize: Number(job.shortlistSize) || 10, weights: SCORING ? currentWeights() : undefined };

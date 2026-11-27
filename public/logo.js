@@ -32,13 +32,36 @@
     }
   }
 
+  // A company's website from its name (for the hiring company, when we only have a name).
+  // Prefers the result whose domain matches a hint such as the careers-board slug
+  // ("mercury" -> mercury.com); remembered in this browser.
+  let ready;
+  const cfg = new Promise((r) => { ready = r; });
+  window.findCompanyDomain = async (name, hint = "") => {
+    const key = `prospectly:dom:${String(name).toLowerCase()}`;
+    try { const hit = localStorage.getItem(key); if (hit !== null) return hit || null; } catch {}
+    const id = await cfg;
+    if (!id || !name) return null;
+    let found = null;
+    try {
+      const res = await fetch(`https://api.brandfetch.io/v2/search/${encodeURIComponent(name)}?c=${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(5000) });
+      const list = res.ok ? await res.json() : [];
+      const slug = String(hint || name).toLowerCase().replace(/[^a-z0-9]/g, "");
+      const byHint = list.find((b) => String(b.domain || "").toLowerCase().split(".")[0].replace(/[^a-z0-9]/g, "") === slug);
+      found = (byHint || list[0])?.domain || null;
+    } catch { return null; }
+    try { localStorage.setItem(key, found || ""); } catch {}
+    return found;
+  };
+
   fetch("/api/config").then((r) => r.json()).then((c) => {
     clientId = c?.logos?.brandfetch || null;
+    ready(clientId);
     if (!clientId) return;
     hydrate(document);
     new MutationObserver((muts) => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) hydrate(n.matches?.(".co-logo") ? n.parentNode : n); })
       .observe(document.body, { childList: true, subtree: true });
-  }).catch(() => {});
+  }).catch(() => ready(null));
 })();
 
 // A company or school name that links out when we know where to: its LinkedIn page first
