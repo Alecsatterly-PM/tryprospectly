@@ -44,3 +44,8 @@
   from = "/refunds"
   to = "/refunds.html"
   status = 200
+
+[[redirects]]
+  from = "/review/*"
+  to = "/review.html"
+  status = 200

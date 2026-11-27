@@ -14,6 +14,7 @@ const pending = {};
 let flushTimer = null;
 
 let lastResult = null;
+let feedback = {}; // reviewers' votes/comments from the job's shared link, by candidate id
 let filter = "all";
 // Candidates the recruiter added to this job's project, with their notes: id -> { note }.
 let added = new Map();
@@ -765,6 +766,10 @@ function setView(v) {
   $("#cards").classList.toggle("hidden", ins);
   $("#resultsHead").classList.toggle("hidden", ins);
 }
+$("#shareBtn").addEventListener("click", () => {
+  const pid = lastResult?.account?.projectId || load("projectId", null);
+  if (pid) window.openShareFeedback?.(pid, form.elements.title?.value || "");
+});
 $("#viewSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-v]");
   if (b) setView(b.dataset.v);
@@ -862,6 +867,7 @@ function cardHtml(s) {
           <span class="verdict ${e.verdict}">${e.verdict}</span>
           ${e.meets_must_haves ? "" : `<span class="tag warn" title="Doesn't clearly meet one of your must-haves">Missing a must-have</span>`}
           ${window.ghBadge?.(s.github) || ""}
+          ${window.feedbackChip?.(feedback[p.id]) || ""}
         </div>
         <div class="role">${esc(p.title || "—")}${p.company ? ` · ${window.coLogo?.(p.company, p.company_domain) || ""}${window.orgLink ? window.orgLink(p.company, p.company_linkedin, p.company_domain, true) : `<strong>${esc(p.company)}</strong>`}` : ""}</div>
         <div class="meta">
@@ -898,6 +904,7 @@ function cardHtml(s) {
         <div class="pos"><h5>Strengths</h5><ul>${e.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div class="neg"><h5>Gaps to ask about</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">No gaps found</span>`}</div>
       </div>
+      ${feedback[p.id]?.comments?.length ? `<h5>Feedback from your team</h5>${window.feedbackBlock(feedback[p.id])}` : ""}
       ${s.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(s.github)}` : ""}
       ${detailsHtml(p, ct)}
     </div>
@@ -1040,6 +1047,7 @@ async function loadProjectShortlist() {
     if (!res.ok) return;
     const proj = await res.json();
     added = new Map(Object.entries(proj.shortlisted || {}).map(([k, v]) => [k, { note: v.note || "" }]));
+    feedback = proj.feedback || {};
     updateAddedCount();
     if (lastResult) renderResults();
   } catch {}

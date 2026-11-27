@@ -1,0 +1,38 @@
+/* Shared candidate feedback page */
+.review-page { min-height: 100vh; }
+.rv-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; position: relative; z-index: 1; }
+.rv { max-width: 760px; margin: 0 auto; padding: 8px 20px 64px; position: relative; z-index: 1; }
+.rv-msg { padding: 60px 0; text-align: center; }
+.rv-eyebrow { margin: 0 0 8px; color: var(--accent); font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.rv h1 { margin: 0; font-size: clamp(28px, 5vw, 38px); letter-spacing: -0.03em; }
+.rv-job { margin: 6px 0 0; }
+.rv-intro { font-size: 15.5px; line-height: 1.55; margin: 18px 0; }
+.rv-name { max-width: 360px; margin-bottom: 14px; }
+.rv-name input { width: 100%; }
+.rv-brief { margin: 0 0 18px; font-size: 14.5px; }
+.rv-brief summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.rv-brief p { white-space: pre-line; color: color-mix(in srgb, var(--text) 85%, transparent); }
+.rv-list { display: grid; gap: 14px; }
+.rv-card { background: var(--glass-strong, #fff); border: 1px solid var(--hairline); border-radius: 20px; padding: 18px 20px; }
+.rv-head { display: flex; gap: 14px; align-items: flex-start; }
+.rv-head h2 { margin: 0; font-size: 19px; letter-spacing: -0.01em; }
+.rv-role { margin: 2px 0 4px; font-size: 14.5px; }
+.rv-score { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 750; font-size: 15px; background: var(--fill); }
+.rv-score.v-strong { background: color-mix(in srgb, var(--strong) 16%, transparent); color: var(--strong); }
+.rv-score.v-good { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.rv-score.v-possible { background: color-mix(in srgb, var(--possible) 14%, transparent); color: var(--possible); }
+.rv-headline { font-weight: 650; margin: 12px 0 4px; }
+.rv-why { margin: 0; color: color-mix(in srgb, var(--text) 82%, transparent); font-size: 14.5px; line-height: 1.55; }
+.rv-more { margin-top: 10px; font-size: 14px; }
+.rv-more summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.rv-more h4 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.rv-more ul { margin: 0; padding-left: 18px; }
+.rv-vote { display: flex; gap: 8px; margin-top: 14px; }
+.rv-v { flex: 1; font: inherit; font-weight: 650; font-size: 14.5px; padding: 10px 8px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--text); cursor: pointer; }
+.rv-v.on.yes { background: color-mix(in srgb, var(--strong) 14%, transparent); border-color: var(--strong); color: var(--strong); }
+.rv-v.on.maybe { background: color-mix(in srgb, var(--possible) 12%, transparent); border-color: var(--possible); color: var(--possible); }
+.rv-v.on.no { background: var(--fill); border-color: color-mix(in srgb, var(--text) 40%, transparent); }
+.rv-comment { display: block; width: 100%; margin-top: 10px; resize: none; font: inherit; font-size: 14.5px; min-height: 42px; field-sizing: content; }
+.rv-status { min-height: 1.2em; margin-top: 4px; }
+.rv-others { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hairline); font-size: 13.5px; display: grid; gap: 4px; color: color-mix(in srgb, var(--text) 85%, transparent); }
+.rv-foot { text-align: center; margin-top: 28px; }

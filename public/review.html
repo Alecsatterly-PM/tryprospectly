@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#141513" media="(prefers-color-scheme: dark)" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<title>Candidate feedback · Prospectly</title>
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/review.css" />
+</head>
+<body class="review-page">
+<div class="backdrop" aria-hidden="true"></div>
+<header class="rv-top">
+  <a class="brand" href="/" aria-label="Prospectly"><span class="wordmark">prospectly<span class="wm-dot" aria-hidden="true">.</span></span></a>
+  <span class="rv-progress muted" id="progress"></span>
+</header>
+<main class="rv">
+  <section id="loading" class="rv-msg"><p class="muted">Loading…</p></section>
+  <section id="error" class="rv-msg hidden"><h1>Link unavailable</h1><p class="muted" id="errorText"></p></section>
+  <section id="page" class="hidden">
+    <p class="rv-eyebrow">Candidate feedback</p>
+    <h1 id="jobTitle"></h1>
+    <p class="muted rv-job" id="jobMeta"></p>
+    <p class="rv-intro">A recruiter shared these candidates with you. For each one, choose <b>Yes</b> if you'd like to talk to them, <b>Maybe</b> or <b>No</b>, and add a comment if it helps. Your feedback goes straight back to the recruiter.</p>
+    <div class="rv-name">
+      <label class="flabel" for="name">Your name</label>
+      <input id="name" type="text" autocomplete="name" placeholder="e.g. Jordan, Head of Product" maxlength="60" />
+    </div>
+    <details class="rv-brief" id="briefBox"><summary>About the role</summary><p id="jobDesc"></p></details>
+    <div id="list" class="rv-list"></div>
+    <p class="muted sm rv-foot">Shared privately with Prospectly. Contact details aren't shown here.</p>
+  </section>
+</main>
+<script src="/logo.js"></script>
+<script src="/review.js"></script>
+</body>
+</html>

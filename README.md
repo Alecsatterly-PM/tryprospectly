@@ -352,6 +352,16 @@ searches buy. Each search adds to it and uses it to fill any job or school missi
 results are shown, and Jobs/Projects cards use it to find the hiring company's website. Without a
 logo, the company's initials show instead.
 
+## Feedback from the hiring manager and team
+
+**Share for feedback** (on the Jobs/Projects page and the search results) creates a private link
+(`/review/<token>`) to a job's candidates: the ones added to the project, or all results if none
+were added. Anyone with the link can vote **Yes / Maybe / No** and comment on each person without an
+account; they never see contact details, the recruiter's notes or credits. Votes and comments show
+for the recruiter as chips on candidate cards and rows, and in full in the profile. The recruiter
+can turn the link off at any time (`lib/share.js`; stored as `share/<token>`, `shr/<uid>/<project>`
+and `fb/<uid>/<project>` in the accounts store).
+
 ## Writing style memory
 
 Each recruiter has a short, editable style guide (menu → **Writing style**) that **Draft with AI**

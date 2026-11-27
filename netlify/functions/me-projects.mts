@@ -1,7 +1,7 @@
 import type { Config } from "@netlify/functions";
 import { appStore } from "../../lib/netlify-stores.js";
 import { withAuth } from "../../lib/auth.js";
-import { listProjects, getProject, setShortlisted } from "../../lib/accounts.js";
+import { listProjects, getProjectWithFeedback, setShortlisted } from "../../lib/accounts.js";
 import { createCompanyDirectory } from "../../lib/companies.js";
 
 // GET -> this user's projects.  GET ?id=<project> -> one project with its candidates.
@@ -18,7 +18,7 @@ export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
   const id = new URL(req.url).searchParams.get("id");
   if (id) {
     if (!/^[\w-]{8,64}$/.test(id)) return Response.json({ error: "Invalid project." }, { status: 400 });
-    const p = await getProject(store, user, id);
+    const p = await getProjectWithFeedback(store, user, id);
     return p ? Response.json(p, { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Not found." }, { status: 404 });
   }
   return Response.json({ projects: await listProjects(store, user, createCompanyDirectory(appStore("company-directory"))) }, { headers: { "Cache-Control": "no-store" } });

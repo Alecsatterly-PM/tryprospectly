@@ -13,11 +13,12 @@ import { importJob } from "./lib/importer.js";
 import { suggest, checkTerms, checkTitle } from "./lib/suggest.js";
 import { expressAuth, requireAdmin } from "./lib/auth.js";
 import { createCompanyDirectory } from "./lib/companies.js";
+import { createShare, shareStatus, revokeShare, reviewView, addFeedback } from "./lib/share.js";
 import { getStyle, publicStyle, saveStyle, addSample } from "./lib/style.js";
 import { revealContact, draftMessage, contactPrices } from "./lib/outreach.js";
 import { createCheckout, verifyEvent, handleEvent, setAutoTopup, publicAutoTopup } from "./lib/billing.js";
 import { canSee, publicRun } from "./lib/runs.js";
-import { getAccount, publicAccount, listProjects, getProject, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
+import { getAccount, publicAccount, listProjects, getProject, getProjectWithFeedback, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
 import { getUserState, patchUserState } from "./lib/user-state.js";
 
 const app = express();
@@ -29,11 +30,23 @@ app.use(express.static(path.join(__dirname, "public")));
 app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.html")));
 app.get(["/candidates", "/jobs"], (_req, res) => res.sendFile(path.join(__dirname, "public", "candidates.html")));
 app.get(["/terms", "/privacy", "/refunds"], (req, res) => res.sendFile(path.join(__dirname, "public", `${req.path.slice(1)}.html`)));
+app.get("/review/:token", (_req, res) => res.sendFile(path.join(__dirname, "public", "review.html")));
+app.get("/api/review", async (req, res) => { try { res.set("Cache-Control", "no-store").json(await reviewView(accountsStore(), String(req.query.token || ""))); } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong." }); } });
+app.post("/api/review", async (req, res) => { try { res.json(await addFeedback(accountsStore(), (req.body || {}).token, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong." }); } });
+app.post("/api/me/share", async (req, res) => {
+  const b = req.body || {}; const origin = `${req.protocol}://${req.get("host")}`;
+  try {
+    if (!/^[\w-]{8,64}$/.test(String(b.projectId || ""))) return res.status(400).json({ error: "Invalid job." });
+    if (b.action === "create") return res.json(await createShare(accountsStore(), req.user, b.projectId, origin));
+    if (b.action === "revoke") return res.json(await revokeShare(accountsStore(), req.user, b.projectId));
+    res.json(await shareStatus(accountsStore(), req.user, b.projectId, origin));
+  } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong." }); }
+});
 app.get(["/login", "/signup"], (_req, res) => res.sendFile(path.join(__dirname, "public", "login.html")));
 
 // Everything under /api needs a signed-in user, except settings and the admin log (passcode).
 const auth = expressAuth();
-app.use("/api", (req, res, next) => (req.path === "/config" || req.path.startsWith("/admin/") || req.path === "/stripe/webhook" ? next() : auth(req, res, next)));
+app.use("/api", (req, res, next) => (req.path === "/config" || req.path.startsWith("/admin/") || req.path === "/stripe/webhook" || req.path === "/review" ? next() : auth(req, res, next)));
 
 const runs = new Map();
 const memoryStore = {
@@ -67,7 +80,7 @@ const accountsStore = () => fileStore(path.join(__dirname, ".data", "accounts"))
 const companyDir = () => createCompanyDirectory(fileStore(path.join(__dirname, ".data", "company-directory")));
 app.get("/api/me/account", async (req, res) => { const a = await getAccount(accountsStore(), req.user); res.json({ ...publicAccount(a), autoTopup: publicAutoTopup(a) }); });
 app.get("/api/me/projects", async (req, res) => {
-  if (req.query.id) { const p = await getProject(accountsStore(), req.user, String(req.query.id)); return p ? res.json(p) : res.status(404).json({ error: "Not found." }); }
+  if (req.query.id) { const p = await getProjectWithFeedback(accountsStore(), req.user, String(req.query.id)); return p ? res.json(p) : res.status(404).json({ error: "Not found." }); }
   res.json({ projects: await listProjects(accountsStore(), req.user, companyDir()) });
 });
 app.post("/api/me/projects", async (req, res) => {

@@ -71,7 +71,7 @@
       <button type="button" class="cx-row" data-id="${esc(c.id)}">
         <span class="cx-avatar" aria-hidden="true">${esc(initials(c.name))}</span>
         <span class="cx-main">
-          <span class="cx-name">${esc(c.name)}${extra.added ? `<span class="cx-tag">In project</span>` : ""}</span>
+          <span class="cx-name">${esc(c.name)}${extra.added ? `<span class="cx-tag">In project</span>` : ""}${extra.feedback ? window.feedbackChip?.(extra.feedback) || "" : ""}</span>
           <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · ${window.coLogo?.(c.company, c.company_domain) || ""}<strong>${esc(c.company)}</strong>` : ""}</span>
           <span class="cx-meta">${[c.location ? esc(c.location) : "", extra.headline ? esc(extra.headline) : c.projects > 1 ? `In ${c.projects} jobs/projects` : c.lastProject ? `From: ${esc(c.lastProject)}` : ""].filter(Boolean).join(" · ")}</span>
           ${extra.note ? `<span class="cx-note">${esc(extra.note)}</span>` : ""}
@@ -227,7 +227,7 @@
     const list = projectTab === "added" ? addedItems : all;
     const row = (s) => rowHtml(
       { id: s.profile.id, name: s.profile.name, title: s.profile.title, company: s.profile.company, location: s.profile.location },
-      { score: s.evaluation.fit_score, headline: s.evaluation.headline, added: projectTab === "results" && !!sl[s.profile.id], note: sl[s.profile.id]?.note },
+      { score: s.evaluation.fit_score, headline: s.evaluation.headline, added: projectTab === "results" && !!sl[s.profile.id], note: sl[s.profile.id]?.note, feedback: p.feedback?.[s.profile.id] },
     );
     $("#projectList2").innerHTML = list.length ? list.map(row).join("")
       : projectTab === "added"
@@ -240,6 +240,11 @@
   });
   $("#projectList2").addEventListener("click", (e) => {
     if (e.target.closest("[data-goto=results]")) { projectTab = "results"; renderProjectList(); }
+  });
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-share]");
+    if (b) window.openShareFeedback?.(b.dataset.share, currentProject?.title);
   });
 
   // Job details: the brief the search ran on, and where it came from.
@@ -316,6 +321,7 @@
       <div class="muted">${[p.location, p.arrangement && cap(p.arrangement), `${p.searches} search${p.searches === 1 ? "" : "es"}`, `Updated ${fmtDay(p.updatedAt)}`].filter(Boolean).map(esc).join(" · ")}</div>
       <div class="cx-head-actions">
         <a class="btn-primary jb-again-btn" href="/app?project=${encodeURIComponent(p.id)}">Search again</a>
+        <button type="button" class="btn-secondary share-btn" data-share="${esc(p.id)}">Share for feedback</button>
         ${j.sourceUrl ? `<a class="cx-source-link" href="${esc(j.sourceUrl)}" target="_blank" rel="noopener">View original posting ↗</a>` : ""}
       </div>`;
     renderProjectList();
@@ -355,6 +361,7 @@
           <span class="cx-score sm v-${esc(x.verdict || verdictOf(x.fit_score))}">${x.fit_score}</span>
           <span><b>${esc(x.title)}${x.shortlisted ? ` <span class="cx-tag">In project</span>` : ""}</b><span class="muted">${esc(x.headline || "")}${x.headline ? " · " : ""}${fmtDay(x.at)}</span>${x.note ? `<span class="cx-note">${esc(x.note)}</span>` : ""}</span>
         </button>`).join("")}</div>
+      ${currentProject?.feedback?.[c.id]?.comments?.length ? `<h5>Feedback on ${esc(currentProject.title)}</h5>${window.feedbackBlock(currentProject.feedback[c.id])}` : ""}
       ${c.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(c.github)}` : ""}
       ${p.summary ? `<h5>Summary</h5><p>${esc(p.summary)}</p>` : ""}
       <h5>Experience</h5>

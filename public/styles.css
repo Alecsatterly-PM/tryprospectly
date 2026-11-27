@@ -1235,3 +1235,18 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .ws-samples summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .ws-sample { border-top: 1px solid var(--hairline); padding: 8px 0; }
 .ws-sample p { margin: 4px 0 0; white-space: pre-line; color: color-mix(in srgb, var(--text) 85%, transparent); }
+
+/* Feedback sharing */
+.sh-sheet { max-width: 540px; }
+.sh-sub { margin: 6px 0 8px; font-size: 14.5px; line-height: 1.5; }
+.sh-link { display: flex; gap: 8px; margin-top: 14px; }
+.sh-link input { flex: 1; min-width: 0; font-size: 14px; }
+.sh-acts { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.fb-chip { display: inline-flex; gap: 6px; font-size: 12px; font-weight: 650; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--text); white-space: nowrap; }
+.fb-block { display: grid; gap: 8px; margin: 4px 0 6px; }
+.fb-row { border: 1px solid var(--hairline); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+.fb-row b { margin-right: 8px; }
+.fb-row p { margin: 4px 0 0; color: color-mix(in srgb, var(--text) 85%, transparent); }
+.fb-vote { font-size: 12.5px; font-weight: 650; }
+.fb-vote.yes { color: var(--strong); } .fb-vote.maybe { color: var(--possible); } .fb-vote.no { color: var(--muted); }
+.share-btn { white-space: nowrap; }
