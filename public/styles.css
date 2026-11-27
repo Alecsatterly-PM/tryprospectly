@@ -1466,3 +1466,14 @@ html.auth-pending body::after, html.booting body::after {
 html:not(.auth-pending):not(.booting) body > main, html:not(.auth-pending):not(.booting) body > header { animation: pageIn .2s ease-out; }
 @keyframes pageIn { from { opacity: 0; } }
 #creditsPill:not(.hidden) { animation: pageIn .25s ease-out; }
+
+/* Careers site: the field and its button on one row, like the job link import. */
+.ats-row { display: flex; gap: 8px; align-items: stretch; }
+.ats-row input { flex: 1; min-width: 0; }
+.ats-row .btn-primary { flex: none; padding: 0 22px; border-radius: 999px; font-size: 15px; white-space: nowrap; }
+.ats-sample-link { margin: 16px 0 0; }
+@media (max-width: 640px) {
+  .ats-row { flex-direction: column; }
+  .ats-row .btn-primary { padding: 13px 18px; }
+  .ats-sample-link { margin: 14px auto 0; }
+}

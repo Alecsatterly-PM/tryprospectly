@@ -85,17 +85,19 @@
       <div class="src" id="src-ats">
         <!-- Not connected: paste a careers site -->
         <div id="atsConnect">
-          <label class="field">
-            <span class="flabel">Your careers site</span>
-            <input id="atsBoard" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="careers.yourcompany.com or jobs.lever.co/yourcompany" />
+          <div class="field">
+            <label class="flabel" for="atsBoard">Your careers site</label>
+            <div class="ats-row">
+              <input id="atsBoard" type="text" inputmode="url" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="careers.yourcompany.com or jobs.lever.co/yourcompany" />
+              <button type="button" id="atsConnectBtn" class="btn-primary">Show my open jobs</button>
+            </div>
             <span class="fhint">Paste your careers site or any job link and we'll list your open jobs.</span>
-          </label>
+          </div>
           <div class="ats-works">
             <span class="ats-works-label">Works with</span>
             <ul class="ats-logos" aria-label="Supported applicant tracking systems"><li><img src="/brand/ats/greenhouse.svg" alt="" width="20" height="20" />Greenhouse</li><li><img src="/brand/ats/lever.png" alt="" width="20" height="20" />Lever</li><li><img src="/brand/ats/smartrecruiters.png" alt="" width="20" height="20" />SmartRecruiters</li><li><img src="/brand/ats/ashby.png" alt="" width="20" height="20" />Ashby</li><li><img src="/brand/ats/workable.png" alt="" width="20" height="20" />Workable</li><li><img src="/brand/ats/recruitee.png" alt="" width="20" height="20" />Recruitee</li></ul>
             <span class="ats-soon">Workday coming soon</span>
           </div>
-          <button type="button" id="atsConnectBtn" class="btn-primary btn-block">Show my open jobs</button>
           <p class="note err hidden" id="atsError"></p>
           <button type="button" class="text-btn ats-sample-link" id="atsSampleBtn">No careers site handy? Try sample requisitions</button>
         </div>
