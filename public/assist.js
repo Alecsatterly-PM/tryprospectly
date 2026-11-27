@@ -98,6 +98,7 @@
       close(); // the input event above may reopen; keep it closed until the next keystroke
       clearTimeout(timer);
       clearFixes(field === "skill" ? el.name : el.name);
+      el.dispatchEvent(new CustomEvent("ta-pick", { detail: it.name }));
     }
 
     el.addEventListener("keydown", (e) => {
@@ -263,7 +264,7 @@
 
   // ---- Wire up ---------------------------------------------------------------------------
   attach(form.elements.title, "title");
-  attach(form.elements.location, "location");
+  attach(document.getElementById("locEntry") || form.elements.location, "location");
   attach(form.elements.mustHaves, "skill", { multi: true });
   attach(form.elements.niceToHaves, "skill", { multi: true });
   for (const k of CHECKED) {

@@ -1334,3 +1334,35 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .org-link:hover, .org-link:focus-visible { text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 3px; }
 @media (hover: none) { .org-link { text-decoration: none; } }
 .co-name .co-logo img { border-radius: 5px; }
+
+/* Job locations: one tag per office, each labelled with what it covers ------------ */
+.loc-box {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; min-height: 46px;
+  border-radius: var(--r-md); background: var(--fill); cursor: text; transition: background .15s, box-shadow .15s;
+}
+.loc-box:focus-within { background: var(--glass-strong); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); }
+.loc-tags { display: contents; list-style: none; margin: 0; padding: 0; }
+.loc-tag {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 4px 4px 4px 11px;
+  border-radius: 999px; background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--hairline);
+  font-size: 14px;
+}
+.lt-name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lt-lv {
+  flex: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.loc-tag.lv-state .lt-lv, .loc-tag.lv-country .lt-lv { background: var(--fill); color: var(--muted); }
+.lt-x {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--faint); font-size: 17px; line-height: 1; cursor: pointer;
+}
+.lt-x:hover { background: var(--fill); color: var(--text); }
+.loc-box input#locEntry {
+  flex: 1 1 140px; min-width: 120px; width: auto; padding: 6px 7px; background: transparent !important; box-shadow: none !important;
+}
+.loc-hint { margin: 6px 2px 0; font-size: 12.5px; color: var(--faint); }
+@media (max-width: 640px) {
+  .lt-x { width: 30px; height: 30px; }
+  .loc-tag { font-size: 14.5px; }
+}

@@ -188,10 +188,15 @@
           <button type="button" data-v="remote" role="radio">Remote</button>
         </div>
         <input type="hidden" name="arrangement" value="onsite" />
-        <label class="field">
-          <span class="flabel" id="locLabel">Office location</span>
-          <input name="location" placeholder="New York, NY" />
-        </label>
+        <div class="field loc-field">
+          <label class="flabel" id="locLabel" for="locEntry">Office location</label>
+          <div class="loc-box" id="locBox">
+            <ul class="loc-tags" id="locTags" aria-label="Job locations"></ul>
+            <input id="locEntry" placeholder="City, state or country" enterkeyhint="done" autocapitalize="words" />
+          </div>
+          <input type="hidden" name="location" />
+          <p class="loc-hint" id="locHint">More than one office? Add each one: press Enter or type ; between them.</p>
+        </div>
         <div class="field" id="radiusField">
           <span class="flabel">Commute radius</span>
           <div class="seg seg-full" id="radiusSeg" role="radiogroup" aria-label="Commute radius">

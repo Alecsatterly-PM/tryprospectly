@@ -48,6 +48,9 @@ function readForm() {
   const fd = new FormData(form);
   const job = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]));
   job.remote = job.arrangement === "remote";
+  // A place typed but not yet turned into a tag still counts.
+  const typed = document.getElementById("locEntry")?.value.trim();
+  if (typed) job.location = [...splitPlaces(job.location), ...splitPlaces(typed)].slice(0, 5).join("; ");
   return job;
 }
 function restoreDraft() {
@@ -61,7 +64,7 @@ function restoreDraft() {
   }
   syncSeg("#arrangementSeg", form.elements.arrangement.value || "onsite");
   syncSeg("#radiusSeg", form.elements.radius.value || "20");
-  updateLocationUI();
+  syncLocationsFromField();
 }
 const saveDraft = () => save(DRAFT_KEY, readForm());
 form.addEventListener("input", saveDraft);
@@ -72,7 +75,8 @@ $("#clearBtn").addEventListener("click", () => {
   save("lastRunId", null);
   syncSeg("#arrangementSeg", "onsite");
   syncSeg("#radiusSeg", "20");
-  updateLocationUI();
+  if (typeof locEntry !== "undefined") locEntry.value = "";
+  syncLocationsFromField();
   showChooser();
 });
 
@@ -90,28 +94,156 @@ function bindSeg(sel, field) {
     if (!b) return;
     form.elements[field].value = b.dataset.v;
     syncSeg(sel, b.dataset.v);
-    updateLocationUI();
+    renderLocTags();
     saveDraft();
   });
 }
 bindSeg("#arrangementSeg", "arrangement");
 bindSeg("#radiusSeg", "radius");
 
+// ---- Job locations -----------------------------------------------------------------
+// A job can list several offices. Each is a tag labelled with what it covers (a commute
+// radius for a city, the whole state, the whole country). The form keeps them in the
+// `location` field joined with "; ", which is what the search reads.
+const US_STATES = {
+  al: "alabama", ak: "alaska", az: "arizona", ar: "arkansas", ca: "california", co: "colorado", ct: "connecticut", de: "delaware",
+  dc: "district of columbia", fl: "florida", ga: "georgia", hi: "hawaii", id: "idaho", il: "illinois", in: "indiana", ia: "iowa",
+  ks: "kansas", ky: "kentucky", la: "louisiana", me: "maine", md: "maryland", ma: "massachusetts", mi: "michigan", mn: "minnesota",
+  ms: "mississippi", mo: "missouri", mt: "montana", ne: "nebraska", nv: "nevada", nh: "new hampshire", nj: "new jersey",
+  nm: "new mexico", ny: "new york", nc: "north carolina", nd: "north dakota", oh: "ohio", ok: "oklahoma", or: "oregon",
+  pa: "pennsylvania", ri: "rhode island", sc: "south carolina", sd: "south dakota", tn: "tennessee", tx: "texas", ut: "utah",
+  vt: "vermont", va: "virginia", wa: "washington", wv: "west virginia", wi: "wisconsin", wy: "wyoming",
+};
+const US_STATE_NAMES = new Set(Object.values(US_STATES));
+const COUNTRIES = new Set(["united states", "usa", "us", "united states of america", "canada", "mexico", "united kingdom", "uk", "england",
+  "scotland", "ireland", "germany", "france", "spain", "portugal", "italy", "netherlands", "belgium", "switzerland", "austria", "sweden",
+  "norway", "denmark", "finland", "poland", "czech republic", "romania", "ukraine", "israel", "india", "pakistan", "philippines",
+  "singapore", "japan", "south korea", "china", "hong kong", "taiwan", "australia", "new zealand", "brazil", "argentina", "colombia",
+  "chile", "peru", "costa rica", "south africa", "nigeria", "kenya", "egypt", "united arab emirates", "uae", "saudi arabia", "turkey",
+  "vietnam", "indonesia", "malaysia", "thailand"]);
+const low = (x) => String(x || "").trim().toLowerCase();
+const isState = (x) => US_STATE_NAMES.has(low(x)) || (/^[A-Za-z]{2}$/.test(String(x).trim()) && !!US_STATES[low(x)]);
+const isCountry = (x) => COUNTRIES.has(low(x).replace(/\./g, ""));
+
+// "City" / "State" / "Country" for one place as typed.
+function placeLevel(place) {
+  const parts = place.split(",").map((x) => x.trim()).filter(Boolean);
+  if (parts.length === 1) return isCountry(parts[0]) ? "country" : isState(parts[0]) ? "state" : "city";
+  if (parts.length === 2 && isState(parts[0]) && isCountry(parts[1])) return "state";
+  return "city";
+}
+
+// Splits a pasted or imported location string into places: on ; | / "or" and new lines,
+// and on commas between "City, ST" pairs ("San Francisco, CA, New York, NY").
+function splitPlaces(text) {
+  const out = [];
+  for (const chunk of String(text || "").split(/\s*(?:;|\||\n|\s\/\s|\s+or\s+|\s+&\s+)\s*/i)) {
+    const toks = chunk.split(",").map((t) => t.trim()).filter(Boolean);
+    let cur = [];
+    toks.forEach((t, i) => {
+      cur.push(t);
+      const next = toks[i + 1];
+      // A place ends after its state (unless a country follows) or after a country. A state
+      // name followed by a state abbreviation is a city ("New York, NY", "Washington, DC").
+      const cityNamedLikeState = cur.length === 1 && next && (/^[A-Za-z]{2}$/.test(next) && isState(next) || low(next) === low(t));
+      if (isCountry(t) || (isState(t) && !cityNamedLikeState && !(next && isCountry(next)))) { out.push(cur.join(", ")); cur = []; }
+    });
+    if (cur.length) out.push(cur.join(", "));
+  }
+  const seen = new Set();
+  return out.filter((p) => !/^(remote|anywhere|multiple locations?)$/i.test(p) && !seen.has(low(p)) && seen.add(low(p))).slice(0, 5);
+}
+
+let locPlaces = [];
+const locEntry = $("#locEntry");
+function setLocations(list, { save: doSave = true } = {}) {
+  locPlaces = list.slice(0, 5);
+  form.elements.location.value = locPlaces.join("; ");
+  renderLocTags();
+  if (doSave) saveDraft();
+}
+function commitLocEntry(text = locEntry.value) {
+  const add = splitPlaces(text);
+  locEntry.value = "";
+  if (add.length) setLocations([...locPlaces, ...add.filter((p) => !locPlaces.some((x) => low(x) === low(p)))]);
+  else updateLocationUI();
+}
+function renderLocTags() {
+  const remote = form.elements.arrangement.value === "remote";
+  const miles = form.elements.radius.value;
+  const tag = { city: remote ? "City" : `${miles} mi`, state: remote ? "State" : "Whole state", country: remote ? "Country" : "Whole country" };
+  $("#locTags").innerHTML = locPlaces.map((p, i) => `
+    <li class="loc-tag lv-${placeLevel(p)}">
+      <span class="lt-name">${esc(p)}</span><span class="lt-lv">${tag[placeLevel(p)]}</span>
+      <button type="button" class="lt-x" data-i="${i}" aria-label="Remove ${esc(p)}">×</button>
+    </li>`).join("");
+  locEntry.placeholder = locPlaces.length ? "Add another" : remote ? "Country or region, e.g. United States" : "City, state or country";
+  $("#locBox").classList.toggle("has-tags", locPlaces.length > 0);
+  $("#locHint").classList.toggle("hidden", locPlaces.length !== 1 || remote);
+  updateLocationUI();
+}
+$("#locTags").addEventListener("click", (e) => {
+  const b = e.target.closest(".lt-x");
+  if (!b) return;
+  setLocations(locPlaces.filter((_, i) => i !== Number(b.dataset.i)));
+  locEntry.focus();
+});
+$("#locBox").addEventListener("click", (e) => { if (!e.target.closest("button")) locEntry.focus(); });
+locEntry.addEventListener("keydown", (e) => {
+  // A highlighted suggestion is picked by the typeahead instead.
+  if ((e.key === "Enter" || e.key === "Tab") && document.querySelector(".loc-field .ta-item.on")) return;
+  if (e.key === "Enter" && locEntry.value.trim()) { e.preventDefault(); commitLocEntry(); }
+  else if (e.key === "Enter") e.preventDefault(); // never submits the search from here
+  else if (e.key === "Backspace" && !locEntry.value && locPlaces.length) setLocations(locPlaces.slice(0, -1));
+});
+locEntry.addEventListener("input", (e) => {
+  e.stopPropagation(); // the half-typed text isn't a location yet
+  if (/[;|\n]/.test(locEntry.value)) commitLocEntry();
+  else updateLocationUI();
+});
+locEntry.addEventListener("paste", (e) => {
+  const text = e.clipboardData?.getData("text") || "";
+  if (splitPlaces(text).length > 1) { e.preventDefault(); commitLocEntry(locEntry.value + text); }
+});
+locEntry.addEventListener("ta-pick", () => commitLocEntry());
+locEntry.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== locEntry && locEntry.value.trim()) commitLocEntry(); }, 150));
+// Spelling fixes, drafts and imports write the hidden field directly.
+form.elements.location.addEventListener("input", () => syncLocationsFromField());
+function syncLocationsFromField() {
+  locPlaces = splitPlaces(form.elements.location.value);
+  form.elements.location.value = locPlaces.join("; ");
+  renderLocTags();
+}
+
+// The plain-English line under the field: exactly who the search will match.
 function updateLocationUI() {
   const mode = form.elements.arrangement.value;
   const remote = mode === "remote";
-  const place = form.elements.location.value.trim();
   const miles = form.elements.radius.value;
-  $("#radiusField").classList.toggle("hidden", remote);
-  $("#locLabel").textContent = remote ? "Country or region (optional)" : "Office location";
-  form.elements.location.placeholder = remote ? "United States" : "New York, NY";
-  $("#locNote").innerHTML = remote
-    ? "Anyone in this country or region can match. Location doesn't affect the score."
-    : place
-      ? `Candidates who live within <strong>${esc(miles)} miles</strong> of <strong>${esc(place)}</strong>${mode === "hybrid" ? ", for a hybrid schedule" : ""}. Wider areas are only searched if there aren't enough.`
-      : `Candidates who live within <strong>${esc(miles)} miles</strong> of the office.`;
+  const places = [...locPlaces, ...splitPlaces(locEntry.value)];
+  $("#radiusField").classList.toggle("hidden", remote || (places.length > 0 && places.every((p) => placeLevel(p) !== "city")));
+  $("#locLabel").textContent = remote ? "Country or region (optional)" : places.length > 1 ? "Office locations" : "Office location";
+  const strong = (xs) => {
+    const s = xs.map((x) => `<strong>${esc(x)}</strong>`);
+    return s.length <= 1 ? s[0] || "" : `${s.slice(0, -1).join(", ")} or ${s.at(-1)}`;
+  };
+  const cities = places.filter((p) => placeLevel(p) === "city");
+  const areas = places.filter((p) => placeLevel(p) !== "city");
+  let note;
+  if (remote) {
+    note = places.length ? `Anyone who lives in ${strong(places)} can match. Location doesn't affect the score.` : "Anyone can match, wherever they live. Location doesn't affect the score.";
+  } else if (!places.length) {
+    note = `Candidates who live within <strong>${esc(miles)} miles</strong> of the office.`;
+  } else {
+    const bits = [];
+    if (cities.length) bits.push(`within <strong>${esc(miles)} miles</strong> of ${strong(cities)}`);
+    if (areas.length) bits.push(`anywhere in ${strong(areas)}`);
+    note = `Matching people who live ${bits.join(", or ")}${mode === "hybrid" ? ", for a hybrid schedule" : ""}.`;
+    if (places.length > 1) note += " Each person is scored against their nearest office.";
+    if (cities.length) note += " Wider areas are only searched if there aren't enough.";
+  }
+  $("#locNote").innerHTML = note;
 }
-form.elements.location.addEventListener("input", updateLocationUI);
 
 document.querySelectorAll(".stepper").forEach((st) => {
   const input = st.querySelector("input");
@@ -232,6 +364,7 @@ function fillForm(job) {
   const r = [10, 20, 30, 50].reduce((best, x) => (Math.abs(x - (job.radius || 20)) < Math.abs(best - (job.radius || 20)) ? x : best), 20);
   form.elements.radius.value = r;
   syncSeg("#radiusSeg", String(r));
+  syncLocationsFromField();
   saveDraft();
   // Let assist.js proofread what was just filled in.
   if (Object.values(job).some(Boolean)) document.dispatchEvent(new Event("job-prefilled"));
@@ -724,7 +857,8 @@ function chips(arr, cls = "") {
 }
 function renderPlan(plan, queries) {
   const loc = plan.location || {};
-  const locStr = [loc.locality, loc.region, loc.country].filter(Boolean).join(", ") + (loc.remote_ok ? " · remote OK" : "");
+  const locStrs = [loc, ...(loc.others || [])].map((l) => [l.locality, l.region, l.country].filter(Boolean).join(", ")).filter(Boolean)
+    .map((x) => x + (loc.remote_ok ? " · remote OK" : ""));
   const yrs = plan.min_years_experience != null || plan.max_years_experience != null
     ? `${plan.min_years_experience ?? 0}${plan.max_years_experience != null ? "–" + plan.max_years_experience : "+"} yrs` : "any";
   $("#planSummary").textContent = plan.role_summary;
@@ -735,7 +869,7 @@ function renderPlan(plan, queries) {
       <div><h4>Must-have skills</h4>${chips(plan.must_have_skills, "acc")}</div>
       <div><h4>Nice-to-have skills</h4>${chips(plan.nice_to_have_skills)}</div>
       <div><h4>Seniority · Experience</h4>${chips([...plan.seniority_levels, yrs])}</div>
-      <div><h4>Location</h4>${chips([locStr || "anywhere"])}</div>
+      <div><h4>Location</h4>${chips(locStrs.length ? locStrs : ["anywhere"])}</div>
       <div><h4>Industries</h4>${chips(plan.industries)}</div>
       ${plan.domain?.name ? `<div style="grid-column:1/-1"><h4>${esc(plan.domain.name)} experience${plan.domain.required ? " (required)" : ""}: people who worked at</h4>${chips(plan.domain.companies)}</div>` : ""}
       <div><h4>Excluded</h4>${chips([...plan.exclude_titles, ...plan.exclude_companies])}</div>
