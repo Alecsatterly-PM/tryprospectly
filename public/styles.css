@@ -721,7 +721,10 @@ input:focus, textarea:focus { background: var(--glass-strong); box-shadow: inset
   .layout[data-step="choose"] .req { display: flex; flex-direction: column; justify-content: space-between; min-height: 132px; padding: 16px; }
   .layout[data-step="choose"] .req-top { flex-direction: column-reverse; gap: 6px; }
   .layout[data-step="choose"] .req-title { font-size: 16px; }
-  .layout[data-step="choose"] #src-new { max-width: 620px; }
+  /* A new job: the description and the button on one row, spanning the same width as the cards. */
+  .layout[data-step="choose"] #src-new:not(.hidden) { display: flex; align-items: center; gap: 24px; }
+  .layout[data-step="choose"] #src-new .note { flex: 1; margin: 0 !important; max-width: 60ch; }
+  .layout[data-step="choose"] #src-new .btn-block { width: auto; flex: none; margin: 0 0 0 auto; padding-left: 26px; padding-right: 26px; }
 
   /* Step 2: two-column brief */
   .layout[data-step="brief"] form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
