@@ -1184,3 +1184,5 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .card.open .more .chev { transform: translateY(1px) rotate(-135deg); }
 .card .card-main { -webkit-tap-highlight-color: transparent; transition: background-color .15s; }
 .card .card-main:active:not(:has(button:active, a:active)) { background-color: color-mix(in srgb, var(--text) 3%, transparent); }
+.menu-pop .menu-sub { font-size: 13px; color: var(--muted); }
+.auth-legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

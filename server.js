@@ -27,6 +27,7 @@ app.use(express.static(path.join(__dirname, "public")));
 // The app lives at /app; / is the marketing landing page.
 app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.html")));
 app.get(["/candidates", "/jobs"], (_req, res) => res.sendFile(path.join(__dirname, "public", "candidates.html")));
+app.get(["/terms", "/privacy", "/refunds"], (req, res) => res.sendFile(path.join(__dirname, "public", `${req.path.slice(1)}.html`)));
 app.get(["/login", "/signup"], (_req, res) => res.sendFile(path.join(__dirname, "public", "login.html")));
 
 // Everything under /api needs a signed-in user, except settings and the admin log (passcode).
