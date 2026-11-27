@@ -106,19 +106,32 @@
   window.licenseBadge = (lic) => {
     if (!lic) return "";
     const st = states(lic);
-    const tip = `Federal provider registry: ${lic.specialty || "clinician"}${st.length ? `, licensed in ${st.join(", ")}` : ""}. Tap to view the NPI record.`;
+    const tip = lic.source === "tx-bon"
+      ? `Texas Board of Nursing: ${lic.status || "current"} ${lic.credential || "RN"} license${lic.expires ? `, expires ${lic.expires.slice(0, 7)}` : ""}. Tap to verify on the board's site.`
+      : `Federal provider registry: ${lic.specialty || "clinician"}${st.length ? `, licensed in ${st.join(", ")}` : ""}. Tap to view the NPI record.`;
     return `<a class="lic-badge" href="${esc(lic.url)}" target="_blank" rel="noopener" title="${esc(tip)}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Licensed ${esc(shortOf(lic))}${st.length ? ` · ${esc(st.slice(0, 2).join(", "))}` : ""}</a>`;
   };
   window.licenseBlock = (lic) => {
     if (!lic) return "";
     const pr = lic.practice || {};
+    const tx = lic.source === "tx-bon";
+    const row = (k, v) => (v ? `<div class="lic-row"><span>${esc(k)}</span><b>${v}</b></div>` : "");
+    const mon = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
     const where = [pr.address, [pr.city, [pr.state, pr.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean).join(", ");
     return `<div class="lic-block">
-      <div class="lic-row"><span>Specialty</span><b>${esc(lic.specialty || "—")}${lic.credential ? ` <span class="muted">(${esc(lic.credential)})</span>` : ""}</b></div>
-      ${(lic.licenses || []).map((l) => `<div class="lic-row"><span>${esc(l.state)} license</span><b>#${esc(l.number)}${l.specialty && l.specialty !== lic.specialty ? ` <span class="muted">${esc(l.specialty)}</span>` : ""}</b></div>`).join("")}
-      ${where ? `<div class="lic-row"><span>Practice</span><b>${esc(where)}${pr.phone ? ` · <a href="tel:${esc(pr.phone)}">${esc(pr.phone)}</a>` : ""}</b></div>` : ""}
-      <div class="lic-row"><span>NPI</span><b><a href="${esc(lic.url)}" target="_blank" rel="noopener">${esc(lic.npi)} ↗</a>${lic.since ? ` <span class="muted">since ${esc(lic.since.slice(0, 4))}</span>` : ""}</b></div>
-      <p class="muted sm lic-note">From the federal NPI registry. Confirm the license is current with the state board before an offer.</p>
+      ${row("License", `${esc(lic.specialty || "—")}${lic.credential ? ` <span class="muted">(${esc(lic.credential)})</span>` : ""}`)}
+      ${(lic.licenses || []).map((l) => row(`${l.state} license`, `#${esc(l.number)}${l.specialty && l.specialty !== lic.specialty && l.specialty !== lic.credential ? ` <span class="muted">${esc(l.specialty)}</span>` : ""}`)).join("")}
+      ${tx ? row("Status", `<span class="lic-ok">${esc(lic.status || "Current")}</span>${lic.expires ? ` <span class="muted">· expires ${esc(mon(lic.expires))}</span>` : ""}`) : ""}
+      ${tx ? row("Board action", lic.board_action ? `<span class="lic-warn">On record</span>` : "None") : ""}
+      ${tx && pr.specialty ? row("Specialty", esc(pr.specialty)) : ""}
+      ${tx && pr.setting ? row("Setting", esc(pr.setting)) : ""}
+      ${pr.site ? row(tx ? "Employer" : "Practice site", `${esc(pr.site)} <span class="muted">(${tx ? "as reported to the board" : "registered at their practice address"})</span>`) : ""}
+      ${where ? row("Address", `${esc(where)}${pr.phone ? ` · <a href="tel:${esc(pr.phone)}">${esc(pr.phone)}</a>` : ""}`) : ""}
+      ${tx && pr.county ? row("Lives in", `${esc(pr.county)} County, TX`) : ""}
+      ${lic.npi ? row("NPI", `<a href="${esc(lic.url)}" target="_blank" rel="noopener">${esc(lic.npi)} ↗</a>${lic.since ? ` <span class="muted">since ${esc(lic.since.slice(0, 4))}</span>` : ""}`) : ""}
+      <p class="muted sm lic-note">${tx
+        ? `From the Texas Board of Nursing's open data. <a href="${esc(lic.url)}" target="_blank" rel="noopener">Verify on the board's site ↗</a> before an offer.`
+        : "From the federal NPI registry. Confirm the license is current with the state board before an offer."}</p>
     </div>`;
   };
 })();

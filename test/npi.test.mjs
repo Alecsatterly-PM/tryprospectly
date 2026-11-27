@@ -51,3 +51,17 @@ test("clinical check and state codes", () => {
   assert.ok(!looksClinical({ title: "Senior Recruiter - Marketing", description: "Hire marketers" }));
   assert.equal(stateAbbr("massachusetts"), "MA"); assert.equal(stateAbbr("tx"), "TX");
 });
+
+test("practice site: the organization at their address, variants merged, unclear left blank", async () => {
+  const { practiceSite } = await import("../lib/npi.js");
+  const org = (name, addr, tax = "General Acute Care Hospital") => ({ number: "9", basic: { organization_name: name }, addresses: [{ address_purpose: "LOCATION", address_1: addr }], taxonomies: [{ desc: tax, primary: true }] });
+  globalThis.fetch = async (url) => {
+    const q = Object.fromEntries(new URL(url).searchParams);
+    const results = q.postal_code === "02114"
+      ? [org("MASSACHUSETTS GENERAL HOSPITAL", "55 FRUIT ST"), org("MASSACHUSETTS GENERAL HOSPITAL", "55 FRUIT STREET"), org("MGH PHARMACY", "55 FRUIT ST", "Pharmacy"), org("OTHER CLINIC", "60 FRUIT ST")]
+      : [org("ALPHA HOSPITAL", "1 MAIN ST"), org("BETA HOSPITAL", "1 MAIN ST")];
+    return new Response(JSON.stringify({ results }));
+  };
+  assert.equal(await practiceSite({ specialty: "Nurse Practitioner", practice: { address: "55 Fruit St, Suite 2", zip: "02114" } }), "Massachusetts General Hospital");
+  assert.equal(await practiceSite({ specialty: "Nurse Practitioner", practice: { address: "1 Main Street", zip: "02999" } }), null);
+});

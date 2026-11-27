@@ -1442,3 +1442,5 @@ button.score:focus-visible, button.cx-score:focus-visible, button.rv-score:focus
 .lic-row b { font-weight: 550; overflow-wrap: anywhere; }
 .lic-note { margin: 4px 0 0; }
 .cx-lic, .rv-lic { margin: 4px 0 2px; }
+.lic-ok { color: var(--good); font-weight: 650; }
+.lic-warn { color: var(--possible); font-weight: 650; }
