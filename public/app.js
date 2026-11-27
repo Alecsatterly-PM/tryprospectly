@@ -1040,7 +1040,10 @@ function cardHtml(s) {
   return `
   <article class="card" data-id="${esc(p.id)}">
     <div class="card-main">
-      <div class="score v-${e.verdict}" style="--p:${e.fit_score}" title="Fit score out of 100"><span>${e.fit_score}</span></div>
+      <div class="score-col">
+        <button type="button" class="score v-${e.verdict}" style="--p:${e.fit_score}" data-act="score" aria-label="Fit score ${e.fit_score} out of 100. See how it was scored"><span>${e.fit_score}</span></button>
+        <button type="button" class="score-link" data-act="score">Why ${e.fit_score}?</button>
+      </div>
       <div>
         <div class="name-row">
           <span class="rank">${s.rank}</span>
@@ -1057,10 +1060,7 @@ function cardHtml(s) {
           ${p.company_industry ? `<span>${ICON.building}${esc(p.company_industry)}</span>` : ""}
         </div>
         ${window.careerStrip?.((() => { const seen = new Set([String(p.company || "").toLowerCase()]), out = []; for (const x of p.experience || []) { const k = String(x.company || "").toLowerCase(); if (!x.company || seen.has(k)) continue; seen.add(k); out.push({ c: x.company, d: x.company_domain || null }); if (out.length === 4) break; } return out; })()) || ""}
-        <div class="why">
-          <div class="headline">${esc(e.headline)}</div>
-          <p class="rationale">${esc(e.rationale)}</p>
-        </div>
+        ${e.headline ? `<div class="why"><div class="headline">${esc(e.headline)}</div></div>` : ""}
         <div class="card-foot">
           <button class="reach" data-act="reach" title="Get contact info and draft a message">${ICON.mail}Reach out</button>
           <button class="add-proj ${inProject ? "on" : ""}" data-act="add" title="${inProject ? "Remove from this job's project" : "Add to this job's project"}">${addBtn(inProject)}</button>
@@ -1080,32 +1080,11 @@ function cardHtml(s) {
       <button type="button" class="text-btn note-save hidden" data-act="note">Save note</button>
     </div>
     <div class="card-details hidden">
-      ${p.found_by ? `<div class="matched ${/widened/i.test(p.found_by) ? "wide" : ""}">${/widened/i.test(p.found_by) ? "Outside your radius: " : "Matched on: "}${esc(p.found_by.replace(/^(Exact|Broader) titles/, (m) => m.toLowerCase()))}</div>` : ""}
-      <h5>Fit score</h5>
-      ${breakdownHtml(e)}
-      <div class="sg">
-        <div class="pos"><h5>Strengths</h5><ul>${e.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-        <div class="neg"><h5>Gaps to ask about</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">No gaps found</span>`}</div>
-      </div>
-      ${feedback[p.id]?.comments?.length ? `<h5>Feedback from your team</h5>${window.feedbackBlock(feedback[p.id])}` : ""}
-      ${s.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(s.github)}` : ""}
       ${detailsHtml(p, ct)}
+      ${s.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(s.github)}` : ""}
+      ${feedback[p.id]?.comments?.length ? `<h5>Feedback from your team</h5>${window.feedbackBlock(feedback[p.id])}` : ""}
     </div>
   </article>`;
-}
-
-function breakdownHtml(e) {
-  if (!e.breakdown) return "";
-  const rows = e.breakdown.filter((b) => b.weight > 0).sort((a, b) => b.weight - a.weight);
-  const skipped = e.breakdown.filter((b) => b.weight === 0).map((b) => b.label.toLowerCase());
-  return `<div class="breakdown">
-    ${rows.map((b) => `<div class="brow" title="${esc(b.label)}: graded ${b.grade}/100, counts ${b.weight}% → ${b.points.toFixed(1)} points">
-      <span class="bl">${esc(b.label)} <span class="bw">${b.weight}%</span></span>
-      <span class="bar"><span style="width:${b.grade}%" class="${b.grade >= 75 ? "hi" : b.grade >= 50 ? "mid" : "lo"}"></span></span>
-      <span class="bg">${b.grade}</span></div>`).join("")}
-    ${e.penalty ? `<div class="bnote">−${e.penalty} points: missing a must-have</div>` : ""}
-    ${skipped.length ? `<div class="bnote muted">Not counted: ${esc(skipped.join(", "))}${skipped.includes("location") ? " (remote role)" : ""}</div>` : ""}
-  </div>`;
 }
 
 function detailsHtml(p, ct) {
@@ -1149,7 +1128,10 @@ $("#cards").addEventListener("click", (e) => {
   }
   const card = btn.closest(".card");
   const id = card.dataset.id;
-  if (btn.dataset.act === "details") {
+  if (btn.dataset.act === "score") {
+    const s = lastResult?.shortlist.find((x) => x.profile.id === id);
+    if (s) window.openFitScore?.({ name: s.profile.name, job: lastResult?.job?.title || form.elements.title.value, evaluation: s.evaluation, foundBy: s.profile.found_by });
+  } else if (btn.dataset.act === "details") {
     toggleDetails(card);
   } else if (btn.dataset.act === "reach") {
     const s = lastResult?.shortlist.find((x) => x.profile.id === id);

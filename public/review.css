@@ -77,3 +77,6 @@
 .rv-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .rv-tl li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14.5px; line-height: 1.35; }
 .rv-tl .co-logo { margin: 1px 0 0; }
+
+/* The score opens the full breakdown */
+.rv-score-link { display: inline-block; margin: 2px 0 6px; padding: 4px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

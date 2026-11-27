@@ -367,12 +367,23 @@
         </div>
       </div>
       <div class="cx-links"><button type="button" class="btn-primary cx-reach" id="drawerReach">Reach out</button>${links}</div>
+      ${(() => {
+        // Opened from a job/project: lead with their score for that job, one tap from the full breakdown.
+        const here = currentProject && (c.projects || []).find((x) => (x.projectId || x.runId) === currentProject.id);
+        if (!here) return "";
+        const v = here.verdict || verdictOf(here.fit_score);
+        return `<button type="button" class="cx-fit" data-fs-project="${esc(currentProject.id)}">
+          <span class="cx-score v-${esc(v)}">${here.fit_score}</span>
+          <span class="cx-fit-t"><span class="muted sm">Fit for ${esc(currentProject.title)}</span><b>${esc(here.headline || "")}</b></span>
+          <span class="cx-fit-go">How it was scored ›</span>
+        </button>`;
+      })()}
       <h5>Jobs/projects</h5>
       <div class="cx-d-projects">${(c.projects || []).slice().reverse().map((x) => `
-        <button type="button" class="cx-d-proj" data-project="${esc(x.projectId || x.runId)}">
-          <span class="cx-score sm v-${esc(x.verdict || verdictOf(x.fit_score))}">${x.fit_score}</span>
-          <span><b>${esc(x.title)}${x.shortlisted ? ` <span class="cx-tag">In project</span>` : ""}</b><span class="muted">${esc(x.headline || "")}${x.headline ? " · " : ""}${fmtDay(x.at)}</span>${x.note ? `<span class="cx-note">${esc(x.note)}</span>` : ""}</span>
-        </button>`).join("")}</div>
+        <div class="cx-d-proj">
+          <button type="button" class="cx-score sm v-${esc(x.verdict || verdictOf(x.fit_score))}" data-fs-project="${esc(x.projectId || x.runId)}" aria-label="Fit score ${x.fit_score} for ${esc(x.title)}. See how it was scored">${x.fit_score}</button>
+          <button type="button" class="cx-d-proj-main" data-project="${esc(x.projectId || x.runId)}"><b>${esc(x.title)}${x.shortlisted ? ` <span class="cx-tag">In project</span>` : ""}</b><span class="muted">${esc(x.headline || "")}${x.headline ? " · " : ""}${fmtDay(x.at)}</span>${x.note ? `<span class="cx-note">${esc(x.note)}</span>` : ""}</button>
+        </div>`).join("")}</div>
       ${currentProject?.feedback?.[c.id]?.comments?.length ? `<h5>Feedback on ${esc(currentProject.title)}</h5>${window.feedbackBlock(currentProject.feedback[c.id])}` : ""}
       ${c.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(c.github)}` : ""}
       ${p.summary ? `<h5>Summary</h5><p>${esc(p.summary)}</p>` : ""}
@@ -389,6 +400,19 @@
       <div>${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to unlock their personal email or mobile</span>`}</div>`;
   }
   let drawerCandidate = null;
+  // The full fit-score breakdown for the open candidate on one job/project.
+  async function openScore(pid) {
+    const c = drawerCandidate;
+    if (!c) return;
+    const p = await fetchProject(pid);
+    const item = p && (p.items || []).find((x) => x.profile?.id === c.id);
+    const meta = (c.projects || []).find((x) => (x.projectId || x.runId) === pid) || {};
+    window.openFitScore?.({
+      name: c.profile?.name, job: p?.title || meta.title,
+      evaluation: item?.evaluation || { fit_score: meta.fit_score, verdict: meta.verdict, headline: meta.headline },
+      foundBy: item?.profile?.found_by,
+    });
+  }
   function closeDrawer() {
     $("#drawer").classList.add("hidden");
     $("#scrim").classList.add("hidden");
@@ -397,7 +421,9 @@
   document.addEventListener("click", (e) => {
     const row = e.target.closest(".cx-row");
     if (row) return openCandidate(row.dataset.id);
-    const pj = e.target.closest(".cx-d-proj");
+    const fs = e.target.closest("[data-fs-project]");
+    if (fs) return openScore(fs.dataset.fsProject);
+    const pj = e.target.closest(".cx-d-proj-main");
     if (pj) { closeDrawer(); openProject(pj.dataset.project); }
   });
   $("#closeDrawer").addEventListener("click", closeDrawer);
