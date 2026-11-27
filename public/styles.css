@@ -1250,3 +1250,4 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .fb-vote { font-size: 12.5px; font-weight: 650; }
 .fb-vote.yes { color: var(--strong); } .fb-vote.maybe { color: var(--possible); } .fb-vote.no { color: var(--muted); }
 .share-btn { white-space: nowrap; }
+.jb-new-fb { display: inline-block; vertical-align: 3px; margin-left: 6px; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; letter-spacing: 0; }

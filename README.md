@@ -362,6 +362,14 @@ for the recruiter as chips on candidate cards and rows, and in full in the profi
 can turn the link off at any time (`lib/share.js`; stored as `share/<token>`, `shr/<uid>/<project>`
 and `fb/<uid>/<project>` in the accounts store).
 
+- **Notifications:** new feedback shows as an "N new feedback" badge on the job until the recruiter
+  opens it, and a digest email goes out once a reviewer has been quiet for 5 minutes (scheduled
+  function `feedback-digest`, every 10 minutes; `lib/notify.js`; needs `RESEND_API_KEY`).
+- **Feedback shapes scoring:** searching again for a job passes the team's Yes / No votes (with
+  comments) and the recruiter's own Add-to-project picks (with notes) to the AI ranker as calibration
+  examples, described by role and background only, never names (`lib/calibration.js`). Results
+  say "scored using your team's feedback on N earlier candidates".
+
 ## Writing style memory
 
 Each recruiter has a short, editable style guide (menu → **Writing style**) that **Draft with AI**

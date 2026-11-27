@@ -813,6 +813,7 @@ function renderResults() {
     mc ? `best of ${mc.total.toLocaleString()} ${mc.total === 1 ? "match" : "matches"}` : "",
     c.strong ? `${c.strong} strong` : "",
     `${used} ${used === 1 ? "credit" : "credits"} used`,
+    stats.calibratedWith ? `scored using your team's feedback on ${stats.calibratedWith.yes + stats.calibratedWith.no} earlier candidate${stats.calibratedWith.yes + stats.calibratedWith.no === 1 ? "" : "s"}` : "",
   ].filter(Boolean);
   $("#resultsStats").innerHTML = `<span class="muted">${esc(bits.join(" · ").replace(/^./, (m) => m.toUpperCase()))}</span>`;
   const items = shortlist.filter((s) =>

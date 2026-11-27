@@ -175,7 +175,7 @@
           return `
         <article class="jb-card" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="Open ${esc(p.title)}">
           <div class="jb-top">${sourceBadge(p.source)}${arr}</div>
-          <h3 class="jb-title">${esc(p.title)}</h3>
+          <h3 class="jb-title">${esc(p.title)}${p.newFeedback ? ` <span class="jb-new-fb" title="New feedback from your shared link">${p.newFeedback} new feedback</span>` : ""}</h3>
           ${p.company ? `<div class="jb-co">${window.coLogo?.(p.company, p.company_domain, "md") || ""}<span>${esc(p.company)}</span></div>` : ""}
           ${p.location ? `<div class="jb-loc" title="${esc(p.location)}">${esc(p.location)}</div>` : ""}
           <div class="jb-people">${faces(p)}</div>
