@@ -1322,3 +1322,15 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .co-logo.pth { --s: 22px; margin: 0; border-radius: 6px; vertical-align: 0; }
 .card .cand-path { margin-top: 8px; }
 .co-logo.pth:not(.has-img) { display: inline-grid; }
+
+/* Current employer in role lines: logo + name as one tidy unit, centred on the text line. */
+.co-name { display: inline-flex; align-items: center; gap: 5px; vertical-align: bottom; max-width: 100%; }
+.co-name .co-logo { --s: 18px; margin: 0; border-radius: 5px; vertical-align: 0; flex: none; }
+.co-name .co-logo.has-img { box-shadow: none; }
+.co-name .co-logo img { border-radius: 4px; }
+.co-name .org-link, .co-name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Names link out, but read as plain text until hovered (no underline clutter). */
+.org-link { text-decoration: none; }
+.org-link:hover, .org-link:focus-visible { text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 3px; }
+@media (hover: none) { .org-link { text-decoration: none; } }
+.co-name .co-logo img { border-radius: 5px; }
