@@ -37,19 +37,21 @@
         ${c.fit != null ? `<span class="rv-score v-${esc(c.verdict || "")}" title="Fit score">${esc(c.fit)}</span>` : ""}
         <div class="rv-who">
           <h2>${esc(c.name)}</h2>
-          <div class="rv-role">${esc(c.title || "")}${c.company ? ` · <span class="co-name">${window.coLogo?.(c.company, c.company_domain) || ""}<strong>${esc(c.company)}</strong></span>` : ""}</div>
+          <div class="rv-role">${esc(c.title || "")}${c.company ? ` · <span class="co-name">${window.coLogo?.(c.company, c.company_domain) || ""}${window.orgLink ? window.orgLink(c.company, c.company_linkedin, c.company_domain, true) : `<strong>${esc(c.company)}</strong>`}</span>` : ""}</div>
           <div class="muted sm">${[c.location, c.years != null ? `${c.years} yrs experience` : ""].filter(Boolean).map(esc).join(" · ")}${c.linkedin ? ` · <a href="${esc(c.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}</div>
         </div>
         <span class="rv-done-badge" aria-hidden="true">${CHECK}</span>
       </div>
       ${c.headline ? `<p class="rv-headline">${esc(c.headline)}</p>` : ""}
       ${c.rationale ? `<p class="rv-why">${esc(c.rationale)}</p>` : ""}
-      <details class="rv-more"><summary>Strengths, gaps and background</summary>
+      ${c.experience.length || c.education.length ? `<div class="rv-bg">
+        ${c.experience.length ? `<h4>Experience</h4><ul class="rv-tl">${c.experience.map((j) => `<li>${window.coLogo?.(j.company || "?", j.company_domain, "md") || ""}<div><b>${esc(j.title || "—")}</b>${j.company ? `<span class="muted"> · ${window.orgLink ? window.orgLink(j.company, j.company_linkedin, j.company_domain) : esc(j.company)}</span>` : ""}<div class="muted sm">${esc(fmt(j.start))}${j.start || j.end ? " – " : ""}${esc(j.end === "present" ? "now" : fmt(j.end))}</div></div></li>`).join("")}</ul>` : ""}
+        ${c.education.length ? `<h4>Education</h4><ul class="rv-tl">${c.education.map((d) => `<li>${window.coLogo?.(d.school || "?", d.school_domain, "md") || ""}<div><b>${window.orgLink ? window.orgLink(d.school || "—", d.school_linkedin, d.school_domain) : esc(d.school || "—")}</b>${[...d.degrees, ...d.majors].length ? `<div class="muted sm">${esc([...d.degrees, ...d.majors].join(", "))}</div>` : ""}</div></li>`).join("")}</ul>` : ""}
+      </div>` : ""}
+      ${c.strengths.length || c.gaps.length ? `<details class="rv-more"><summary>Strengths and gaps to ask about</summary>
         ${c.strengths.length ? `<h4>Strengths</h4><ul>${c.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         ${c.gaps.length ? `<h4>Gaps to ask about</h4><ul>${c.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-        ${c.experience.length ? `<h4>Experience</h4><ul>${c.experience.map((j) => `<li>${esc(j.title || "")}${j.company ? ` · ${esc(j.company)}` : ""} <span class="muted">${esc(fmt(j.start))}${j.start || j.end ? "–" : ""}${esc(j.end === "present" ? "now" : fmt(j.end))}</span></li>`).join("")}</ul>` : ""}
-        ${c.education.length ? `<h4>Education</h4><ul>${c.education.map((d) => `<li>${esc(d.school || "")}${d.degrees.length ? ` · ${esc(d.degrees.join(", "))}` : ""}</li>`).join("")}</ul>` : ""}
-      </details>
+      </details>` : ""}
       <div class="rv-feedback">
         <p class="rv-q">Would you like to talk to ${esc(first(c.name))}?</p>
         <div class="rv-vote" role="group" aria-label="Your verdict on ${esc(c.name)}">

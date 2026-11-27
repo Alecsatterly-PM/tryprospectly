@@ -70,3 +70,10 @@
 .rv-bar-in svg { flex: none; color: var(--strong); }
 .rv-bar.warn .rv-bar-in { border-color: color-mix(in srgb, var(--possible) 55%, transparent); }
 .rv-bar.all .rv-bar-in { background: color-mix(in srgb, var(--strong) 14%, var(--bg)); border-color: color-mix(in srgb, var(--strong) 40%, transparent); font-weight: 600; }
+
+/* Work history and education with logos, right on the card */
+.rv-bg { margin-top: 14px; }
+.rv-bg h4 { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.rv-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rv-tl li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14.5px; line-height: 1.35; }
+.rv-tl .co-logo { margin: 1px 0 0; }

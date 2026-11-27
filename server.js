@@ -31,7 +31,7 @@ app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.
 app.get(["/candidates", "/jobs"], (_req, res) => res.sendFile(path.join(__dirname, "public", "candidates.html")));
 app.get(["/terms", "/privacy", "/refunds"], (req, res) => res.sendFile(path.join(__dirname, "public", `${req.path.slice(1)}.html`)));
 app.get("/review/:token", (_req, res) => res.sendFile(path.join(__dirname, "public", "review.html")));
-app.get("/api/review", async (req, res) => { try { res.set("Cache-Control", "no-store").json(await reviewView(accountsStore(), String(req.query.token || ""))); } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong." }); } });
+app.get("/api/review", async (req, res) => { try { res.set("Cache-Control", "no-store").json(await reviewView(accountsStore(), String(req.query.token || ""), companyDir())); } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong." }); } });
 app.post("/api/review", async (req, res) => { try { res.json(await addFeedback(accountsStore(), (req.body || {}).token, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong." }); } });
 app.post("/api/me/share", async (req, res) => {
   const b = req.body || {}; const origin = `${req.protocol}://${req.get("host")}`;
