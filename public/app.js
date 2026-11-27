@@ -151,21 +151,25 @@ function splitPlaces(text) {
     if (cur.length) out.push(cur.join(", "));
   }
   const seen = new Set();
-  return out.filter((p) => !/^(remote|anywhere|multiple locations?)$/i.test(p) && !seen.has(low(p)) && seen.add(low(p))).slice(0, 5);
+  return out.filter((p) => !/^(remote|anywhere|multiple locations?)$/i.test(p) && !seen.has(low(p)) && seen.add(low(p))).slice(0, 12);
 }
 
 let locPlaces = [];
 const locEntry = $("#locEntry");
 function setLocations(list, { save: doSave = true } = {}) {
-  locPlaces = list.slice(0, 5);
+  locPlaces = list.slice(0, MAX_LOCATIONS);
   form.elements.location.value = locPlaces.join("; ");
   renderLocTags();
   if (doSave) saveDraft();
 }
+const MAX_LOCATIONS = 5;
+let locDropped = [];
 function commitLocEntry(text = locEntry.value) {
-  const add = splitPlaces(text);
+  const add = splitPlaces(text).filter((p) => !locPlaces.some((x) => low(x) === low(p)));
   locEntry.value = "";
-  if (add.length) setLocations([...locPlaces, ...add.filter((p) => !locPlaces.some((x) => low(x) === low(p)))]);
+  const all = [...locPlaces, ...add];
+  locDropped = all.slice(MAX_LOCATIONS);
+  if (add.length) setLocations(all);
   else updateLocationUI();
 }
 function renderLocTags() {
@@ -179,7 +183,13 @@ function renderLocTags() {
     </li>`).join("");
   locEntry.placeholder = locPlaces.length ? "Add another" : remote ? "Country or region, e.g. United States" : "City, state or country";
   $("#locBox").classList.toggle("has-tags", locPlaces.length > 0);
-  $("#locHint").classList.toggle("hidden", locPlaces.length !== 1 || remote);
+  const full = locPlaces.length >= MAX_LOCATIONS;
+  locEntry.classList.toggle("hidden", full);
+  if (!full) locDropped = [];
+  $("#locHint").textContent = full
+    ? `${MAX_LOCATIONS} locations is the most one search covers${locDropped.length ? `, so ${locDropped.join("; ")} wasn't added` : ""}. Remove one to add another, or run a separate search.`
+    : "More than one office? Add each one: press Enter or type ; between them.";
+  $("#locHint").classList.toggle("hidden", !full && (locPlaces.length !== 1 || remote));
   updateLocationUI();
 }
 $("#locTags").addEventListener("click", (e) => {
@@ -210,7 +220,7 @@ locEntry.addEventListener("blur", () => setTimeout(() => { if (document.activeEl
 // Spelling fixes, drafts and imports write the hidden field directly.
 form.elements.location.addEventListener("input", () => syncLocationsFromField());
 function syncLocationsFromField() {
-  locPlaces = splitPlaces(form.elements.location.value);
+  locPlaces = splitPlaces(form.elements.location.value).slice(0, MAX_LOCATIONS);
   form.elements.location.value = locPlaces.join("; ");
   renderLocTags();
 }
