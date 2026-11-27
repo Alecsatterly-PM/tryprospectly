@@ -367,23 +367,30 @@
         </div>
       </div>
       <div class="cx-links"><button type="button" class="btn-primary cx-reach" id="drawerReach">Reach out</button>${links}</div>
-      ${(() => {
-        // Opened from a job/project: lead with their score for that job, one tap from the full breakdown.
-        const here = currentProject && (c.projects || []).find((x) => (x.projectId || x.runId) === currentProject.id);
-        if (!here) return "";
-        const v = here.verdict || verdictOf(here.fit_score);
-        return `<button type="button" class="cx-fit" data-fs-project="${esc(currentProject.id)}">
-          <span class="cx-score v-${esc(v)}">${here.fit_score}</span>
-          <span class="cx-fit-t"><span class="muted sm">Fit for ${esc(currentProject.title)}</span><b>${esc(here.headline || "")}</b></span>
-          <span class="cx-fit-go">How it was scored ›</span>
-        </button>`;
-      })()}
-      <h5>Jobs/projects</h5>
-      <div class="cx-d-projects">${(c.projects || []).slice().reverse().map((x) => `
-        <div class="cx-d-proj">
-          <button type="button" class="cx-score sm v-${esc(x.verdict || verdictOf(x.fit_score))}" data-fs-project="${esc(x.projectId || x.runId)}" aria-label="Fit score ${x.fit_score} for ${esc(x.title)}. See how it was scored">${x.fit_score}</button>
-          <button type="button" class="cx-d-proj-main" data-project="${esc(x.projectId || x.runId)}"><b>${esc(x.title)}${x.shortlisted ? ` <span class="cx-tag">In project</span>` : ""}</b><span class="muted">${esc(x.headline || "")}${x.headline ? " · " : ""}${fmtDay(x.at)}</span>${x.note ? `<span class="cx-note">${esc(x.note)}</span>` : ""}</button>
-        </div>`).join("")}</div>
+      <h5>Fit by job</h5>
+      <div class="cx-d-projects">${(() => {
+        // One card per job they were scored for: the job being viewed first, each a tap away
+        // from its full score breakdown.
+        const here = currentProject?.id;
+        const list = (c.projects || []).slice().reverse();
+        list.sort((a, b) => ((b.projectId || b.runId) === here) - ((a.projectId || a.runId) === here));
+        return list.map((x) => {
+          const pid = x.projectId || x.runId, cur = pid === here;
+          return `<div class="cx-d-proj${cur ? " cur" : ""}">
+            <button type="button" class="cx-score v-${esc(x.verdict || verdictOf(x.fit_score))}" data-fs-project="${esc(pid)}" aria-label="Fit score ${x.fit_score} for ${esc(x.title)}. See how it was scored">${x.fit_score}</button>
+            <div class="cx-d-proj-t">
+              <b>${esc(x.title)}${x.shortlisted ? ` <span class="cx-tag">In project</span>` : ""}</b>
+              ${x.headline ? `<span class="cx-d-hl">${esc(x.headline)}</span>` : ""}
+              <span class="muted sm">Scored ${fmtDay(x.at)}</span>
+              ${x.note ? `<span class="cx-note">${esc(x.note)}</span>` : ""}
+              <span class="cx-d-acts">
+                <button type="button" class="text-btn" data-fs-project="${esc(pid)}">How it was scored ›</button>
+                ${cur ? "" : `<button type="button" class="text-btn cx-d-proj-main" data-project="${esc(pid)}">Open job ›</button>`}
+              </span>
+            </div>
+          </div>`;
+        }).join("");
+      })()}</div>
       ${currentProject?.feedback?.[c.id]?.comments?.length ? `<h5>Feedback on ${esc(currentProject.title)}</h5>${window.feedbackBlock(currentProject.feedback[c.id])}` : ""}
       ${c.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(c.github)}` : ""}
       ${p.summary ? `<h5>Summary</h5><p>${esc(p.summary)}</p>` : ""}

@@ -77,9 +77,14 @@
 .cx-drawer h5 { margin: 24px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .cx-drawer p { margin: 0; line-height: 1.55; }
 .cx-d-projects { display: flex; flex-direction: column; gap: 6px; }
-.cx-d-proj { display: flex; gap: 12px; align-items: center; padding: 6px 6px 6px 12px; border-radius: 14px; background: var(--fill); }
-.cx-d-proj-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 6px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.cx-d-proj-main:hover { background: var(--fill-strong); }
+.cx-d-proj { display: flex; gap: 14px; align-items: flex-start; padding: 14px 14px 8px; border-radius: 16px; background: var(--fill); }
+.cx-d-proj.cur { background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--hairline); }
+.cx-d-proj > .cx-score { flex: none; margin-top: 2px; border: 0; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.cx-d-proj-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.cx-d-proj-t b { font-size: 15px; }
+.cx-d-hl { font-weight: 550; line-height: 1.4; }
+.cx-d-acts { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 2px; }
+.cx-d-acts .text-btn { padding: 6px 0; font-size: 14px; font-weight: 600; }
 .cx-d-proj .muted { font-size: 12.5px; }
 .cx-pseg { margin-bottom: 14px; }
 .cx-pseg button { padding: 8px 14px; font-size: 14px; }
