@@ -304,6 +304,17 @@ user (emailed code/link or Google); the server then allows only verified `@nexth
 the list in `ADMIN_EMAILS` (default `alec@nexthustle.com,greg@nexthustle.com`). Anyone else sees
 "Next Hustle admins only". Locally, with sign-in off, it's open.
 
+## Everything we buy is kept
+
+- **PDL search:** every profile PDL returns (and charges for) is saved whole, all fields, in the
+  shared `pdl-profiles` library (`p/<id>`) right after the search, whether or not it's shortlisted.
+  Later searches by any user check the library first and tell PDL to skip those people, so no
+  profile is bought twice. Old profiles are queued in `enrichment-needed`, never deleted.
+- **PDL contact lookups:** the fresh full record replaces the library copy; the previous version is
+  archived at `v/<id>/<timestamp>`.
+- **FullEnrich:** the complete response (profile, employment, every email and phone with its
+  verification details) is kept in `contact-cache` at `fe/<id>`, next to the parsed contact data.
+
 ## Data storage
 
 App data lives in Supabase Postgres (the `prospectly` project, Next Hustle org) when

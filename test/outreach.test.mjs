@@ -140,3 +140,18 @@ test("parser keeps mobiles first and drops landlines, inactive and invalid", () 
   const c = fullEnrichContact({ phones: [{ number: "1", line_type: "VOIP" }, { number: "2", line_type: "MOBILE", line_status: "INACTIVE" }, { number: "3", line_type: "MOBILE" }] });
   assert.deepEqual(c.phones, ["3", "1"]);
 });
+
+test("everything bought is kept: fresh PDL record goes to the library (old one archived), full FullEnrich response saved", async () => {
+  profiles.m.set("p/p1", { id: "p1", full_name: "Jane Q Doe", personal_emails: true, _match: { tier: "Exact titles" } });
+  pdl = { status: 200, data: { id: "p1", full_name: "Jane Q Doe", skills: ["go"], interests: ["chess"], personal_emails: true, work_email: "jane@acme.com" } };
+  await reveal(["email"]);
+  const fresh = profiles.m.get("p/p1");
+  assert.deepEqual(fresh.interests, ["chess"]);
+  assert.equal(fresh._match.tier, "Exact titles");
+  assert.ok([...profiles.m.keys()].some((k) => k.startsWith("v/p1/")), "old version archived");
+  fe = { status: "FINISHED", info: { personal_emails: [{ email: "jane@gmail.com", status: "DELIVERABLE" }] } };
+  nudge();
+  await reveal(["email"]);
+  const raw = cache.m.get("fe/p1");
+  assert.ok(raw?.record?.contact_info?.personal_emails?.length, "full FullEnrich response kept");
+});
