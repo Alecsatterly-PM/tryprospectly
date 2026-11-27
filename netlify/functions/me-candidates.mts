@@ -10,7 +10,7 @@ export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
   const id = new URL(req.url).searchParams.get("id");
   if (id) {
     if (id.length > 200) return Response.json({ error: "Invalid candidate." }, { status: 400 });
-    const c = await getCandidate(store, user, id, appStore("pdl-profiles"), createCompanyDirectory(appStore("company-directory")));
+    const c = await getCandidate(store, user, id, appStore("pdl-profiles"), createCompanyDirectory(appStore("company-directory")), appStore("suggest-cache"));
     return c ? Response.json(c, { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Not found." }, { status: 404 });
   }
   return Response.json({ candidates: await listCandidates(store, user) }, { headers: { "Cache-Control": "no-store" } });

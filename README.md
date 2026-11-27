@@ -334,6 +334,15 @@ searches buy. Each search adds to it and uses it to fill any job or school missi
 results are shown, and Jobs/Projects cards use it to find the hiring company's website. Without a
 logo, the company's initials show instead.
 
+## GitHub activity
+
+Candidates whose PDL record has a GitHub link show a "GitHub · Active" tag on their card and a
+GitHub activity section in their profile: public contributions in the last year (Very active 400+,
+Active 100+, Occasional 15+, else Quiet), public repos, stars, main languages and top projects.
+`lib/github.js` makes one GitHub GraphQL call per person, cached for a week in the shared
+`suggest-cache` store. Needs `GITHUB_TOKEN` (a token with no extra permissions; public data only).
+Free for recruiters.
+
 ## Reaching out
 
 Each candidate has **Reach out** (results cards and the candidate drawer): contact details and an

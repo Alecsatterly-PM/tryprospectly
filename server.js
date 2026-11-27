@@ -73,7 +73,7 @@ app.post("/api/me/projects", async (req, res) => {
   try { res.json(await setShortlisted(accountsStore(), req.user, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
 app.get("/api/me/candidates", async (req, res) => {
-  if (req.query.id) { const c = await getCandidate(accountsStore(), req.user, String(req.query.id), fileStore(path.join(__dirname, ".data", "pdl-profiles")), companyDir()); return c ? res.json(c) : res.status(404).json({ error: "Not found." }); }
+  if (req.query.id) { const c = await getCandidate(accountsStore(), req.user, String(req.query.id), fileStore(path.join(__dirname, ".data", "pdl-profiles")), companyDir(), fileStore(path.join(__dirname, ".data", "suggest-cache"))); return c ? res.json(c) : res.status(404).json({ error: "Not found." }); }
   res.json({ candidates: await listCandidates(accountsStore(), req.user) });
 });
 // Admin routes: Next Hustle admins only (verified @nexthustle.com email on the ADMIN_EMAILS list).

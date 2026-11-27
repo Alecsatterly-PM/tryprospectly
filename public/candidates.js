@@ -355,6 +355,7 @@
           <span class="cx-score sm v-${esc(x.verdict || verdictOf(x.fit_score))}">${x.fit_score}</span>
           <span><b>${esc(x.title)}${x.shortlisted ? ` <span class="cx-tag">In project</span>` : ""}</b><span class="muted">${esc(x.headline || "")}${x.headline ? " · " : ""}${fmtDay(x.at)}</span>${x.note ? `<span class="cx-note">${esc(x.note)}</span>` : ""}</span>
         </button>`).join("")}</div>
+      ${c.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(c.github)}` : ""}
       ${p.summary ? `<h5>Summary</h5><p>${esc(p.summary)}</p>` : ""}
       <h5>Experience</h5>
       ${(p.experience || []).length ? `<ul class="timeline logos">${p.experience.map((x) => `

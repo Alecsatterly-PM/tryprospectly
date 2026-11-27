@@ -855,6 +855,7 @@ function cardHtml(s) {
           <span class="name">${esc(p.name)}</span>
           <span class="verdict ${e.verdict}">${e.verdict}</span>
           ${e.meets_must_haves ? "" : `<span class="tag warn" title="Doesn't clearly meet one of your must-haves">Missing a must-have</span>`}
+          ${window.ghBadge?.(s.github) || ""}
         </div>
         <div class="role">${esc(p.title || "—")}${p.company ? ` · ${window.coLogo?.(p.company, p.company_domain) || ""}<strong>${esc(p.company)}</strong>` : ""}</div>
         <div class="meta">
@@ -891,6 +892,7 @@ function cardHtml(s) {
         <div class="pos"><h5>Strengths</h5><ul>${e.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div class="neg"><h5>Gaps to ask about</h5>${e.gaps.length ? `<ul>${e.gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="muted">No gaps found</span>`}</div>
       </div>
+      ${s.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(s.github)}` : ""}
       ${detailsHtml(p, ct)}
     </div>
   </article>`;

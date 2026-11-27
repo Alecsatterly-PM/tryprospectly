@@ -1186,3 +1186,24 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .card .card-main:active:not(:has(button:active, a:active)) { background-color: color-mix(in srgb, var(--text) 3%, transparent); }
 .menu-pop .menu-sub { font-size: 13px; color: var(--muted); }
 .auth-legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* GitHub activity */
+.gh-mark { flex: none; vertical-align: -2px; }
+.gh-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--muted); white-space: nowrap; }
+.gh-badge.hi { background: color-mix(in srgb, var(--strong) 14%, transparent); color: var(--strong); }
+.gh-badge.ok { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+.gh-badge.mid { background: color-mix(in srgb, var(--possible) 12%, transparent); color: var(--possible); }
+.gh-block { border: 1px solid var(--hairline); border-radius: 14px; padding: 12px 14px; margin: 4px 0 6px; background: var(--glass, transparent); }
+.gh-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 650; }
+.gh-head a { color: var(--text); }
+.gh-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.gh-stat b { color: var(--text); font-size: 15px; margin-right: 5px; font-variant-numeric: tabular-nums; }
+.gh-langs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.gh-langs span { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--fill); }
+.gh-repos { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.gh-repos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.gh-repos li > div { flex-basis: 100%; }
+.gh-repos a { font-weight: 600; color: var(--accent); }
+.gh-note { margin: 10px 0 0; }
+.gh-head .muted { font-weight: 400; }
+.gh-stat:has(> b:last-child) b { margin: 0 0 0 4px; }
