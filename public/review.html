@@ -24,15 +24,17 @@
     <p class="rv-eyebrow">Candidate feedback</p>
     <h1 id="jobTitle"></h1>
     <p class="muted rv-job" id="jobMeta"></p>
-    <p class="rv-intro">A recruiter shared these candidates with you. For each one, choose <b>Yes</b> if you'd like to talk to them, <b>Maybe</b> or <b>No</b>, and add a comment if it helps. Your feedback goes straight back to the recruiter.</p>
+    <p class="rv-intro" id="intro"></p>
     <div class="rv-name">
       <label class="flabel" for="name">Your name</label>
       <input id="name" type="text" autocomplete="name" placeholder="e.g. Jordan, Head of Product" maxlength="60" />
+      <p class="muted sm">Shown to the recruiter with your feedback.</p>
     </div>
     <details class="rv-brief" id="briefBox"><summary>About the role</summary><p id="jobDesc"></p></details>
     <div id="list" class="rv-list"></div>
     <p class="muted sm rv-foot">Shared privately with Prospectly. Contact details aren't shown here.</p>
   </section>
+  <div class="rv-bar hidden" id="bar" role="status" aria-live="polite"><div class="rv-bar-in" id="barText"></div></div>
 </main>
 <script src="/logo.js"></script>
 <script src="/review.js"></script>

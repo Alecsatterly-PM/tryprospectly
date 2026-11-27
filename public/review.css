@@ -36,3 +36,37 @@
 .rv-status { min-height: 1.2em; margin-top: 4px; }
 .rv-others { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hairline); font-size: 13.5px; display: grid; gap: 4px; color: color-mix(in srgb, var(--text) 85%, transparent); }
 .rv-foot { text-align: center; margin-top: 28px; }
+
+/* Clearer feedback: question, roomy comment, explicit save state */
+.rv { padding-bottom: 120px; }
+.rv-name .muted { margin: 6px 0 0; }
+.rv-name input.need { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.rv-head { position: relative; }
+.rv-who { flex: 1; min-width: 0; }
+.rv-done-badge { display: none; flex: none; width: 30px; height: 30px; border-radius: 50%; place-items: center; background: var(--strong); color: #fff; }
+.rv-done-badge svg, .rv-ok svg, .rv-bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rv-card.done { border-color: color-mix(in srgb, var(--strong) 45%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--strong) 25%, transparent); }
+.rv-card.done .rv-done-badge { display: grid; }
+.rv-card.flash { animation: rv-flash .7s ease-out; }
+@keyframes rv-flash { from { box-shadow: 0 0 0 4px color-mix(in srgb, var(--strong) 30%, transparent); } }
+.rv-feedback { margin-top: 16px; padding: 14px; border-radius: 16px; background: var(--fill); }
+.rv-q { margin: 0 0 10px; font-weight: 650; font-size: 15px; }
+.rv-vote { margin-top: 0; }
+.rv-v { background: var(--glass-strong, #fff); }
+.rv-clabel { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 650; }
+.rv-comment { margin-top: 0 !important; min-height: 84px !important; font-size: 15px !important; background: var(--glass-strong, #fff); }
+.rv-save-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; min-height: 34px; }
+.rv-save, .rv-retry { font: inherit; font-size: 14px; font-weight: 650; padding: 8px 16px; border-radius: 999px; border: 0; background: var(--text); color: var(--bg); cursor: pointer; }
+.rv-retry { background: transparent; color: var(--accent); padding: 4px 6px; }
+.rv-status { font-size: 13.5px; }
+.rv-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--strong); font-weight: 650; }
+.rv-err { color: var(--danger, #b42318); font-weight: 600; }
+.rv-others { display: grid; gap: 4px; }
+/* Pinned status bar */
+.rv-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); pointer-events: none; }
+.rv-bar-in { pointer-events: auto; max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.4;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px);
+  border: 1px solid var(--hairline); box-shadow: 0 10px 30px rgba(0,0,0,.12); color: var(--text); }
+.rv-bar-in svg { flex: none; color: var(--strong); }
+.rv-bar.warn .rv-bar-in { border-color: color-mix(in srgb, var(--possible) 55%, transparent); }
+.rv-bar.all .rv-bar-in { background: color-mix(in srgb, var(--strong) 14%, var(--bg)); border-color: color-mix(in srgb, var(--strong) 40%, transparent); font-weight: 600; }

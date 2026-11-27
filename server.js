@@ -37,7 +37,7 @@ app.post("/api/me/share", async (req, res) => {
   const b = req.body || {}; const origin = `${req.protocol}://${req.get("host")}`;
   try {
     if (!/^[\w-]{8,64}$/.test(String(b.projectId || ""))) return res.status(400).json({ error: "Invalid job." });
-    if (b.action === "create") return res.json(await createShare(accountsStore(), req.user, b.projectId, origin));
+    if (b.action === "create") return res.json(await createShare(accountsStore(), req.user, b.projectId, origin, typeof b.name === "string" ? b.name : null));
     if (b.action === "revoke") return res.json(await revokeShare(accountsStore(), req.user, b.projectId));
     res.json(await shareStatus(accountsStore(), req.user, b.projectId, origin));
   } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong." }); }

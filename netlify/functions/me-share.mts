@@ -11,7 +11,7 @@ export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
   const id = String(body.projectId || "");
   if (!/^[\w-]{8,64}$/.test(id)) return Response.json({ error: "Invalid job." }, { status: 400 });
   try {
-    if (body.action === "create") return Response.json(await createShare(store, user, id, origin));
+    if (body.action === "create") return Response.json(await createShare(store, user, id, origin, typeof body.name === "string" ? body.name : null));
     if (body.action === "revoke") return Response.json(await revokeShare(store, user, id));
     return Response.json(await shareStatus(store, user, id, origin));
   } catch (err: any) {

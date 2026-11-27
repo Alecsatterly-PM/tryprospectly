@@ -50,3 +50,12 @@ test("turning the link off blocks it; a new one can be made", async () => {
   await assert.rejects(reviewView(store, "bad"), /isn't valid/);
   await assert.rejects(createShare(store, { id: "someone-else" }, "proj-12345678", ""), /not found/);
 });
+
+test("reviewers see the recruiter's first name", async () => {
+  const store = mem();
+  await recordSearch(store, user, { runId: "run-12345678", projectId: "proj-12345678", job: { title: "PM" }, result: { shortlist: [cand("a", 90)] } });
+  const { token } = await createShare(store, user, "proj-12345678", "", "Alec Satterly");
+  assert.equal((await reviewView(store, token)).recruiter, "Alec");
+  await createShare(store, { ...user, name: null }, "proj-12345678", "", "Alexandra Q");
+  assert.equal((await reviewView(store, token)).recruiter, "Alexandra", "same link, name refreshed");
+});

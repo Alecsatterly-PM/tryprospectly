@@ -33,7 +33,7 @@
   const $ = (s) => wrap.querySelector(s);
   let projectId = null;
   const post = async (action) => {
-    const r = await fetch("/api/me/share", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId, action }) });
+    const r = await fetch("/api/me/share", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId, action, name: window.__USER?.profile?.full_name || "" }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || "Something went wrong.");
     return d;
