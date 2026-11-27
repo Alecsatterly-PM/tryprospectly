@@ -72,7 +72,7 @@
         <span class="cx-avatar" aria-hidden="true">${esc(initials(c.name))}</span>
         <span class="cx-main">
           <span class="cx-name">${esc(c.name)}${extra.added ? `<span class="cx-tag">In project</span>` : ""}${extra.feedback ? window.feedbackChip?.(extra.feedback) || "" : ""}</span>
-          <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · ${window.coLogo?.(c.company, c.company_domain) || ""}<strong>${esc(c.company)}</strong>` : ""}</span>
+          <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · <span class="co-name">${window.coLogo?.(c.company, c.company_domain) || ""}<strong>${esc(c.company)}</strong></span>` : ""}</span>
           <span class="cx-meta">${[c.location ? esc(c.location) : "", extra.headline ? esc(extra.headline) : c.projects > 1 ? `In ${c.projects} jobs/projects` : c.lastProject ? `From: ${esc(c.lastProject)}` : ""].filter(Boolean).join(" · ")}</span>
           ${extra.note ? `<span class="cx-note">${esc(extra.note)}</span>` : ""}
           ${(c.skills || []).length && !extra.headline ? `<span class="cx-skills">${c.skills.slice(0, 4).map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}
@@ -350,7 +350,7 @@
         <span class="cx-avatar lg" aria-hidden="true">${esc(initials(p.name))}</span>
         <div>
           <h2 id="dName">${esc(p.name)}</h2>
-          <div class="cx-role">${esc(p.title || "—")}${p.company ? ` · ${window.coLogo?.(p.company, p.company_domain) || ""}${window.orgLink ? window.orgLink(p.company, p.company_linkedin, p.company_domain, true) : `<strong>${esc(p.company)}</strong>`}` : ""}</div>
+          <div class="cx-role">${esc(p.title || "—")}${p.company ? ` · <span class="co-name">${window.coLogo?.(p.company, p.company_domain) || ""}${window.orgLink ? window.orgLink(p.company, p.company_linkedin, p.company_domain, true) : `<strong>${esc(p.company)}</strong>`}</span>` : ""}</div>
           <div class="cx-meta">${[p.location, p.years_experience != null ? `${p.years_estimated ? "~" : ""}${p.years_experience} yrs experience` : "", `Added ${fmtDay(c.firstSeenAt)}`].filter(Boolean).map(esc).join(" · ")}</div>
         </div>
       </div>

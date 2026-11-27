@@ -28,7 +28,7 @@
         ${c.fit != null ? `<span class="rv-score v-${esc(c.verdict || "")}" title="Fit score">${esc(c.fit)}</span>` : ""}
         <div>
           <h2>${esc(c.name)}</h2>
-          <div class="rv-role">${esc(c.title || "")}${c.company ? ` · ${window.coLogo?.(c.company, c.company_domain) || ""}<strong>${esc(c.company)}</strong>` : ""}</div>
+          <div class="rv-role">${esc(c.title || "")}${c.company ? ` · <span class="co-name">${window.coLogo?.(c.company, c.company_domain) || ""}<strong>${esc(c.company)}</strong></span>` : ""}</div>
           <div class="muted sm">${[c.location, c.years != null ? `${c.years} yrs experience` : ""].filter(Boolean).map(esc).join(" · ")}${c.linkedin ? ` · <a href="${esc(c.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}</div>
         </div>
       </div>

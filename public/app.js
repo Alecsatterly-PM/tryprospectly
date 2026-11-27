@@ -870,7 +870,7 @@ function cardHtml(s) {
           ${window.ghBadge?.(s.github) || ""}
           ${window.feedbackChip?.(feedback[p.id]) || ""}
         </div>
-        <div class="role">${esc(p.title || "—")}${p.company ? ` · ${window.coLogo?.(p.company, p.company_domain) || ""}${window.orgLink ? window.orgLink(p.company, p.company_linkedin, p.company_domain, true) : `<strong>${esc(p.company)}</strong>`}` : ""}</div>
+        <div class="role">${esc(p.title || "—")}${p.company ? ` · <span class="co-name">${window.coLogo?.(p.company, p.company_domain) || ""}${window.orgLink ? window.orgLink(p.company, p.company_linkedin, p.company_domain, true) : `<strong>${esc(p.company)}</strong>`}</span>` : ""}</div>
         <div class="meta">
           ${p.location ? `<span title="${esc(LOC_HELP[p.location_source] || "")}">${ICON.pin}${esc(p.location)}${unverified ? ` <span class="loc-src">(${esc(p.location_source)})</span>` : ""}</span>` : ""}
           ${p.years_experience != null ? `<span ${p.years_estimated ? `title="Estimated from their earliest job"` : ""}>${ICON.clock}${p.years_estimated ? "~" : ""}${p.years_experience} yrs</span>` : ""}
@@ -894,7 +894,8 @@ function cardHtml(s) {
         <span class="note-added">${ICON.check}Added to this job's project</span>
         <span class="note-status muted sm" aria-live="polite"></span>
       </div>
-      <textarea id="note-${esc(p.id)}" class="note-input" rows="1" maxlength="1000" aria-label="Note for your project (optional)" placeholder="Add a note for later (optional), e.g. strong payments background">${esc(note)}</textarea>
+      ${note ? "" : `<button type="button" class="text-btn note-open" data-act="note-open">+ Add a note</button>`}
+      <textarea id="note-${esc(p.id)}" class="note-input${note ? "" : " hidden"}" rows="1" maxlength="1000" aria-label="Note for your project (optional)" placeholder="Add a note for later (optional), e.g. strong payments background">${esc(note)}</textarea>
       <button type="button" class="text-btn note-save hidden" data-act="note">Save note</button>
     </div>
     <div class="card-details hidden">
@@ -974,6 +975,11 @@ $("#cards").addEventListener("click", (e) => {
     if (s) window.openReachOut?.({ candidateId: id, projectId: lastResult?.account?.projectId || load("projectId", null), name: s.profile.name, title: s.profile.title, company: s.profile.company, linkedin: s.contact?.linkedin, contact: s.contact });
   } else if (btn.dataset.act === "add") {
     toggleInProject(card, id, btn);
+  } else if (btn.dataset.act === "note-open") {
+    btn.remove();
+    const ta = card.querySelector(".note-input");
+    ta.classList.remove("hidden");
+    ta.focus();
   } else if (btn.dataset.act === "note") {
     saveNote(card, id);
   }
@@ -997,7 +1003,7 @@ async function toggleInProject(card, id, btn) {
     btn.title = on ? "Remove from this job's project" : "Add to this job's project";
     const noteBox = card.querySelector(".card-note");
     noteBox.classList.toggle("hidden", !on);
-    if (on && matchMedia("(hover: hover)").matches) noteBox.querySelector("textarea").focus(); // no keyboard pop-up on phones
+    // The note stays a one-line "+ Add a note" until they want it.
     updateAddedCount();
   } catch (err) {
     alert(err.message);

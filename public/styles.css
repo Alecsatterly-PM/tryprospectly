@@ -1251,3 +1251,61 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .fb-vote.yes { color: var(--strong); } .fb-vote.maybe { color: var(--possible); } .fb-vote.no { color: var(--muted); }
 .share-btn { white-space: nowrap; }
 .jb-new-fb { display: inline-block; vertical-align: 3px; margin-left: 6px; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; letter-spacing: 0; }
+
+
+/* ===== Studio polish pass ===================================================== */
+* { -webkit-tap-highlight-color: transparent; }
+
+/* Sheets: sized to the screen; bottom sheets on phones with a grab handle. */
+.ro-wrap, .buy-wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.ro-sheet, .buy-sheet { box-sizing: border-box; overscroll-behavior: contain; }
+.ro-x, .buy-x { z-index: 3; display: grid; place-items: center; line-height: 1; }
+.ro-sheet > h2, .buy-sheet > h2 { padding-right: 48px; }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (max-width: 640px) {
+  .ro-wrap, .buy-wrap { padding: 0; align-items: end; }
+  .ro-sheet, .buy-sheet {
+    width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; border-bottom: 0;
+    padding: 18px 16px max(18px, env(safe-area-inset-bottom)); animation: sheet-up .22s ease-out;
+  }
+  .ro-sheet::before, .buy-sheet::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--fill-strong); margin: 0 auto 14px; }
+  .ro-x, .buy-x { top: 16px; right: 12px; }
+  .ro-sheet > h2, .buy-sheet > h2 { font-size: 22px; }
+  .ro-block { padding: 14px; border-radius: 16px; }
+  .ro-actions { flex-wrap: wrap; }
+  .ro-actions .ro-send { flex: 1 1 100%; justify-content: center; text-align: center; }
+}
+
+/* Result tabs on the left, actions on the right (icons only on phones). */
+.view-seg { gap: 22px; }
+.view-seg button[data-v] { flex: none; }
+.view-actions { margin-left: auto; display: flex; gap: 4px; align-self: center; }
+.va-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--hairline); background: transparent; color: var(--text);
+  font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.va-btn:hover { background: var(--fill); }
+.va-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 640px) {
+  .view-seg { gap: 16px; }
+  .va-btn { padding: 7px; }
+  .va-btn span { display: none; }
+}
+
+/* A company name never splits from its logo. */
+.co-name { white-space: nowrap; }
+/* Inline (small) company marks only show when there's a real logo; initials stay in work history and job cards. */
+.co-logo:not(.md):not(.has-img) { display: none; }
+
+/* Filter chips scroll sideways on phones: fade the edge so it reads as scrollable. */
+@media (max-width: 640px) {
+  .chips-f { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; scrollbar-width: none; }
+  .chips-f::-webkit-scrollbar { display: none; }
+}
+
+/* Added-to-project note: one quiet line until used. */
+.note-open { font-size: 13.5px; padding: 2px 0; }
+.card-note { padding-bottom: 2px; }
+
+/* Unlock options follow the theme (were white in dark mode). */
+.ro-pick { background: var(--glass-strong); color: var(--text); }
+/* Clear keyboard focus everywhere, without rings on mouse/touch. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

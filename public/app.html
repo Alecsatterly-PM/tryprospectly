@@ -300,8 +300,10 @@
     <div class="seg view-seg hidden" id="viewSeg" role="tablist" aria-label="Results view">
       <button type="button" data-v="shortlist" role="tab" class="on">Candidates</button>
       <button type="button" data-v="insights" role="tab">Market insights</button>
-      <button id="shareBtn" class="text-btn export-btn" type="button">Share for feedback</button>
-      <button id="exportBtn" class="text-btn" type="button" style="padding:8px 0 10px">Export CSV</button>
+      <div class="view-actions">
+        <button id="shareBtn" class="va-btn" type="button" aria-label="Share for feedback" title="Share for feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/></svg><span>Share for feedback</span></button>
+        <button id="exportBtn" class="va-btn" type="button" aria-label="Export CSV" title="Export CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg><span>Export</span></button>
+      </div>
     </div>
 
     <section id="insights" class="insights hidden" aria-label="Market insights"></section>
