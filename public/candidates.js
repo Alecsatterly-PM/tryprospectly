@@ -83,7 +83,7 @@
         ${window.candAvatar ? window.candAvatar(c.name, c.company, c.company_domain) : `<span class="cx-avatar" aria-hidden="true">${esc(initials(c.name))}</span>`}
         <span class="cx-main">
           <span class="cx-name">${esc(c.name)}${extra.added ? `<span class="cx-tag">In project</span>` : ""}${extra.feedback ? window.feedbackChip?.(extra.feedback) || "" : ""}</span>
-          <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · <span class="co-name">${window.coLogo?.(c.company, c.company_domain) || ""}<strong>${esc(c.company)}</strong></span>` : ""}</span>
+          <span class="cx-role">${esc(c.title || "—")}${c.company ? ` · <strong>${esc(c.company)}</strong>` : ""}</span>
           <span class="cx-meta">${[c.location ? esc(c.location) : "", extra.headline ? esc(extra.headline) : c.projects > 1 ? `In ${c.projects} jobs/projects` : c.lastProject ? `From: ${esc(c.lastProject)}` : ""].filter(Boolean).join(" · ")}</span>
           ${window.careerStrip?.(c.path) || ""}
           ${extra.note ? `<span class="cx-note">${esc(extra.note)}</span>` : ""}
