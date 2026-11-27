@@ -141,17 +141,30 @@ test("parser keeps mobiles first and drops landlines, inactive and invalid", () 
   assert.deepEqual(c.phones, ["3", "1"]);
 });
 
-test("everything bought is kept: fresh PDL record goes to the library (old one archived), full FullEnrich response saved", async () => {
-  profiles.m.set("p/p1", { id: "p1", full_name: "Jane Q Doe", personal_emails: true, _match: { tier: "Exact titles" } });
-  pdl = { status: 200, data: { id: "p1", full_name: "Jane Q Doe", skills: ["go"], interests: ["chess"], personal_emails: true, work_email: "jane@acme.com" } };
-  await reveal(["email"]);
-  const fresh = profiles.m.get("p/p1");
-  assert.deepEqual(fresh.interests, ["chess"]);
-  assert.equal(fresh._match.tier, "Exact titles");
-  assert.ok([...profiles.m.keys()].some((k) => k.startsWith("v/p1/")), "old version archived");
-  fe = { status: "FINISHED", info: { personal_emails: [{ email: "jane@gmail.com", status: "DELIVERABLE" }] } };
+test("one record per person: PDL refresh and FullEnrich both merge into the library record, no copies", async () => {
+  profiles.m.set("p/p1", { id: "p1", full_name: "Jane Q Doe", personal_emails: true, location_locality: true, _match: { tier: "Exact titles" } });
+  pdl = { status: 200, data: { id: "p1", full_name: "Jane Q Doe", skills: ["go"], interests: ["chess"], personal_emails: true, location_locality: true, work_email: "jane@acme.com" } };
+  await reveal(["email", "phone"]);
+  let rec = profiles.m.get("p/p1");
+  assert.deepEqual(rec.interests, ["chess"], "fresh PDL fields kept");
+  assert.equal(rec._match.tier, "Exact titles");
+  fe = { status: "FINISHED", info: { personal_emails: [{ email: "jane@gmail.com", status: "DELIVERABLE" }], phones: [{ number: "+1 917 555 0199", line_type: "MOBILE" }] } };
   nudge();
-  await reveal(["email"]);
-  const raw = cache.m.get("fe/p1");
-  assert.ok(raw?.record?.contact_info?.personal_emails?.length, "full FullEnrich response kept");
+  const r = await reveal(["email", "phone"]);
+  assert.equal(r.charged, 4);
+  rec = profiles.m.get("p/p1");
+  assert.deepEqual(rec.personal_emails, ["jane@gmail.com"], "contact merged into the record");
+  assert.equal(rec.mobile_phone, "+1 917 555 0199");
+  assert.ok(rec._sources.fullenrich && rec._sources.pdl);
+  assert.deepEqual([...profiles.m.keys()], ["p/p1"], "no archived versions or copies");
+  const state = cache.m.get("x/p1");
+  assert.equal(state.personalEmails, undefined, "cache keeps lookup state only");
+  assert.ok(state.checked.email && state.checked.phone);
+
+  // Another recruiter: served from the library record, no outside calls, still charged.
+  const before = calls.length;
+  const r2 = await revealContact({ accounts, cache, profiles, user: { id: "u2" }, candidateId: "p1", want: ["email", "phone"] });
+  assert.equal(r2.charged, 4);
+  assert.equal(calls.length, before);
+  assert.deepEqual(r2.contact.personalEmails, ["jane@gmail.com"]);
 });

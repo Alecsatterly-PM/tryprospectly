@@ -304,16 +304,23 @@ user (emailed code/link or Google); the server then allows only verified `@nexth
 the list in `ADMIN_EMAILS` (default `alec@nexthustle.com,greg@nexthustle.com`). Anyone else sees
 "Next Hustle admins only". Locally, with sign-in off, it's open.
 
-## Everything we buy is kept
+## One record per person (the shared library)
 
-- **PDL search:** every profile PDL returns (and charges for) is saved whole, all fields, in the
-  shared `pdl-profiles` library (`p/<id>`) right after the search, whether or not it's shortlisted.
-  Later searches by any user check the library first and tell PDL to skip those people, so no
-  profile is bought twice. Old profiles are queued in `enrichment-needed`, never deleted.
-- **PDL contact lookups:** the fresh full record replaces the library copy; the previous version is
-  archived at `v/<id>/<timestamp>`.
-- **FullEnrich:** the complete response (profile, employment, every email and phone with its
-  verification details) is kept in `contact-cache` at `fe/<id>`, next to the parsed contact data.
+Every person has exactly one record, `p/<pdl id>` in the `pdl-profiles` store, in PDL's format.
+Everything Prospectly pays for about them is merged into it (`lib/library.js`), so it gets
+richer over time and is never bought twice, for any user:
+
+- **PDL search:** every profile PDL returns (and charges for) is saved whole, all fields, right
+  after the search, whether or not it's shortlisted. Later searches check the library first and
+  tell PDL to skip those people. Old profiles are queued in `enrichment-needed`, never deleted.
+- **PDL contact lookups:** the fresh record replaces the PDL fields, keeping what other sources added.
+- **FullEnrich:** personal emails and mobiles go into PDL's contact fields, and anything PDL was
+  missing or hid on our plan (headline, summary, location, LinkedIn, languages, and job or school
+  history if PDL had none) is filled in. Skills are combined. Existing values are never overwritten.
+- `_sources` says which source added data and when; `_filled` lists fields filled by another source.
+- `contact-cache` (`x/<id>`) holds only lookup state (what's been checked, lookups in progress).
+  The next recruiter to unlock that person is served from the library record: they pay their
+  credits, Prospectly pays nothing.
 
 ## Data storage
 
