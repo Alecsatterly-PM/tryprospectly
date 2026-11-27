@@ -81,3 +81,4 @@
 .code-form input { font-size: 22px; letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
 #resendNote { margin-top: 10px; color: var(--muted); }
 #codeError { margin: 10px 0 14px; }
+.auth-linkedin { margin-top: 10px; }

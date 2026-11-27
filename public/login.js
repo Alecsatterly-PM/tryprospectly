@@ -77,6 +77,18 @@
     if (err) error($("#startError"), err.message.includes("provider is not enabled") ? "Google sign-in isn't switched on yet. Use your email for now." : err.message);
   });
 
+  // LinkedIn: the button shows only once the provider is switched on in Supabase.
+  auth.ready.then(async ({ enabled, config }) => {
+    if (!enabled || !config?.auth) return;
+    const s = await fetch(`${config.auth.url}/auth/v1/settings`, { headers: { apikey: config.auth.publishableKey } }).then((r) => r.json()).catch(() => null);
+    if (s?.external?.linkedin_oidc) $("#linkedinBtn").classList.remove("hidden");
+  });
+  $("#linkedinBtn").addEventListener("click", async () => {
+    error($("#startError"), "");
+    const { error: err } = await auth.client.auth.signInWithOAuth({ provider: "linkedin_oidc", options: { redirectTo: redirectTo() } });
+    if (err) error($("#startError"), /not enabled/i.test(err.message) ? "LinkedIn sign-in isn't switched on yet. Use Google or your email for now." : err.message);
+  });
+
   // Magic link
   let lastEmail = "";
   const friendly = (err) => {
