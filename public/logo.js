@@ -21,7 +21,9 @@
       const img = new Image();
       img.alt = "";
       img.decoding = "async";
-      img.loading = "lazy";
+      // Small inline marks stay hidden until their logo arrives, and hidden lazy images never
+      // load, so those load right away; the larger ones (work history, job cards) load lazily.
+      img.loading = el.classList.contains("md") ? "lazy" : "eager";
       img.referrerPolicy = "strict-origin-when-cross-origin";
       img.onload = () => { if (img.naturalWidth > 1) el.classList.add("has-img"); else img.remove(); };
       img.onerror = () => img.remove();
