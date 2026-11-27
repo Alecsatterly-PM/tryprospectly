@@ -1093,7 +1093,7 @@ function detailsHtml(p, ct) {
   return `
     ${p.license ? `<h5>License</h5>${window.licenseBlock(p.license)}` : ""}
     ${p.headline && !p.license ? `<h5>Headline</h5><div>${esc(p.headline)}</div>` : ""}
-    ${p.summary && !String(p.id).startsWith("npi-") ? `<h5>Summary</h5><div>${esc(p.summary)}</div>` : ""}
+    ${p.summary && !String(p.id).match(/^(npi|txrn)-/) ? `<h5>Summary</h5><div>${esc(p.summary)}</div>` : ""}
     <h5>Experience</h5>
     ${p.experience.length ? `<ul class="timeline logos">${p.experience.map((x) => `
       <li>${window.coLogo?.(x.company || "?", x.company_domain, "md") || ""}<div><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${window.orgLink ? window.orgLink(x.company, x.company_linkedin, x.company_domain) : esc(x.company)}` : ""}</div>

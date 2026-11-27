@@ -395,7 +395,7 @@
       ${currentProject?.feedback?.[c.id]?.comments?.length ? `<h5>Feedback on ${esc(currentProject.title)}</h5>${window.feedbackBlock(currentProject.feedback[c.id])}` : ""}
       ${c.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(c.github)}` : ""}
       ${p.license ? `<h5>License</h5>${window.licenseBlock(p.license)}` : ""}
-      ${p.summary && !String(p.id || c.id).startsWith("npi-") ? `<h5>Summary</h5><p>${esc(p.summary)}</p>` : ""}
+      ${p.summary && !String(p.id || c.id).match(/^(npi|txrn)-/) ? `<h5>Summary</h5><p>${esc(p.summary)}</p>` : ""}
       <h5>Experience</h5>
       ${(p.experience || []).length ? `<ul class="timeline logos">${p.experience.map((x) => `
         <li>${window.coLogo?.(x.company || "?", x.company_domain, "md") || ""}<div><div><strong>${esc(x.title || "—")}</strong>${x.company ? ` · ${window.orgLink ? window.orgLink(x.company, x.company_linkedin, x.company_domain) : esc(x.company)}` : ""}</div>

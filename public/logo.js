@@ -117,7 +117,7 @@
     const tx = lic.source === "tx-bon";
     const row = (k, v) => (v ? `<div class="lic-row"><span>${esc(k)}</span><b>${v}</b></div>` : "");
     const mon = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
-    const where = [pr.address, [pr.city, [pr.state, pr.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean).join(", ");
+    const where = pr.address || pr.city ? [pr.address, [pr.city, [pr.state, pr.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean).join(", ") : "";
     return `<div class="lic-block">
       ${row("License", `${esc(lic.specialty || "—")}${lic.credential ? ` <span class="muted">(${esc(lic.credential)})</span>` : ""}`)}
       ${(lic.licenses || []).map((l) => row(`${l.state} license`, `#${esc(l.number)}${l.specialty && l.specialty !== lic.specialty && l.specialty !== lic.credential ? ` <span class="muted">${esc(l.specialty)}</span>` : ""}`)).join("")}
