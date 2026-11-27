@@ -31,12 +31,14 @@
           <a class="btn-primary ro-send" id="roSend" target="_blank" rel="noopener">Open in email</a>
         </div>
         <p class="muted sm ro-status" id="roStatus" aria-live="polite"></p>
+        <p class="ro-style-note"><span>✦ AI drafts learn from messages you write yourself.</span> <button type="button" class="text-btn" data-style>Your writing style</button></p>
       </section>
     </div>`;
   document.body.appendChild(wrap);
   const $ = (s) => wrap.querySelector(s);
 
   let cur = null; // { candidateId, projectId, name, linkedin, contact }
+  let aiDraft = ""; // the last AI draft, to tell the recruiter's own writing from it
   let channel = "email";
 
   const post = async (body) => {
@@ -159,6 +161,7 @@
       const d = await post({ action: "draft", candidateId: cur.candidateId, projectId: cur.projectId, channel, recruiter: { name: me.full_name || "", company: me.company || "" } });
       if (channel === "email") $("#roSubject").value = d.subject || "";
       $("#roBody").value = d.body || "";
+      aiDraft = d.body || "";
       $("#roStatus").textContent = "Drafted from the job and their background. Edit anything before sending.";
       updateSend();
     } catch (e) {
@@ -178,16 +181,35 @@
     const cp = e.target.closest("[data-copy]");
     if (cp) { await copy(cp.dataset.copy); cp.textContent = "Copied"; setTimeout(() => (cp.textContent = "Copy"), 1500); return; }
     if (e.target.id === "roGet") return getContact();
+    if (e.target.closest("[data-style]")) return window.openWritingStyle?.();
     const ch = e.target.closest("#roChannel button");
     if (ch) { channel = ch.dataset.v; updateSend(); return; }
   });
   $("#roDraft").addEventListener("click", draft);
+  // A message the recruiter wrote (or rewrote) themselves teaches the AI their style.
+  const words = (t) => new Set(String(t).toLowerCase().match(/[a-z']+/g) || []);
+  function similarity(a, b) {
+    const A = words(a), B = words(b);
+    if (!A.size || !B.size) return 0;
+    let both = 0;
+    for (const w of A) if (B.has(w)) both++;
+    return both / (A.size + B.size - both);
+  }
+  function learnFromMessage() {
+    const body = $("#roBody").value.trim();
+    if (body.length < 40) return;
+    if (aiDraft && similarity(body, aiDraft) >= 0.8) return; // mostly the AI's own words
+    const subject = channel === "email" ? $("#roSubject").value : "";
+    post({ action: "sample", channel, subject, body }).catch(() => {});
+  }
   $("#roCopy").addEventListener("click", async () => {
+    learnFromMessage();
     const ok = await copy(messageText());
     $("#roStatus").textContent = ok ? "Message copied." : "Couldn't copy; select the text and copy it.";
   });
   $("#roSend").addEventListener("click", async (e) => {
     if ($("#roSend").classList.contains("disabled")) { e.preventDefault(); return; }
+    learnFromMessage();
     if (channel === "linkedin") { await copy($("#roBody").value); $("#roStatus").textContent = "Message copied. Paste it into LinkedIn."; }
   });
   wrap.addEventListener("change", (e) => {
@@ -209,9 +231,62 @@
     channel = (opts.contact?.personalEmails || []).length || !opts.linkedin ? "email" : "linkedin";
     $("#roTitle").textContent = `Reach out to ${String(opts.name || "this candidate").split(/\s+/)[0]}`;
     $("#roSub").textContent = [opts.name, [opts.title, opts.company].filter(Boolean).join(" at ")].filter(Boolean).join(" · ");
-    $("#roSubject").value = ""; $("#roBody").value = ""; $("#roStatus").textContent = "";
+    $("#roSubject").value = ""; $("#roBody").value = ""; $("#roStatus").textContent = ""; aiDraft = "";
     renderContact();
     wrap.classList.remove("hidden");
     document.body.classList.add("ro-locked");
   };
+
+  // ---- Writing style page (from the menu or the Reach out sheet) ----------------------------
+  const sw = document.createElement("div");
+  sw.className = "ro-wrap ws-wrap hidden";
+  sw.innerHTML = `
+    <div class="ro-scrim" data-wclose></div>
+    <div class="ro-sheet ws-sheet" role="dialog" aria-modal="true" aria-labelledby="wsTitle">
+      <button type="button" class="ro-x" data-wclose aria-label="Close">×</button>
+      <h2 id="wsTitle">Your writing style</h2>
+      <p class="muted ws-sub">Prospectly learns how you write from outreach messages you write or rewrite yourself, so <b>Draft with AI</b> sounds like you. Edit anything below; the AI follows it.</p>
+      <label class="ws-toggle"><input type="checkbox" id="wsLearn" /> <span>Learn from messages I write</span></label>
+      <label class="flabel" for="wsGuide">Style guide</label>
+      <textarea id="wsGuide" rows="9" placeholder="Nothing learned yet. Write or edit a message in Reach out and copy or send it, and your style shows up here. You can also describe it yourself, for example:&#10;Tone: warm and direct&#10;Length: 3 short paragraphs&#10;Closing: Cheers, Alec"></textarea>
+      <div class="ro-actions">
+        <button type="button" class="btn-secondary" id="wsForget">Forget my samples</button>
+        <span class="ro-grow"></span>
+        <button type="button" class="btn-primary" id="wsSave">Save</button>
+      </div>
+      <p class="muted sm" id="wsStatus" aria-live="polite"></p>
+      <details class="ws-samples"><summary id="wsSamplesTitle">Messages it learned from</summary><div id="wsSamples"></div></details>
+    </div>`;
+  document.body.appendChild(sw);
+  const w$ = (s) => sw.querySelector(s);
+  const fmtDay = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  function renderStyle(st) {
+    w$("#wsLearn").checked = st.learn;
+    w$("#wsGuide").value = st.guide || "";
+    w$("#wsSamplesTitle").textContent = st.sampleCount ? `Messages it learned from (${st.sampleCount})` : "No messages learned from yet";
+    w$("#wsSamples").innerHTML = st.samples.map((x) => `<div class="ws-sample"><span class="muted sm">${esc(x.channel === "linkedin" ? "LinkedIn" : "Email")} · ${esc(fmtDay(x.at))}</span><p>${esc(x.preview)}${x.preview.length >= 220 ? "…" : ""}</p></div>`).join("");
+    w$("#wsStatus").textContent = st.updatedAt ? `Updated ${fmtDay(st.updatedAt)}${st.edited ? " · edited by you" : ""}` : "";
+  }
+  window.openWritingStyle = async () => {
+    sw.classList.remove("hidden");
+    document.body.classList.add("ro-locked");
+    w$("#wsStatus").textContent = "Loading…";
+    try { renderStyle(await post({ action: "style" })); } catch (e) { w$("#wsStatus").textContent = e.message; }
+  };
+  const wclose = () => { sw.classList.add("hidden"); if (wrap.classList.contains("hidden")) document.body.classList.remove("ro-locked"); };
+  sw.addEventListener("click", (e) => { if (e.target.closest("[data-wclose]")) wclose(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sw.classList.contains("hidden")) wclose(); });
+  w$("#wsSave").addEventListener("click", async () => {
+    w$("#wsStatus").textContent = "Saving…";
+    try { renderStyle(await post({ action: "style-save", guide: w$("#wsGuide").value, learn: w$("#wsLearn").checked })); w$("#wsStatus").textContent = "Saved. New drafts will follow this."; }
+    catch (e) { w$("#wsStatus").textContent = e.message; }
+  });
+  w$("#wsLearn").addEventListener("change", async () => {
+    try { renderStyle(await post({ action: "style-save", learn: w$("#wsLearn").checked })); } catch {}
+  });
+  w$("#wsForget").addEventListener("click", async () => {
+    if (!confirm("Forget the messages Prospectly learned from? Your style guide stays until you edit it.")) return;
+    try { renderStyle(await post({ action: "style-save", clearSamples: true })); w$("#wsStatus").textContent = "Samples cleared."; } catch (e) { w$("#wsStatus").textContent = e.message; }
+  });
+  document.addEventListener("click", (e) => { if (e.target.closest("#styleBtn")) { e.preventDefault(); window.openWritingStyle(); } });
 })();

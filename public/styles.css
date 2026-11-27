@@ -1221,3 +1221,17 @@ html.auth-pending body > :not(.backdrop) { visibility: hidden; }
 .note-status { min-height: 0; }
 .org-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
 .org-link:hover { text-decoration-color: currentColor; }
+
+/* Writing style */
+.ro-style-note { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.ro-style-note .text-btn { font-size: 12.5px; }
+.ws-wrap { z-index: 90; }
+.ws-sheet { max-width: 560px; }
+.ws-sub { margin: 6px 0 14px; font-size: 14.5px; line-height: 1.5; }
+.ws-toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 14px; cursor: pointer; }
+.ws-toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+#wsGuide { width: 100%; font: inherit; font-size: 14px; line-height: 1.5; margin-top: 6px; }
+.ws-samples { margin-top: 12px; font-size: 13.5px; }
+.ws-samples summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.ws-sample { border-top: 1px solid var(--hairline); padding: 8px 0; }
+.ws-sample p { margin: 4px 0 0; white-space: pre-line; color: color-mix(in srgb, var(--text) 85%, transparent); }

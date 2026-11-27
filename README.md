@@ -352,6 +352,16 @@ searches buy. Each search adds to it and uses it to fill any job or school missi
 results are shown, and Jobs/Projects cards use it to find the hiring company's website. Without a
 logo, the company's initials show instead.
 
+## Writing style memory
+
+Each recruiter has a short, editable style guide (menu → **Writing style**) that **Draft with AI**
+follows, along with up to two of their own recent messages as examples (`lib/style.js`, stored at
+`s/<user id>` in the accounts store). It's learned from messages they write or substantially rewrite
+themselves: when they copy or send a message in Reach out, it's saved as a sample unless it's
+mostly an unchanged AI draft. Claude refreshes the guide after the first sample and every two new
+ones (tone, length, opening, sign-off, habits, things to avoid; no candidate or company details).
+Recruiters can edit the guide, switch learning off, or forget their samples.
+
 ## GitHub activity
 
 Candidates whose PDL record has a GitHub link show a "GitHub · Active" tag on their card and a
