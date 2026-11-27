@@ -362,6 +362,7 @@
         <span class="cx-avatar lg" aria-hidden="true">${esc(initials(p.name))}</span>
         <div>
           <h2 id="dName">${esc(p.name)}</h2>
+          ${p.license ? `<div class="cx-lic">${window.licenseBadge(p.license)}</div>` : ""}
           <div class="cx-role">${esc(p.title || "—")}${p.company ? ` · <span class="co-name">${window.coLogo?.(p.company, p.company_domain) || ""}${window.orgLink ? window.orgLink(p.company, p.company_linkedin, p.company_domain, true) : `<strong>${esc(p.company)}</strong>`}</span>` : ""}</div>
           <div class="cx-meta">${[p.location, p.years_experience != null ? `${p.years_estimated ? "~" : ""}${p.years_experience} yrs experience` : "", `Added ${fmtDay(c.firstSeenAt)}`].filter(Boolean).map(esc).join(" · ")}</div>
         </div>
@@ -393,6 +394,7 @@
       })()}</div>
       ${currentProject?.feedback?.[c.id]?.comments?.length ? `<h5>Feedback on ${esc(currentProject.title)}</h5>${window.feedbackBlock(currentProject.feedback[c.id])}` : ""}
       ${c.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(c.github)}` : ""}
+      ${p.license ? `<h5>License</h5>${window.licenseBlock(p.license)}` : ""}
       ${p.summary ? `<h5>Summary</h5><p>${esc(p.summary)}</p>` : ""}
       <h5>Experience</h5>
       ${(p.experience || []).length ? `<ul class="timeline logos">${p.experience.map((x) => `

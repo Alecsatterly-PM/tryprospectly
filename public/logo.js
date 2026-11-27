@@ -92,3 +92,33 @@
     return `<span class="cand-path" title="Previously: ${esc(list.map((x) => x.c).join(", "))}"><span class="cand-path-l">Previously</span>${list.map((x) => `<span class="cand-path-i" title="${esc(x.c)}">${window.coLogo(x.c, x.d, "pth")}</span>`).join("")}</span>`;
   };
 })();
+
+// License from the federal provider (NPI) registry: a compact badge and a profile section.
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const SHORT = [[/^registered nurse/i, "RN"], [/^nurse practitioner/i, "NP"], [/^physician assistant/i, "PA"], [/^licensed practical nurse/i, "LPN"],
+    [/^licensed vocational nurse/i, "LVN"], [/nurse anesthetist/i, "CRNA"], [/^pharmacist/i, "Pharmacist"], [/^physical therapist/i, "PT"]];
+  const shortOf = (lic) => {
+    for (const [re, s] of SHORT) if (re.test(lic.specialty || "")) return s;
+    return (lic.credential || "").split(/[,\s]+/)[0] || (lic.specialty || "clinician").split(",")[0];
+  };
+  const states = (lic) => [...new Set((lic.licenses || []).map((l) => l.state).filter(Boolean))];
+  window.licenseBadge = (lic) => {
+    if (!lic) return "";
+    const st = states(lic);
+    const tip = `Federal provider registry: ${lic.specialty || "clinician"}${st.length ? `, licensed in ${st.join(", ")}` : ""}. Tap to view the NPI record.`;
+    return `<a class="lic-badge" href="${esc(lic.url)}" target="_blank" rel="noopener" title="${esc(tip)}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Licensed ${esc(shortOf(lic))}${st.length ? ` · ${esc(st.slice(0, 2).join(", "))}` : ""}</a>`;
+  };
+  window.licenseBlock = (lic) => {
+    if (!lic) return "";
+    const pr = lic.practice || {};
+    const where = [pr.address, [pr.city, [pr.state, pr.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean).join(", ");
+    return `<div class="lic-block">
+      <div class="lic-row"><span>Specialty</span><b>${esc(lic.specialty || "—")}${lic.credential ? ` <span class="muted">(${esc(lic.credential)})</span>` : ""}</b></div>
+      ${(lic.licenses || []).map((l) => `<div class="lic-row"><span>${esc(l.state)} license</span><b>#${esc(l.number)}${l.specialty && l.specialty !== lic.specialty ? ` <span class="muted">${esc(l.specialty)}</span>` : ""}</b></div>`).join("")}
+      ${where ? `<div class="lic-row"><span>Practice</span><b>${esc(where)}${pr.phone ? ` · <a href="tel:${esc(pr.phone)}">${esc(pr.phone)}</a>` : ""}</b></div>` : ""}
+      <div class="lic-row"><span>NPI</span><b><a href="${esc(lic.url)}" target="_blank" rel="noopener">${esc(lic.npi)} ↗</a>${lic.since ? ` <span class="muted">since ${esc(lic.since.slice(0, 4))}</span>` : ""}</b></div>
+      <p class="muted sm lic-note">From the federal NPI registry. Confirm the license is current with the state board before an offer.</p>
+    </div>`;
+  };
+})();

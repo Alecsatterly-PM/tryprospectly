@@ -37,6 +37,7 @@
         ${c.fit != null ? `<button type="button" class="rv-score v-${esc(c.verdict || "")}" data-score aria-label="Fit score ${esc(c.fit)}. See how it was scored">${esc(c.fit)}</button>` : ""}
         <div class="rv-who">
           <h2>${esc(c.name)}</h2>
+          ${c.license ? `<div class="rv-lic">${window.licenseBadge?.(c.license) || ""}</div>` : ""}
           <div class="rv-role">${esc(c.title || "")}${c.company ? ` · <span class="co-name">${window.coLogo?.(c.company, c.company_domain) || ""}${window.orgLink ? window.orgLink(c.company, c.company_linkedin, c.company_domain, true) : `<strong>${esc(c.company)}</strong>`}</span>` : ""}</div>
           <div class="muted sm">${[c.location, c.years != null ? `${c.years} yrs experience` : ""].filter(Boolean).map(esc).join(" · ")}${c.linkedin ? ` · <a href="${esc(c.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}</div>
         </div>
@@ -44,7 +45,8 @@
       </div>
       ${c.headline ? `<p class="rv-headline">${esc(c.headline)}</p>` : ""}
 
-      ${c.experience.length || c.education.length ? `<div class="rv-bg">
+      ${c.experience.length || c.education.length || c.license ? `<div class="rv-bg">
+        ${c.license ? `<h4>License</h4>${window.licenseBlock?.(c.license) || ""}` : ""}
         ${c.experience.length ? `<h4>Experience</h4><ul class="rv-tl">${c.experience.map((j) => `<li>${window.coLogo?.(j.company || "?", j.company_domain, "md") || ""}<div><b>${esc(j.title || "—")}</b>${j.company ? `<span class="muted"> · ${window.orgLink ? window.orgLink(j.company, j.company_linkedin, j.company_domain) : esc(j.company)}</span>` : ""}<div class="muted sm">${esc(fmt(j.start))}${j.start || j.end ? " – " : ""}${esc(j.end === "present" ? "now" : fmt(j.end))}</div></div></li>`).join("")}</ul>` : ""}
         ${c.education.length ? `<h4>Education</h4><ul class="rv-tl">${c.education.map((d) => `<li>${window.coLogo?.(d.school || "?", d.school_domain, "md") || ""}<div><b>${window.orgLink ? window.orgLink(d.school || "—", d.school_linkedin, d.school_domain) : esc(d.school || "—")}</b>${[...d.degrees, ...d.majors].length ? `<div class="muted sm">${esc([...d.degrees, ...d.majors].join(", "))}</div>` : ""}</div></li>`).join("")}</ul>` : ""}
       </div>` : ""}

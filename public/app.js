@@ -1050,6 +1050,7 @@ function cardHtml(s) {
           <span class="name">${esc(p.name)}</span>
           <span class="verdict ${e.verdict}">${e.verdict}</span>
           ${e.meets_must_haves ? "" : `<span class="tag warn" title="Doesn't clearly meet one of your must-haves">Missing a must-have</span>`}
+          ${window.licenseBadge?.(p.license) || ""}
           ${window.ghBadge?.(s.github) || ""}
           ${window.feedbackChip?.(feedback[p.id]) || ""}
         </div>
@@ -1090,7 +1091,8 @@ function cardHtml(s) {
 function detailsHtml(p, ct) {
   const contact = [...ct.emails.map((m) => `<a href="mailto:${esc(m)}">${esc(m)}</a>`), ...ct.phones.map(esc)];
   return `
-    ${p.headline ? `<h5>Headline</h5><div>${esc(p.headline)}</div>` : ""}
+    ${p.license ? `<h5>License</h5>${window.licenseBlock(p.license)}` : ""}
+    ${p.headline && !p.license ? `<h5>Headline</h5><div>${esc(p.headline)}</div>` : ""}
     ${p.summary ? `<h5>Summary</h5><div>${esc(p.summary)}</div>` : ""}
     <h5>Experience</h5>
     ${p.experience.length ? `<ul class="timeline logos">${p.experience.map((x) => `
