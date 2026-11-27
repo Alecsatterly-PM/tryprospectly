@@ -287,6 +287,10 @@ and the reason is shown in the Buy credits window. No invoices or subscriptions.
   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
   `payment_intent.succeeded`, `payment_intent.payment_failed`). Every credit grant is keyed to the
   Stripe object id, so it applies once.
+- Going live only needs the live secret key in `STRIPE_SECRET_KEY`. On the first live checkout,
+  Prospectly creates the live credit-pack prices and its own live webhook endpoint
+  (`ensureWebhook`), keeping the webhook's signing secret server-side in Supabase
+  (`accounts` store, `cfg/stripe-webhook/live`). `STRIPE_WEBHOOK_SECRET` is still accepted.
 - `scripts/stripe-setup.mjs`: creates the Products/Prices (lookup keys `prospectly_credits_*`) and
   the webhook endpoint, or updates its events. Safe to re-run.
 - Netlify env: `STRIPE_SECRET_KEY` (secret; a restricted `rk_` key is better), `STRIPE_WEBHOOK_SECRET`

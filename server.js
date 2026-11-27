@@ -108,7 +108,7 @@ app.post("/api/billing/auto-topup", async (req, res) => {
 });
 app.post("/api/stripe/webhook", async (req, res) => {
   let event;
-  try { event = verifyEvent(req.rawBody, req.get("stripe-signature") || ""); } catch (err) { return res.status(400).send("Invalid signature"); }
+  try { event = await verifyEvent(req.rawBody, req.get("stripe-signature") || "", accountsStore()); } catch (err) { return res.status(400).send("Invalid signature"); }
   try { console.log(event.type, JSON.stringify(await handleEvent(event, accountsStore()))); res.json({ received: true }); } catch (err) { console.error(err); res.status(500).send("Handler error"); }
 });
 const userStore = () => fileStore(path.join(__dirname, ".data", "user-state"));

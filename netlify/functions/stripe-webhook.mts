@@ -7,7 +7,7 @@ import { verifyEvent, handleEvent } from "../../lib/billing.js";
 export default async (req: Request) => {
   let event;
   try {
-    event = verifyEvent(await req.text(), req.headers.get("stripe-signature") || "");
+    event = await verifyEvent(await req.text(), req.headers.get("stripe-signature") || "", appStore("accounts"));
   } catch (err: any) {
     console.error("stripe webhook rejected:", err?.message);
     return new Response("Invalid signature", { status: 400 });
