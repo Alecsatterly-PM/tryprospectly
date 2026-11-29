@@ -9,9 +9,17 @@
   const nativeFetch = window.fetch.bind(window);
   let client = null;
 
-  const ready = nativeFetch("/api/config")
-    .then((r) => (r.ok ? r.json() : {}))
-    .catch(() => ({}))
+  // The public settings rarely change, so the copy from the last visit starts sign-in at once;
+  // a fresh copy is fetched in the background for next time.
+  const CFG_KEY = "pl_cfg";
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(CFG_KEY) || "null"); } catch {}
+  const fresh = nativeFetch("/api/config")
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .then((cfg) => { if (cfg) { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {} } return cfg; });
+  window.__configP = fresh.then((c) => c || cached || {});
+  const ready = (cached?.auth ? Promise.resolve(cached) : fresh.then((c) => c || {}))
     .then((cfg) => {
       if (cfg.auth && window.supabase) {
         client = window.supabase.createClient(cfg.auth.url, cfg.auth.publishableKey, {

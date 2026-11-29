@@ -95,3 +95,9 @@ window.renderInsights = (() => {
       <p class="ins-foot">${sampleNote} Open job postings (true demand) aren't included; the employer lists show who currently employs this talent.</p>`;
   };
 })();
+
+// Loaded after the page appears: draw insights for a search that was restored before this arrived.
+try {
+  const box = document.querySelector("#insights");
+  if (typeof lastResult !== "undefined" && lastResult?.insights && box && !box.children.length) window.renderInsights(box, lastResult.insights);
+} catch {}

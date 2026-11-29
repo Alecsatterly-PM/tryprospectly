@@ -723,7 +723,7 @@ document.addEventListener("input", (e) => {
 });
 $("#resetWeights").addEventListener("click", () => { renderWeights(SCORING.defaults); save(WEIGHTS_KEY, null); });
 
-fetch("/api/config").then((r) => r.json()).then((c) => {
+(window.__configP || fetch("/api/config").then((r) => r.json())).then((c) => {
   SCORING = c.scoring;
   if (SCORING) renderWeights(load(WEIGHTS_KEY, null) || SCORING.defaults);
   const b = $("#modeBadge");

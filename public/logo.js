@@ -54,7 +54,7 @@
     return found;
   };
 
-  fetch("/api/config").then((r) => r.json()).then((c) => {
+  (window.__configP || fetch("/api/config").then((r) => r.json())).then((c) => {
     clientId = c?.logos?.brandfetch || null;
     ready(clientId);
     if (!clientId) return;
