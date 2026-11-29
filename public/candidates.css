@@ -202,3 +202,12 @@
 .cx-fit-t b { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
 .cx-fit-go { flex: none; color: var(--accent); font-size: 13.5px; font-weight: 600; }
 @media (max-width: 640px) { .cx-fit { flex-wrap: wrap; } .cx-fit-go { width: 100%; padding-left: 56px; } }
+
+/* Phones: the job tabs fit the screen; the candidate panel's header is tighter. */
+@media (max-width: 640px) {
+  .cx-jtabs { display: flex; width: 100%; max-width: 100%; }
+  .cx-jtabs button { flex: 1 1 0; min-width: 0; padding: 9px 4px; font-size: 13.5px; white-space: nowrap; }
+  .cx-d-head { gap: 12px; align-items: flex-start; }
+  .cx-avatar.lg { width: 48px; height: 48px; font-size: 17px; }
+  .cx-d-head h2 { font-size: 22px; }
+}

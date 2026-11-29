@@ -180,3 +180,9 @@
 .l-hero-dark .tv-scan { white-space: nowrap; }
 @media (max-width: 960px) { .l-hero-dark { padding: 56px 16px 16px; } }
 @media (max-width: 480px) { .l-hero-dark .tv-core { width: 180px; } .l-hero-dark .tv-scan { font-size: 11px; } }
+
+/* Touch screens: bigger tap targets for the small links. */
+@media (pointer: coarse) {
+  .l-signin { display: inline-flex; align-items: center; min-height: 40px; padding: 0 8px; }
+  .l-foot-links a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; }
+}

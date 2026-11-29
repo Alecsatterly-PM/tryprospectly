@@ -1476,3 +1476,24 @@ html:not(.auth-pending):not(.booting) body > main, html:not(.auth-pending):not(.
   .ats-row { flex-direction: column; }
   .ats-row .btn-primary { padding: 13px 18px; }
 }
+
+/* Phones: results header fits the screen. Filter chips scroll sideways in one row (edge to
+   edge, the cut-off chip shows there's more) instead of pushing the page wider. */
+@media (max-width: 640px) {
+  .results-head .toolbar { width: 100%; min-width: 0; }
+  .chips-f { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 2px 16px; max-width: calc(100% + 32px); }
+  .chips-f::-webkit-scrollbar { display: none; }
+  .chips-f button { flex: none; padding: 8px 14px; }
+  .view-seg { gap: 16px; min-width: 0; max-width: 100%; }
+  .view-seg button[data-v] { white-space: nowrap; }
+  .view-actions { gap: 2px; }
+  .view-seg .va-btn { padding: 8px; }
+}
+
+/* Touch screens: comfortable tap targets for small controls. */
+@media (pointer: coarse), (max-width: 640px) {
+  #creditsPill:not(.hidden) { min-height: 32px !important; display: inline-flex !important; align-items: center; }
+  details > summary { padding-block: 8px !important; }
+  button.score-link { padding: 6px 6px !important; margin-top: 0 !important; }
+  .text-btn { min-height: 36px; }
+}
