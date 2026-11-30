@@ -23,6 +23,10 @@
     <div class="ro-scrim" data-close></div>
     <div class="ro-sheet ro-compose" role="dialog" aria-modal="true" aria-labelledby="roTitle">
       <button type="button" class="ro-x" data-close aria-label="Close">×</button>
+      <button type="button" class="ro-expand" id="roExpand" aria-pressed="false" aria-label="Expand" title="Expand">
+        <svg class="i-max" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        <svg class="i-min" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+      </button>
       <header class="ro-hd">
         <span class="ro-av" id="roAv" aria-hidden="true"></span>
         <div class="ro-hd-t"><h2 id="roTitle">Message</h2><p class="muted ro-sub" id="roSub"></p></div>
@@ -71,6 +75,21 @@
     </div>`;
   document.body.appendChild(wrap);
   const $ = (s) => wrap.querySelector(s);
+
+  // LinkedIn has no link that opens a message to someone by their profile URL, and only
+  // connections can be messaged for free, so the note goes in through Connect > Add a note.
+  const LI_STEPS = `We copy your message and open their profile. There, click <b>Connect</b> → <b>Add a note</b> and paste. Already connected? Click <b>Message</b> and paste.`;
+
+  // Bigger composer, remembered per browser.
+  const setWide = (on) => {
+    $(".ro-compose").classList.toggle("ro-wide", on);
+    $("#roExpand").setAttribute("aria-pressed", String(on));
+    $("#roExpand").setAttribute("aria-label", on ? "Make smaller" : "Expand");
+    $("#roExpand").title = on ? "Make smaller" : "Expand";
+    try { localStorage.setItem("pl_ro_wide", on ? "1" : ""); } catch {}
+  };
+  $("#roExpand").addEventListener("click", () => setWide(!$(".ro-compose").classList.contains("ro-wide")));
+  try { if (localStorage.getItem("pl_ro_wide")) setWide(true); } catch {}
 
   let cur = null; // { candidateId, projectId, name, linkedin, contact }
   let aiDraft = ""; // the last AI draft, to tell the recruiter's own writing from it
@@ -157,7 +176,7 @@
       send.classList.toggle("disabled", !cur.linkedin);
       $("#roApp").classList.add("hidden");
       $("#roSplit").classList.remove("has-caret");
-      $("#roHow").textContent = cur.linkedin ? "LinkedIn messages are sent on LinkedIn. We copy your message and open their profile." : "";
+      $("#roHow").innerHTML = cur.linkedin ? LI_STEPS : "";
     } else {
       const words = (body.match(/\S+/g) || []).length;
       $("#roCount").textContent = words ? `${words} word${words === 1 ? "" : "s"}` : "";
@@ -287,7 +306,7 @@
   $("#roSend").addEventListener("click", async (e) => {
     if ($("#roSend").classList.contains("disabled")) { e.preventDefault(); return; }
     learnFromMessage();
-    if (channel === "linkedin") { await copy($("#roBody").value); $("#roStatus").textContent = "Message copied. Paste it into LinkedIn."; }
+    if (channel === "linkedin") { await copy($("#roBody").value); $("#roStatus").textContent = "Message copied. On their profile, click Connect, then Add a note, and paste. Already connected? Click Message and paste."; }
     askSent();
   });
   wrap.addEventListener("click", (e) => {

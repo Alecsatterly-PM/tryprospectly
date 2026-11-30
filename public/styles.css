@@ -1688,3 +1688,18 @@ a.ro-chip:hover { color: var(--accent); }
 .ro-compose .ro-bare:focus, .ro-compose .ro-bare:focus-visible { box-shadow: none !important; outline: none; border: 0 !important; background: transparent !important; }
 .ro-compose textarea.ro-body { padding: 14px 16px; }
 @media (max-width: 640px) { .ro-compose textarea.ro-body { padding: 12px; } }
+/* Composer: roomier by default, and an expand toggle for long messages. */
+.ro-compose { width: min(720px, 100%); }
+.ro-compose .ro-body { min-height: 240px; }
+.ro-expand { position: absolute; z-index: 3; top: 14px; right: 58px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--fill); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.ro-expand .i-min, .ro-wide .ro-expand .i-max { display: none; }
+.ro-wide .ro-expand .i-min { display: block; }
+.ro-compose .ro-hd { padding-right: 88px; }
+.ro-compose.ro-wide { width: min(1080px, calc(100vw - 48px)); max-height: calc(100dvh - 32px); }
+.ro-compose.ro-wide .ro-body { min-height: max(320px, calc(100dvh - 520px)); }
+.ro-how b { color: var(--text); font-weight: 650; }
+@media (max-width: 640px) {
+  .ro-expand { display: none; }
+  .ro-compose .ro-hd { padding-right: 44px; }
+  .ro-compose.ro-wide { width: 100%; }
+}

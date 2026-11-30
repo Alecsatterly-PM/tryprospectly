@@ -137,9 +137,108 @@
     $("#allList").innerHTML = !candidates.length
       ? empty("No one here yet", "Start a job and everyone you unlock is saved here for good, ready to reuse for free.")
       : list.length
-        ? list.map((c) => rowHtml(c, filterProject ? { score: filterProject.scores.get(c.id)?.fit_score, note: filterProject.shortlisted[c.id]?.note } : {})).join("")
+        ? list.map((c) => `<div class="pp-item${selected.has(c.id) ? " on" : ""}"><label class="pp-check"><input type="checkbox" data-sel="${esc(c.id)}" ${selected.has(c.id) ? "checked" : ""} aria-label="Select ${esc(c.name)}" /></label>${rowHtml(c, filterProject ? { score: filterProject.scores.get(c.id)?.fit_score, note: filterProject.shortlisted[c.id]?.note } : {})}</div>`).join("")
         : `<p class="muted cx-none">${q ? `No one matches “${esc(q)}”.` : "No one from this job yet."}</p>`;
+    shownIds = list.map((c) => c.id);
+    paintSelBar();
   }
+
+  // ---- Select people and shortlist them for a job --------------------------------------
+  const selected = new Set();
+  let shownIds = [];
+  function paintSelBar() {
+    const bar = $("#selBar");
+    if (!bar) return;
+    for (const id of [...selected]) if (!candidates.some((c) => c.id === id)) selected.delete(id);
+    const n = selected.size;
+    bar.classList.toggle("hidden", !n);
+    document.body.classList.toggle("has-selbar", !!n);
+    if (!n) return;
+    const allShown = shownIds.length && shownIds.every((id) => selected.has(id));
+    bar.innerHTML = `<span class="pp-count"><b>${n}</b> selected</span>
+      ${shownIds.length > 1 && !allShown ? `<button type="button" class="text-btn" data-selall>Select all ${shownIds.length}</button>` : ""}
+      <span class="pp-grow"></span>
+      <button type="button" class="text-btn" data-selclear>Clear</button>
+      <button type="button" class="btn-primary" data-selshort>Shortlist for a job</button>`;
+  }
+  document.addEventListener("change", (e) => {
+    const box = e.target.closest("[data-sel]");
+    if (!box) return;
+    if (box.checked) selected.add(box.dataset.sel); else selected.delete(box.dataset.sel);
+    box.closest(".pp-item")?.classList.toggle("on", box.checked);
+    paintSelBar();
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-selall]")) { shownIds.forEach((id) => selected.add(id)); renderAll(); }
+    else if (e.target.closest("[data-selclear]")) { selected.clear(); renderAll(); }
+    else if (e.target.closest("[data-selshort]")) openJobPicker([...selected]);
+  });
+
+  // Pick the job: newest first, with a filter when there are many.
+  let picker = null;
+  function closePicker() { picker?.remove(); picker = null; document.body.classList.remove("fs-locked"); }
+  function openJobPicker(ids) {
+    closePicker();
+    const names = ids.map((id) => candidates.find((c) => c.id === id)?.name).filter(Boolean);
+    const who = ids.length === 1 ? names[0] || "1 person" : `${ids.length} people`;
+    const jobs = [...projects].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    picker = document.createElement("div");
+    picker.className = "fs-wrap";
+    picker.innerHTML = `
+      <div class="fs-scrim" data-pclose></div>
+      <div class="fs-sheet pp-sheet" role="dialog" aria-modal="true" aria-labelledby="ppH">
+        <div class="fs-head"><div><h2 id="ppH">Shortlist ${esc(who)}</h2><div class="muted sm">Pick a job. It's free: they're already unlocked.</div></div><button type="button" class="fs-x" data-pclose aria-label="Close">×</button></div>
+        <div class="fs-body">
+          ${jobs.length > 6 ? `<input type="search" class="pp-q" id="ppQ" placeholder="Find a job" aria-label="Find a job" autocomplete="off" />` : ""}
+          <div class="pp-jobs" id="ppJobs" role="radiogroup" aria-label="Jobs">
+            ${jobs.length ? jobs.map((p, i) => `<label class="pp-job" data-t="${esc(String(p.title || "").toLowerCase())} ${esc(String(p.location || "").toLowerCase())}"><input type="radio" name="ppJob" value="${esc(p.id)}" ${i === 0 ? "checked" : ""} /><span class="pp-job-t"><b>${esc(p.title || "Untitled job")}</b><span class="muted sm">${[p.company, p.location].filter(Boolean).map(esc).join(" · ")}</span></span></label>`).join("") : `<p class="muted">No jobs yet. <a href="/app?new=1">Start a job</a> first.</p>`}
+          </div>
+          <p class="muted sm pp-fine">They're added as <b>Shortlisted</b> without a fit score for that job. Run <b>Find more candidates</b> on the job to score them.</p>
+          <p class="note err hidden" id="ppErr"></p>
+          <div class="al-acts"><button type="button" class="btn-secondary" data-pclose>Cancel</button><button type="button" class="btn-primary" id="ppGo" ${jobs.length ? "" : "disabled"}>Shortlist</button></div>
+        </div>
+      </div>`;
+    document.body.append(picker);
+    document.body.classList.add("fs-locked");
+    picker.addEventListener("click", (e) => { if (e.target.closest("[data-pclose]")) closePicker(); });
+    picker.querySelector("#ppQ")?.addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      picker.querySelectorAll(".pp-job").forEach((l) => l.classList.toggle("hidden", !!q && !l.dataset.t.includes(q)));
+    });
+    picker.querySelector("#ppGo").addEventListener("click", async (e) => {
+      const pid = picker.querySelector("input[name=ppJob]:checked")?.value;
+      if (!pid) return;
+      const btn = e.target;
+      btn.disabled = true; btn.textContent = "Adding…";
+      try {
+        const res = await fetch("/api/me/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "add", projectId: pid, candidateIds: ids }) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Couldn't shortlist them.");
+        const job = projects.find((x) => x.id === pid);
+        if (job && d.stageCounts) job.stageCounts = d.stageCounts;
+        projectCache.delete(pid);
+        for (const r of d.results || []) if (r.added) { const c = candidates.find((x) => x.id === r.candidateId); if (c) c.projects = (c.projects || 1) + 1; }
+        closePicker();
+        selected.clear();
+        renderAll();
+        const parts = [`${d.shortlisted} shortlisted for ${job?.title || "the job"}`];
+        if (d.already) parts.push(`${d.already} already there`);
+        toastLink(parts.join(" · "), `/jobs?project=${encodeURIComponent(pid)}`);
+      } catch (err) {
+        const el = picker?.querySelector("#ppErr");
+        if (el) { el.textContent = err.message; el.classList.remove("hidden"); }
+        btn.disabled = false; btn.textContent = "Shortlist";
+      }
+    });
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && picker) closePicker(); });
+  // A toast with a link to the job.
+  function toastLink(msg, href) {
+    toast(msg);
+    const el = $("#cxToast");
+    if (el) el.insertAdjacentHTML("beforeend", `<a class="text-btn" href="${esc(href)}">Open job</a>`);
+  }
+
   let qTimer;
   $("#q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderAll, 120); });
   $("#sort").addEventListener("change", renderAll);
@@ -609,10 +708,10 @@
     const options = projects.filter((p) => !inJobs.has(p.id));
     if (!options.length) return "";
     return `<div class="cx-addjob">
-      <label for="addJobSel">Add to another job</label>
+      <label for="addJobSel">Shortlist for another job</label>
       <div class="cx-addjob-row">
         <select id="addJobSel">${options.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}${p.location ? ` · ${esc(p.location)}` : ""}</option>`).join("")}</select>
-        <button type="button" class="btn-secondary" id="addJobBtn">Add</button>
+        <button type="button" class="btn-secondary" id="addJobBtn">Shortlist</button>
       </div>
       <p class="muted sm">Free, since they're already unlocked. They're added as Shortlisted.</p>
     </div>`;

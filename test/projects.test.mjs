@@ -61,3 +61,22 @@ test("add someone already unlocked to another job, free and unscored", async () 
   assert.equal((await addToProject(store, user, { projectId: "proj-other-2", candidateId: "a" })).added, false);
   await assert.rejects(addToProject(store, user, { projectId: "proj-other-2", candidateId: "nobody" }), /isn't in your account/);
 });
+
+test("shortlist several people for another job in one go", async () => {
+  const { addToProject, listCandidates } = await import("../lib/accounts.js");
+  const store = mem(); const user = { id: "u4" };
+  const mk = (id) => ({ profile: { id, name: id }, evaluation: { fit_score: 80, verdict: "good", headline: "" }, contact: {} });
+  await recordSearch(store, user, { runId: "run-33333333", projectId: "proj-first-3", job: { title: "RN" }, result: { shortlist: [mk("a"), mk("b"), mk("c")] } });
+  await recordSearch(store, user, { runId: "run-44444444", projectId: "proj-other-4", job: { title: "LPN" }, result: { shortlist: [mk("c")] } });
+  const r = await addToProject(store, user, { projectId: "proj-other-4", candidateIds: ["a", "b", "c", "ghost"] });
+  assert.equal(r.added, 2, "a and b are new to the job");
+  assert.equal(r.shortlisted, 3, "c moves from Suggested to Shortlisted too");
+  assert.equal(r.results.length, 3, "unknown ids are skipped");
+  const p = await getProject(store, user, "proj-other-4");
+  assert.deepEqual(["a", "b", "c"].map((id) => p.stages[id]), ["shortlisted", "shortlisted", "shortlisted"]);
+  assert.equal(r.stageCounts.shortlisted, 3);
+  const again = await addToProject(store, user, { projectId: "proj-other-4", candidateIds: ["a"] });
+  assert.equal(again.already, 1); assert.equal(again.added, 0);
+  const a = (await listCandidates(store, user)).find((c) => c.id === "a");
+  assert.equal(a.projects, 2, "People list shows they're in two jobs");
+});
