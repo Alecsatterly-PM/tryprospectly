@@ -18,7 +18,8 @@ async function api(url, opts = {}) {
 function locked(msg) {
   $("#lockedMsg").textContent = msg;
   $("#locked").classList.remove("hidden");
-  document.querySelectorAll(".tiles, .acct-panel, .table-panel, .admin-head .toolbar").forEach((el) => el.classList.add("hidden"));
+  $("#adminBody").classList.add("hidden");
+  document.documentElement.classList.remove("auth-pending");
 }
 $("#switchAccount").addEventListener("click", async () => {
   await window.prospectlyAuth?.client?.auth.signOut();
@@ -29,16 +30,25 @@ async function load() {
   $("#error").classList.add("hidden");
   try {
     const data = await api("/api/admin/runs");
-    $("#locked").classList.add("hidden");
     rows = data.runs;
     renderTiles(data);
     renderRows();
-    loadAccounts();
   } catch (e) {
     if (e.message !== "locked") { $("#error").textContent = e.message; $("#error").classList.remove("hidden"); }
     $("#rows").innerHTML = "";
   }
 }
+
+// Tabs
+let searchesLoaded = false;
+function showTab(tab) {
+  document.querySelectorAll(".admin-tabs button").forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+  $("#tabAccounts").classList.toggle("hidden", tab !== "accounts");
+  $("#tabSearches").classList.toggle("hidden", tab !== "searches");
+  if (tab === "searches" && !searchesLoaded) { searchesLoaded = true; load(); }
+  try { history.replaceState(null, "", tab === "searches" ? "#searches" : location.pathname); } catch {}
+}
+document.querySelector(".admin-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
 
 function renderTiles(data) {
   const done = rows.filter((r) => r.status === "done");
@@ -144,19 +154,108 @@ $("#refresh").addEventListener("click", load);
     if (!user) { location.replace(`/login?next=${encodeURIComponent("/admin.html")}`); return; }
     $("#adminWho").textContent = user.email || "";
   }
+  // Nothing shows until the server confirms this is a Next Hustle account.
+  const ok = await loadAccounts();
+  if (!ok) return;
+  $("#adminBody").classList.remove("hidden");
   document.documentElement.classList.remove("auth-pending");
-  load();
+  showTab(location.hash === "#searches" ? "searches" : "accounts");
 })();
 
 // ---- Accounts and credits ------------------------------------------------------
+let accounts = [];
+let periodDays = 30;
+const DAY = 864e5;
+const money = (v) => `$${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+const fmtDate = (t) => (t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—");
+const ago = (t) => {
+  if (!t) return "—";
+  const d = Math.floor((Date.now() - t) / DAY);
+  return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 30 ? `${d} days ago` : fmtDate(t);
+};
+const PROVIDER = { google: "Google", linkedin_oidc: "LinkedIn", email: "Email code" };
+
+// True when the signed-in person is an admin (the list loaded).
 async function loadAccounts() {
   try {
-    const { accounts } = await api("/api/admin/accounts");
-    $("#acctRows").innerHTML = accounts.length
-      ? accounts.map((a) => `<tr><td>${esc(a.email || a.userId)}</td><td class="num"><b>${a.balance}</b></td><td class="num">${a.used}</td><td class="num">${a.granted}</td><td>${a.createdAt ? new Date(a.createdAt).toLocaleDateString() : ""}</td></tr>`).join("")
-      : `<tr><td colspan="5" class="muted">No accounts yet.</td></tr>`;
-  } catch {}
+    const data = await api("/api/admin/accounts");
+    accounts = data.accounts || [];
+    renderAccounts();
+    return true;
+  } catch (e) {
+    if (e.message !== "locked") { $("#error").textContent = e.message; $("#error").classList.remove("hidden"); document.documentElement.classList.remove("auth-pending"); }
+    return false;
+  }
 }
+
+const visibleAccounts = () => accounts.filter((a) => !a.deleted && ($("#showInternal").checked || !a.internal));
+
+function renderAccounts() {
+  const all = visibleAccounts();
+  const since = periodDays ? Date.now() - periodDays * DAY : 0;
+  const inPeriod = (t) => !!t && t >= since;
+  const paying = all.filter((a) => a.purchases > 0);
+  const free = all.filter((a) => !a.purchases);
+  const newAccts = all.filter((a) => inPeriod(a.createdAt));
+  const newFree = newAccts.filter((a) => !a.purchases);
+  const firstBuys = all.filter((a) => inPeriod(a.firstPurchaseAt));
+  const revenue = all.reduce((s, a) => s + (a.purchaseLog || []).filter((p) => inPeriod(p.at)).reduce((x, p) => x + p.amount, 0), 0);
+  const label = periodDays ? `last ${periodDays} days` : "all time";
+  const pct = (x, y) => (y ? `${Math.round((x / y) * 100)}%` : "—");
+  const tiles = [
+    ["Total accounts", all.length, `${free.length} free · ${paying.length} paying`],
+    ["New accounts", newAccts.length, label],
+    ["New on free plan", newFree.length, `joined ${label}, haven't paid`],
+    ["Paying accounts", paying.length, `${pct(paying.length, all.length)} of all accounts`],
+    ["First purchases", firstBuys.length, label],
+    ["Revenue", money(revenue), `credit packs, ${label}`],
+  ];
+  $("#acctTiles").innerHTML = tiles.map(([k, v, sub]) => `<div class="tile"><div class="v">${esc(typeof v === "number" ? v.toLocaleString() : v)}</div><div class="k">${esc(k)}</div><div class="tile-sub">${esc(sub)}</div></div>`).join("");
+  renderAccountRows();
+}
+
+function filteredAccounts() {
+  const q = $("#acctSearch").value.trim().toLowerCase();
+  const plan = $("#acctPlan").value;
+  return visibleAccounts().filter((a) =>
+    (plan === "all" || (plan === "paid" ? a.purchases > 0 : !a.purchases)) &&
+    (!q || `${a.name || ""} ${a.email || ""} ${a.company || ""}`.toLowerCase().includes(q)));
+}
+
+function renderAccountRows() {
+  const list = filteredAccounts();
+  $("#acctRows").innerHTML = list.length ? list.map((a) => `<tr>
+      <td><div class="stitle">${esc(a.name || a.email || a.userId)}</div><div class="sub">${esc([a.name ? a.email : null, a.company].filter(Boolean).join(" · "))}${a.internal ? ` <span class="pill-int">internal</span>` : ""}</div></td>
+      <td>${a.purchases ? `<span class="plan paid">Paying</span>${a.autoTopup ? `<div class="sub">Auto top-up on</div>` : ""}` : `<span class="plan free">Free</span>`}${a.testPurchases ? `<div class="sub">${a.testPurchases} test payment${a.testPurchases === 1 ? "" : "s"}</div>` : ""}</td>
+      <td class="when">${fmtDate(a.createdAt)}</td>
+      <td>${esc(PROVIDER[a.provider] || a.provider || "—")}</td>
+      <td class="when">${ago(a.lastSignInAt)}</td>
+      <td class="num">${a.purchases || "—"}${a.purchases ? `<div class="sub">${a.creditsBought.toLocaleString()} credits</div>` : ""}</td>
+      <td class="num">${a.spent ? money(a.spent) : "—"}</td>
+      <td class="num"><b>${a.balance}</b></td>
+      <td class="num">${a.used}</td>
+    </tr>`).join("") : `<tr><td colspan="9" class="muted">${accounts.length ? "No accounts match." : "No accounts yet."}</td></tr>`;
+}
+
+$("#period").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-d]");
+  if (!b) return;
+  periodDays = Number(b.dataset.d);
+  document.querySelectorAll("#period button").forEach((x) => x.classList.toggle("on", x === b));
+  renderAccounts();
+});
+$("#showInternal").addEventListener("change", renderAccounts);
+$("#acctSearch").addEventListener("input", renderAccountRows);
+$("#acctPlan").addEventListener("change", renderAccountRows);
+$("#acctExport").addEventListener("click", () => {
+  const head = ["Name", "Email", "Company", "Role", "Plan", "Joined", "Sign-in", "Last sign-in", "Purchases", "Credits bought", "Spent (USD)", "Balance", "Used", "Internal"];
+  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const iso = (t) => (t ? new Date(t).toISOString().slice(0, 10) : "");
+  const lines = filteredAccounts().map((a) => [a.name, a.email, a.company, a.role, a.purchases ? "Paying" : "Free", iso(a.createdAt), PROVIDER[a.provider] || a.provider, iso(a.lastSignInAt), a.purchases, a.creditsBought, a.spent, a.balance, a.used, a.internal ? "yes" : ""].map(cell).join(","));
+  const blob = new Blob([[head.map(cell).join(","), ...lines].join("\n")], { type: "text/csv" });
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `prospectly-accounts-${iso(Date.now())}.csv` });
+  link.click();
+});
 $("#grantForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const res = await fetch("/api/admin/accounts", {

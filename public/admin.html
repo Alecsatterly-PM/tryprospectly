@@ -17,51 +17,89 @@
 </header>
 
 <main class="admin">
-  <div class="admin-head">
-    <div>
-      <h2>Search log</h2>
-      <p class="muted">Every search that was run, what it cost, and every candidate it returned.</p>
-    </div>
-    <div class="toolbar">
-      <input id="filter" type="search" placeholder="Filter by title or location" />
-      <button id="refresh" class="btn-secondary">Refresh</button>
-    </div>
-  </div>
-
-  <div class="tiles" id="tiles"></div>
-
   <div id="locked" class="panel hidden">
     <p><strong>Next Hustle admins only.</strong> <span id="lockedMsg"></span></p>
-    <button type="button" class="btn-secondary" id="switchAccount">Sign in with a different account</button>
+    <button type="button" class="btn-secondary" id="switchAccount">Sign in with a Next Hustle account</button>
   </div>
   <div id="error" class="panel error hidden"></div>
 
-  <div class="panel acct-panel">
-    <div class="acct-head">
-      <h2>Accounts</h2>
-      <form id="grantForm" class="acct-grant">
-        <input id="grantEmail" type="email" placeholder="Recruiter email" required />
-        <input id="grantAmount" type="number" placeholder="Credits (e.g. 100)" required />
-        <button class="btn-primary">Add credits</button>
-      </form>
+  <div id="adminBody" class="hidden">
+    <div class="seg admin-tabs" role="tablist" aria-label="Admin">
+      <button type="button" role="tab" data-tab="accounts" class="on" aria-selected="true">Accounts</button>
+      <button type="button" role="tab" data-tab="searches" aria-selected="false">Search log</button>
     </div>
-    <p class="muted sm" id="grantMsg"></p>
-    <table class="log">
-      <thead><tr><th>Email</th><th class="num">Balance</th><th class="num">Used</th><th class="num">Granted</th><th>Joined</th></tr></thead>
-      <tbody id="acctRows"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
-    </table>
-  </div>
 
-  <div class="panel table-panel">
-    <table class="log">
-      <thead>
-        <tr>
-          <th>When</th><th>Search</th><th>Status</th><th class="num">Matches</th>
-          <th class="num">Screened</th><th class="num">Credits</th><th>Top candidate</th>
-        </tr>
-      </thead>
-      <tbody id="rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
-    </table>
+    <!-- Accounts -->
+    <section id="tabAccounts" class="admin-tab">
+      <div class="admin-head">
+        <div>
+          <h2>Accounts</h2>
+          <p class="muted">Everyone who has signed up, how they signed in, and what they've bought.</p>
+        </div>
+        <div class="toolbar">
+          <div class="seg admin-period" id="period" role="radiogroup" aria-label="Period">
+            <button type="button" data-d="7">7 days</button>
+            <button type="button" data-d="30" class="on">30 days</button>
+            <button type="button" data-d="90">90 days</button>
+            <button type="button" data-d="0">All time</button>
+          </div>
+          <label class="admin-check"><input type="checkbox" id="showInternal" /> Include Next Hustle &amp; test accounts</label>
+        </div>
+      </div>
+      <div class="tiles" id="acctTiles"></div>
+
+      <div class="panel acct-panel">
+        <div class="acct-head">
+          <div class="acct-filters">
+            <input id="acctSearch" type="search" placeholder="Search name, email or company" aria-label="Search accounts" />
+            <select id="acctPlan" aria-label="Plan">
+              <option value="all">All accounts</option>
+              <option value="free">Free (never paid)</option>
+              <option value="paid">Paying</option>
+            </select>
+            <button type="button" class="btn-secondary" id="acctExport">Export CSV</button>
+          </div>
+          <form id="grantForm" class="acct-grant">
+            <input id="grantEmail" type="email" placeholder="Recruiter email" required />
+            <input id="grantAmount" type="number" placeholder="Credits (e.g. 100)" required />
+            <button class="btn-primary">Add credits</button>
+          </form>
+        </div>
+        <p class="muted sm" id="grantMsg"></p>
+        <div class="table-scroll">
+          <table class="log">
+            <thead><tr><th>Account</th><th>Plan</th><th>Joined</th><th>Sign-in</th><th>Last sign-in</th><th class="num">Purchases</th><th class="num">Spent</th><th class="num">Balance</th><th class="num">Used</th></tr></thead>
+            <tbody id="acctRows"><tr><td colspan="9" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search log -->
+    <section id="tabSearches" class="admin-tab hidden">
+      <div class="admin-head">
+        <div>
+          <h2>Search log</h2>
+          <p class="muted">Every search that was run, what it cost, and every candidate it returned.</p>
+        </div>
+        <div class="toolbar">
+          <input id="filter" type="search" placeholder="Filter by title or location" />
+          <button id="refresh" class="btn-secondary">Refresh</button>
+        </div>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <div class="panel table-panel">
+        <table class="log">
+          <thead>
+            <tr>
+              <th>When</th><th>Search</th><th>Status</th><th class="num">Matches</th>
+              <th class="num">Screened</th><th class="num">Credits</th><th>Top candidate</th>
+            </tr>
+          </thead>
+          <tbody id="rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </main>
 <script src="/vendor/supabase-2.118.0.js"></script>

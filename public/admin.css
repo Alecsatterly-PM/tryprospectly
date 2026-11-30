@@ -45,3 +45,36 @@ table.returned a { color: var(--accent); }
 .acct-grant input { width: 220px; }
 .acct-grant input[type=number] { width: 150px; }
 .acct-grant .btn-primary { padding: 9px 18px; font-size: 14px; }
+
+/* Tabs, period, account plans */
+.admin-tabs { align-self: flex-start; margin-bottom: 16px; }
+.admin-tabs button { padding: 8px 18px; }
+.admin-tab { display: flex; flex-direction: column; gap: 16px; }
+.admin-period button { padding: 7px 12px; font-size: 13px; }
+.admin-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.tile-sub { font-size: 12px; color: var(--faint); margin-top: 2px; }
+.acct-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.acct-filters select { padding: 8px 10px; border-radius: 8px; border: 0; background: var(--fill); color: var(--text); font: inherit; }
+.acct-filters .btn-secondary { padding: 8px 14px; font-size: 13.5px; }
+.table-scroll { overflow-x: auto; }
+.plan { font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
+.plan.paid { background: var(--strong-soft); color: var(--strong); }
+.plan.free { background: var(--fill); color: var(--muted); }
+.pill-int { font-size: 10.5px; font-weight: 650; padding: 1px 6px; border-radius: 999px; background: var(--fill); color: var(--muted); margin-left: 4px; }
+#adminBody.hidden, .admin-tab.hidden { display: none; }
+@media (max-width: 640px) { .admin-head .toolbar { width: 100%; } .admin-period { width: 100%; } .admin-period button { flex: 1; } }
+.acct-panel .acct-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.acct-filters { flex: 1 1 420px; flex-wrap: nowrap; }
+.acct-filters input[type=search] { flex: 1; min-width: 0; }
+.acct-panel .acct-grant { flex: 0 1 auto; flex-wrap: nowrap; }
+.acct-panel .acct-grant input { width: 200px; padding: 8px 11px; border-radius: 8px; }
+.acct-panel .acct-grant input[type=number] { width: 140px; }
+.acct-panel .acct-grant .btn-primary { white-space: nowrap; padding: 8px 16px; }
+@media (max-width: 760px) {
+  .acct-filters, .acct-panel .acct-grant { flex-wrap: wrap; flex-basis: 100%; }
+  .acct-filters input[type=search], .acct-panel .acct-grant input { flex: 1 1 100%; width: auto; }
+}
+.acct-panel form.acct-grant { flex-direction: row; gap: 8px; align-items: center; }
+.admin-head .toolbar { flex-wrap: wrap; }
+@media (max-width: 640px) { .admin-period { display: flex; } }
+@media (max-width: 640px) { .admin-head .toolbar > .admin-period { flex: 1 1 100%; width: 100%; } .admin-period button { flex: 1 1 0; padding: 8px 4px; } }

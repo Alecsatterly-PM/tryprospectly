@@ -137,13 +137,17 @@ test("billing webhooks grant credits once per payment", async () => {
   assert.equal(acc.balanceOf(a1), 235);
 });
 
-test("admin is limited to verified Next Hustle emails on the list", async () => {
+test("admin is limited to verified Next Hustle emails", async () => {
   const { isAdminEmail, requireAdmin } = await import("../lib/auth.js");
   const env = (k) => ({})[k];
   assert.equal(isAdminEmail("alec@nexthustle.com", env), true);
   assert.equal(isAdminEmail("Greg@NextHustle.com", env), true);
-  assert.equal(isAdminEmail("someone@nexthustle.com", env), false);
+  assert.equal(isAdminEmail("someone@nexthustle.com", env), true); // anyone on the company domain
   assert.equal(isAdminEmail("alec@nexthustle.com.evil.io", env), false);
+  assert.equal(isAdminEmail("alec@evilnexthustle.com", env), false);
+  assert.equal(isAdminEmail("alec@mail.nexthustle.com", env), false);
+  assert.equal(isAdminEmail("a@b@nexthustle.com", env), false);
+  assert.equal(isAdminEmail("@nexthustle.com", env), false);
   assert.equal(isAdminEmail("alec@gmail.com", env), false);
   const custom = (k) => ({ ADMIN_EMAILS: "ops@nexthustle.com, alec@gmail.com" })[k];
   assert.equal(isAdminEmail("ops@nexthustle.com", custom), true);
