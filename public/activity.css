@@ -1,0 +1,30 @@
+/* Activity feed */
+.act-day { margin-top: 22px; }
+.act-day-h { margin: 0 0 8px 4px; font-size: 13px; font-weight: 650; color: var(--muted); letter-spacing: .01em; }
+.act-list { list-style: none; margin: 0; padding: 4px 16px; border-radius: 20px; background: var(--glass); border: 1px solid var(--glass-edge); }
+.act-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--hairline); position: relative; }
+.act-row:last-child { border-bottom: 0; }
+.act-row.unread::before { content: ""; position: absolute; left: -10px; top: 26px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.act-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--hairline); color: var(--muted); }
+.act-ic-alert { color: var(--accent); }
+.act-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.act-h { font-size: 15px; line-height: 1.4; }
+.act-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.act-side .text-btn { text-decoration: none; padding: 2px 0; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.act-time { white-space: nowrap; }
+.act-empty { text-align: center; padding: 32px 20px; }
+.act-empty h2 { margin: 0 0 6px; font-size: 19px; }
+.act-empty p { margin: 0 auto 18px; max-width: 420px; }
+.act-alerts { margin-top: 8px; }
+.act-alert-list { list-style: none; margin: 0; padding: 0; }
+.act-alert-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+.act-alert-list li:last-child { border-bottom: 0; }
+.act-alert-list a { color: var(--text); text-decoration: none; }
+.act-alert-list .text-btn { flex: none; font-weight: 650; }
+@media (max-width: 560px) {
+  .act-list { padding: 2px 14px; }
+  .act-row { flex-wrap: wrap; gap: 10px; }
+  .act-t { flex-basis: calc(100% - 46px); }
+  .act-side { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; padding-left: 44px; }
+}
+

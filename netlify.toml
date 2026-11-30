@@ -26,6 +26,11 @@
   status = 200
 
 [[redirects]]
+  from = "/activity"
+  to = "/activity.html"
+  status = 200
+
+[[redirects]]
   from = "/candidates"
   to = "/candidates.html"
   status = 200
@@ -98,6 +103,11 @@
 
 [[headers]]
   for = "/account"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/activity"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 

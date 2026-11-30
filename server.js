@@ -21,6 +21,8 @@ import { createCheckout, verifyEvent, handleEvent, setAutoTopup, publicAutoTopup
 import { canSee, publicRun } from "./lib/runs.js";
 import { getAccount, publicAccount, listProjects, getProject, getProjectWithFeedback, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits, addToProject } from "./lib/accounts.js";
 import { getUserState, patchUserState } from "./lib/user-state.js";
+import { listActivity, unreadCount, markActivitySeen } from "./lib/activity.js";
+import { getAlert, listAlerts, setAlert } from "./lib/alerts.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +34,7 @@ app.get("/guides", (_req, res) => res.sendFile(path.join(__dirname, "public", "g
 app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.html")));
 app.get(["/candidates", "/jobs"], (_req, res) => res.sendFile(path.join(__dirname, "public", "candidates.html")));
 app.get("/account", (_req, res) => res.sendFile(path.join(__dirname, "public", "account.html")));
+app.get("/activity", (_req, res) => res.sendFile(path.join(__dirname, "public", "activity.html")));
 app.get(["/terms", "/privacy", "/refunds"], (req, res) => res.sendFile(path.join(__dirname, "public", `${req.path.slice(1)}.html`)));
 app.get("/review/:token", (_req, res) => res.sendFile(path.join(__dirname, "public", "review.html")));
 app.get("/api/review", async (req, res) => { try { res.set("Cache-Control", "no-store").json(await reviewView(accountsStore(), String(req.query.token || ""), companyDir())); } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong." }); } });
@@ -70,6 +73,7 @@ function fileStore(dir) {
     async get(key) {
       try { return JSON.parse(await fs.readFile(file(key), "utf8")); } catch { return null; }
     },
+    async delete(key) { await fs.rm(file(key), { force: true }); },
     async list({ prefix = "" } = {}) {
       const names = await fs.readdir(dir).catch(() => []);
       const keys = names.filter((n) => n.endsWith(".json")).map((n) => decodeURIComponent(n.slice(0, -5)));
@@ -82,6 +86,14 @@ const profileCache = () => createProfileCache(fileStore(path.join(__dirname, ".d
 const accountsStore = () => fileStore(path.join(__dirname, ".data", "accounts"));
 const companyDir = () => createCompanyDirectory(fileStore(path.join(__dirname, ".data", "company-directory")));
 app.get("/api/me/account", async (req, res) => { const a = await getAccount(accountsStore(), req.user); res.json({ ...publicAccount(a), autoTopup: publicAutoTopup(a) }); });
+app.get("/api/me/activity", async (req, res) => res.json(req.query.count ? { unread: await unreadCount(accountsStore(), req.user) } : await listActivity(accountsStore(), req.user)));
+app.post("/api/me/activity", async (req, res) => res.json(await markActivitySeen(accountsStore(), req.user)));
+app.get("/api/me/alerts", async (req, res) => {
+  try { res.json(req.query.project ? await getAlert(accountsStore(), req.user, String(req.query.project)) : { alerts: await listAlerts(accountsStore(), req.user) }); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
+app.post("/api/me/alerts", async (req, res) => {
+  try { res.json(await setAlert(accountsStore(), req.user, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
 app.get("/api/me/projects", async (req, res) => {
   if (req.query.id) { const p = await getProjectWithFeedback(accountsStore(), req.user, String(req.query.id)); return p ? res.json(p) : res.status(404).json({ error: "Not found." }); }
   res.json({ projects: await listProjects(accountsStore(), req.user, companyDir()) });

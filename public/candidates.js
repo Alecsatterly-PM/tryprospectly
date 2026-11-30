@@ -331,7 +331,20 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-share]");
     if (b) window.openShareFeedback?.(b.dataset.share, currentProject?.title);
+    const al = e.target.closest("[data-alert]");
+    if (al) window.openJobAlert?.(al.dataset.alert, currentProject?.title, (a) => {
+      paintAlert(a);
+      toast(a.enabled ? `Weekly alert on: up to ${a.maxNew} new people (${a.maxNew} credits) a week` : "Weekly alert off");
+    });
   });
+  // The header button says whether this job's weekly alert is on.
+  function paintAlert(a) {
+    const b = $("#alertBtn");
+    if (!b || !a) return;
+    b.classList.toggle("on", !!a.enabled);
+    b.querySelector(".alert-lbl").textContent = a.enabled ? `Weekly alert: on` : "Weekly alert";
+    b.title = a.enabled ? `Up to ${a.maxNew} new people a week (${a.maxNew} credits max)` : "Get new matches for this job every week";
+  }
 
   // Job details: the brief the search ran on, and where it came from.
   function detailsHtml(p) {
@@ -431,7 +444,9 @@
       <div class="cx-head-actions">
         <a class="btn-primary jb-again-btn" href="/app?project=${encodeURIComponent(p.id)}">Find more candidates</a>
         <button type="button" class="btn-secondary share-btn" data-share="${esc(p.id)}">Share for feedback</button>
+        <button type="button" class="btn-secondary alert-btn" data-alert="${esc(p.id)}" id="alertBtn"><span class="dot" aria-hidden="true"></span><span class="alert-lbl">Weekly alert</span></button>
       </div>`;
+    window.fetchJobAlert?.(p.id).then(paintAlert);
     renderProjectList();
     showJobTab(["candidates", "details", "insights", "feedback"].includes(tab) ? tab : "candidates");
   }

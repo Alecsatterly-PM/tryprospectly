@@ -220,6 +220,7 @@ Disallow: /app
 Disallow: /jobs
 Disallow: /candidates
 Disallow: /account
+Disallow: /activity
 Disallow: /admin
 Disallow: /review/
 Disallow: /api/
