@@ -226,3 +226,5 @@
   .l-nav .l-nav-cta { padding: 9px 13px; font-size: 13.5px; flex: none; }
 }
 .seo-page h1 { margin-bottom: 16px; }
+.l-nh-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.l-nh-link:hover .l-nh { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }

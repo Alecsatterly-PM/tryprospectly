@@ -41,7 +41,7 @@ export function footerHtml() {
 <footer class="l-footer l-footer-cols">
   <div class="l-foot-brand">
     <a class="brand" href="/" aria-label="Prospectly home"><span class="wordmark">prospectly<span class="wm-dot" aria-hidden="true">.</span></span></a>
-    <span class="l-parent">A <img src="/brand/next-hustle-mark.png" alt="" width="16" height="16" /><span class="l-nh">Next Hustle</span> company</span>
+    <span class="l-parent">A <a class="l-nh-link" href="https://nexthustle.com" rel="noopener"><img src="/brand/next-hustle-mark.png" alt="" width="16" height="16" /><span class="l-nh">Next Hustle</span></a> company</span>
     <span class="muted l-copy">© ${new Date().getFullYear()} Prospectly</span>
   </div>
   <nav class="l-foot-grid" aria-label="Footer">${cols.join("")}</nav>
@@ -53,7 +53,7 @@ export function footerHtml() {
 const ORG = {
   "@type": "Organization", "@id": `${SITE}/#org`, name: "Prospectly", url: `${SITE}/`,
   logo: `${SITE}/brand/prospectly-logo-400.png`, email: "hello@tryprospectly.com",
-  parentOrganization: { "@type": "Organization", name: "Next Hustle" },
+  parentOrganization: { "@type": "Organization", name: "Next Hustle", url: "https://nexthustle.com" },
 };
 const ld = (obj) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...obj }).replace(/</g, "\\u003c")}</script>`;
 
