@@ -168,3 +168,13 @@ test("one record per person: PDL refresh and FullEnrich both merge into the libr
   assert.equal(calls.length, before);
   assert.deepEqual(r2.contact.personalEmails, ["jane@gmail.com"]);
 });
+
+test("LinkedIn notes are cut to fit 300 characters, keeping the ask and sign-off", async () => {
+  const { fitLinkedIn, LI_MAX } = await import("../lib/outreach.js");
+  const long = "Hi Jonathan, your path at Franklin Street Properties caught my eye, moving from property accounting into real estate analysis. That mix of numbers and portfolio oversight is a strong match. The role is an Investment Analyst at CBRE Investment Management in Boston, underwriting JVs, co-investments and funds with operating partners. Pay is $120k-$130k plus bonus. Open to a 15-minute call this week? Alec";
+  const out = fitLinkedIn(long, "Alec");
+  assert.ok(out.length <= LI_MAX, `${out.length} chars`);
+  assert.ok(out.startsWith("Hi Jonathan"));
+  assert.ok(out.endsWith("Open to a 15-minute call this week? Alec"));
+  assert.equal(fitLinkedIn("Short note. Alec", "Alec"), "Short note. Alec");
+});

@@ -208,7 +208,7 @@ password; set `ADMIN_PASSCODE` in Netlify to require an extra passcode for it.
   Results show which candidates were reused (Saved) and which were bought (New), plus the credits used.
   Saved profiles older than `PROFILE_CACHE_MAX_AGE_DAYS` (default 365) are ignored.
 - **Claude:** one planning call plus one screening call per 20 candidates (run in parallel).
-  It uses `claude-opus-5-5` by default; set `CLAUDE_MODEL` to change it.
+  It uses `claude-sonnet-5-5` for search planning, ranking and outreach drafts and `claude-haiku-5-5` for lighter tasks (places, job import, title checks, insights); set `CLAUDE_MODEL` / `CLAUDE_MODEL_LIGHT` to change them.
 
 ### Project layout
 
