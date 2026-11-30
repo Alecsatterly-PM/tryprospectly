@@ -32,7 +32,7 @@ export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
     const status = await nhStatus(store, user);
     if (!status.connected) return Response.json({ ...status, companies: [], jobs: [] }, { headers: h });
     if (u.searchParams.get("view") === "jobs") return Response.json(await companyJobs(store, user), { headers: h });
-    if (u.searchParams.has("q")) return Response.json({ connected: true, ...(await searchJobs(u.searchParams.get("q"))) }, { headers: h });
+    if (u.searchParams.has("q") || u.searchParams.has("company")) return Response.json({ connected: true, ...(await searchJobs(u.searchParams.get("q"), { company: u.searchParams.get("company") || "" })) }, { headers: h });
     return Response.json(status, { headers: h });
   } catch (err: any) {
     console.error("nexthustle", err);

@@ -708,21 +708,22 @@ $("#nhDisconnect").addEventListener("click", async () => {
 });
 async function nhSearch() {
   const q = $("#nhQ").value.trim();
-  if (!q) { $("#nhQ").focus(); return; }
+  const co = $("#nhCo").value.trim();
+  if (!q && !co) { $("#nhQ").focus(); return; }
   const btn = $("#nhSearchBtn");
   btn.disabled = true;
   $("#nhResults").innerHTML = `<p class="muted sm">Searching…</p>`;
   try {
-    const d = await nhApi(`?q=${encodeURIComponent(q)}`);
+    const d = await nhApi(`?q=${encodeURIComponent(q)}&company=${encodeURIComponent(co)}`);
     $("#nhUnderstood").textContent = d.understood?.length ? `Searching for ${d.understood.join(", ")} · ${d.total.toLocaleString()} live job${d.total === 1 ? "" : "s"}` : "";
     $("#nhUnderstood").classList.toggle("hidden", !d.understood?.length);
-    $("#nhResults").innerHTML = d.jobs.length ? d.jobs.map(nhJobRow).join("") : `<div class="muted sm">No live jobs match. Try fewer words or a broader place.</div>`;
+    $("#nhResults").innerHTML = d.jobs.length ? d.jobs.map(nhJobRow).join("") : `<div class="muted sm">No live jobs match. Try fewer words, a broader place, or check the company name's spelling.</div>`;
   } catch (err) {
     $("#nhResults").innerHTML = `<p class="note err">${esc(err.message)}</p>`;
   } finally { btn.disabled = false; }
 }
 $("#nhSearchBtn").addEventListener("click", nhSearch);
-$("#nhQ").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); nhSearch(); } });
+for (const id of ["#nhQ", "#nhCo"]) $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); nhSearch(); } });
 $("#src-nh").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-nh]");
   if (!b || b.classList.contains("loading")) return;

@@ -1724,3 +1724,9 @@ a.ro-chip:hover { color: var(--accent); }
 #nhUnderstood { margin: 8px 0 0; }
 .nh-loading { display: flex; align-items: center; gap: 10px; margin: 4px 0; color: var(--muted); font-size: 15px; }
 .nh-loading.hidden { display: none; }
+.nh-search-h { margin: 0 0 10px; font-size: 15px; }
+.nh-search-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.nh-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.nh-field .flabel { margin: 0; }
+.nh-field input { width: 100%; }
+@media (max-width: 640px) { .nh-search-row { grid-template-columns: 1fr; } .nh-search-row .btn-secondary { width: 100%; } }

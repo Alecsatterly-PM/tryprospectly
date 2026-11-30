@@ -79,3 +79,13 @@ test("the last company list is kept for an instant first paint, and cleared on d
   await nh.disconnect(store, user);
   assert.equal(await nh.cachedCompanyJobs(store, user), null);
 });
+
+test("search sends title and company the way Next Hustle reads them", async () => {
+  assert.equal(nh.searchQuery("product manager", "Stripe"), "product manager at stripe");
+  assert.equal(nh.searchQuery("", "AT&T"), "at at&t");
+  assert.equal(nh.searchQuery("analyst", ""), "analyst");
+  assert.equal(nh.searchQuery("", "  <script> "), "at script");
+  let asked;
+  await nh.searchJobs("designer", { company: "Figma", fetchImpl: async (u) => { asked = new URL(u); return json({ total: 0, jobs: [] }); } });
+  assert.equal(asked.searchParams.get("q"), "designer at figma");
+});

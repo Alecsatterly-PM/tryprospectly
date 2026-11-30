@@ -106,7 +106,7 @@ app.get("/api/me/nexthustle", async (req, res) => {
     const st = await nhStatus(accountsStore(), req.user);
     if (!st.connected) return res.json({ ...st, companies: [], jobs: [] });
     if (req.query.view === "jobs") return res.json(await companyJobs(accountsStore(), req.user));
-    if (req.query.q !== undefined) return res.json({ connected: true, ...(await searchJobs(String(req.query.q))) });
+    if (req.query.q !== undefined || req.query.company !== undefined) return res.json({ connected: true, ...(await searchJobs(String(req.query.q || ""), { company: String(req.query.company || "") })) });
     res.json(st);
   } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong with Next Hustle." }); }
 });
