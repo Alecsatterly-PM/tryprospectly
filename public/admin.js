@@ -180,6 +180,7 @@ async function loadAccounts() {
   try {
     const data = await api("/api/admin/accounts");
     accounts = data.accounts || [];
+    waitlists = data.waitlists || {};
     renderAccounts();
     return true;
   } catch (e) {
@@ -188,6 +189,7 @@ async function loadAccounts() {
   }
 }
 
+let waitlists = {};
 const visibleAccounts = () => accounts.filter((a) => !a.deleted && ($("#showInternal").checked || !a.internal));
 
 function renderAccounts() {
@@ -209,6 +211,7 @@ function renderAccounts() {
     ["Paying accounts", paying.length, `${pct(paying.length, all.length)} of all accounts`],
     ["First purchases", firstBuys.length, label],
     ["Revenue", money(revenue), `credit packs, ${label}`],
+    ["Gmail sending waitlist", waitlists.gmail ?? 0, "asked to be notified (all time)"],
   ];
   $("#acctTiles").innerHTML = tiles.map(([k, v, sub]) => `<div class="tile"><div class="v">${esc(typeof v === "number" ? v.toLocaleString() : v)}</div><div class="k">${esc(k)}</div><div class="tile-sub">${esc(sub)}</div></div>`).join("");
   renderAccountRows();

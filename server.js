@@ -23,6 +23,7 @@ import { getAccount, publicAccount, listProjects, getProject, getProjectWithFeed
 import { getUserState, patchUserState } from "./lib/user-state.js";
 import { listActivity, unreadCount, markActivitySeen } from "./lib/activity.js";
 import { getAlert, listAlerts, setAlert } from "./lib/alerts.js";
+import { joinWaitlist, waitlistCounts } from "./lib/waitlist.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -110,7 +111,7 @@ const adminGate = async (req, res, next) => {
   try { req.admin = await requireAdmin(req.get("authorization")); next(); } catch (err) { res.status(err.status || 401).json({ error: err.message, auth: err.status === 401 }); }
 };
 app.use("/api/admin", adminGate);
-app.get("/api/admin/accounts", async (req, res) => { const { rows, generatedAt } = await accountOverview(accountsStore()); res.json({ accounts: rows, generatedAt }); });
+app.get("/api/admin/accounts", async (req, res) => { const { rows, generatedAt } = await accountOverview(accountsStore()); res.json({ accounts: rows, generatedAt, waitlists: await waitlistCounts(accountsStore()) }); });
 app.post("/api/admin/accounts", async (req, res) => {
   try { res.json(await grantCredits(accountsStore(), req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
@@ -128,6 +129,7 @@ app.post("/api/me/outreach", async (req, res) => {
   try {
     if (b.action === "contact") return res.json(await revealContact({ accounts: accountsStore(), cache: fileStore(path.join(__dirname, ".data", "contact-cache")), profiles: fileStore(path.join(__dirname, ".data", "pdl-profiles")), user: req.user, candidateId: b.candidateId, want: b.want }));
     if (b.action === "prices") return res.json({ prices: contactPrices() });
+    if (b.action === "notify") return res.json(await joinWaitlist(accountsStore(), req.user, String(b.sender || "")));
     if (b.action === "sample") return res.json(await addSample(accountsStore(), req.user, b));
     if (b.action === "style") return res.json(publicStyle(await getStyle(accountsStore(), req.user)));
     if (b.action === "style-save") return res.json(await saveStyle(accountsStore(), req.user, b));

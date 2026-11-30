@@ -3,6 +3,7 @@ import { appStore } from "../../lib/netlify-stores.js";
 import { withAuth } from "../../lib/auth.js";
 import { revealContact, draftMessage, contactPrices } from "../../lib/outreach.js";
 import { getStyle, publicStyle, saveStyle, addSample } from "../../lib/style.js";
+import { joinWaitlist } from "../../lib/waitlist.js";
 
 // POST { action: "contact", candidateId, want: ["email","phone"] } -> unlock (charged per item found)
 // POST { action: "prices" }                         -> credits per personal email / phone
@@ -18,6 +19,8 @@ export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
     if (body.action === "sample") return Response.json(await addSample(accounts, user, body));
     if (body.action === "style") return Response.json(publicStyle(await getStyle(accounts, user)));
     if (body.action === "style-save") return Response.json(await saveStyle(accounts, user, body));
+    // "Notify me" for sending from Gmail inside Prospectly (coming soon).
+    if (body.action === "notify") return Response.json(await joinWaitlist(accounts, user, String(body.sender || "")));
     if (body.action === "prices") {
       return Response.json({ prices: contactPrices() });
     }

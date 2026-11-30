@@ -1,42 +1,73 @@
-// "Reach out" sheet: contact info (looked up on demand, 1 credit only when found) and an
-// AI-drafted email or LinkedIn message the recruiter can edit, copy and send.
+// "Message" sheet: a compose window. Pick how to reach them (email or LinkedIn), who it goes
+// to (contact details are looked up on demand: charged only when found), write or AI-draft
+// the message, then open it in Gmail / Outlook / your email app, or copy it into LinkedIn.
+// Prospectly doesn't send messages yet: SENDERS lists the inbox connections that will
+// (Gmail first). Until then the sheet says so plainly and lets people ask to be told.
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  // Where an email opens today, and the inboxes Prospectly will send from later.
+  const MAIL_APPS = {
+    gmail: { label: "Gmail", url: (to, su, body) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}` },
+    outlook: { label: "Outlook", url: (to, su, body) => `https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to)}&subject=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}` },
+    mailto: { label: "your email app", url: (to, su, body) => `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}` },
+  };
+  const SENDERS = [{ id: "gmail", label: "Gmail", status: "soon" }];
+  const getPref = () => { try { return MAIL_APPS[localStorage.getItem("pl_mailapp")] ? localStorage.getItem("pl_mailapp") : "gmail"; } catch { return "gmail"; } };
+  const setPref = (v) => { try { localStorage.setItem("pl_mailapp", v); } catch {} };
+  const GMAIL_IC = `<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#4caf50" d="M45 16.2l-5 2.75-5 4.75V40h7a3 3 0 0 0 3-3V16.2z"/><path fill="#1e88e5" d="M3 16.2l3.6 1.7L13 23.7V40H6a3 3 0 0 1-3-3V16.2z"/><path fill="#e53935" d="M35 11.2L24 19.45 13 11.2 12 17l1 6.7 11 8.25 11-8.25 1-6.7z"/><path fill="#c62828" d="M3 12.3v3.9l10 7.5V11.2L9.9 8.87A4.27 4.27 0 0 0 3 12.3z"/><path fill="#fbc02d" d="M45 12.3v3.9l-10 7.5V11.2l3.1-2.33A4.27 4.27 0 0 1 45 12.3z"/></svg>`;
+
   const wrap = document.createElement("div");
   wrap.className = "ro-wrap hidden";
   wrap.innerHTML = `
     <div class="ro-scrim" data-close></div>
-    <div class="ro-sheet" role="dialog" aria-modal="true" aria-labelledby="roTitle">
+    <div class="ro-sheet ro-compose" role="dialog" aria-modal="true" aria-labelledby="roTitle">
       <button type="button" class="ro-x" data-close aria-label="Close">×</button>
-      <h2 id="roTitle">Reach out</h2>
-      <p class="muted ro-sub" id="roSub"></p>
-      <section class="ro-block">
-        <h4>Contact</h4>
-        <div id="roContact"></div>
-      </section>
-      <section class="ro-block">
-        <div class="ro-msg-head">
-          <h4>Message</h4>
-          <div class="seg ro-seg" id="roChannel" role="radiogroup" aria-label="Channel">
-            <button type="button" data-v="email" role="radio">Email</button>
-            <button type="button" data-v="linkedin" role="radio">LinkedIn</button>
+      <header class="ro-hd">
+        <span class="ro-av" id="roAv" aria-hidden="true"></span>
+        <div class="ro-hd-t"><h2 id="roTitle">Message</h2><p class="muted ro-sub" id="roSub"></p></div>
+      </header>
+
+      <div class="ro-card">
+        <div class="ro-line">
+          <span class="ro-k">Via</span>
+          <div class="ro-via" id="roChannel" role="radiogroup" aria-label="Send via">
+            <button type="button" data-v="email" role="radio"><span aria-hidden="true">✉</span> Email</button>
+            <button type="button" data-v="linkedin" role="radio"><span class="ro-li" aria-hidden="true">in</span> LinkedIn</button>
           </div>
         </div>
-        <input id="roSubject" type="text" placeholder="Subject" aria-label="Subject" />
-        <textarea id="roBody" rows="9" placeholder="Write your message, or let Prospectly draft one from the job and their background." aria-label="Message"></textarea>
-        <div class="ro-actions">
-          <button type="button" class="btn-secondary" id="roDraft">✦ Draft with AI</button>
+        <div class="ro-line ro-to"><span class="ro-k">To</span><div class="ro-v" id="roTo"></div></div>
+        <div class="ro-line" id="roSubjLine"><label class="ro-k" for="roSubject">Subject</label><input id="roSubject" class="ro-bare" type="text" placeholder="Add a subject" autocomplete="off" /></div>
+        <textarea id="roBody" class="ro-bare ro-body" rows="8" aria-label="Message"></textarea>
+        <div class="ro-tools">
+          <button type="button" class="ro-ai" id="roDraft"><span aria-hidden="true">✦</span> <span class="ro-ai-l">Write with AI</span></button>
           <span class="ro-grow"></span>
+          <span class="muted sm ro-count" id="roCount"></span>
+        </div>
+      </div>
+      <p class="muted sm ro-status" id="roStatus" aria-live="polite"></p>
+
+      <div class="ro-foot">
+        <p class="muted sm ro-how" id="roHow"></p>
+        <div class="ro-foot-btns">
           <button type="button" class="btn-secondary" id="roCopy">Copy</button>
-          <a class="btn-primary ro-send" id="roSend" target="_blank" rel="noopener">Open in email</a>
+          <div class="ro-split" id="roSplit">
+            <a class="btn-primary ro-send" id="roSend" target="_blank" rel="noopener">Open in Gmail</a>
+            <button type="button" class="btn-primary ro-caret" id="roApp" aria-haspopup="menu" aria-expanded="false" aria-label="Choose where to open the email">▾</button>
+            <div class="ro-menu hidden" id="roMenu" role="menu"></div>
+          </div>
         </div>
-        <p class="muted sm ro-status" id="roStatus" aria-live="polite"></p>
-        <div class="ro-sent hidden" id="roSent">
-          <span>Sent it? Prospectly doesn't send messages, so mark it yourself to keep track.</span>
-          <button type="button" class="btn-secondary" id="roMarkSent">Mark as contacted</button>
-        </div>
-        <p class="ro-style-note"><span>✦ AI drafts learn from messages you write yourself.</span> <button type="button" class="text-btn" data-style>Your writing style</button></p>
-      </section>
+      </div>
+      <div class="ro-sent hidden" id="roSent"></div>
+
+      <div class="ro-soon" id="roSoon">
+        <span class="ro-soon-ic">${GMAIL_IC}</span>
+        <div class="ro-soon-t"><span><b>Send from Prospectly with Gmail</b> <span class="ro-badge">Coming soon</span></span><span class="muted sm">Messages will go out from your own inbox, and replies will show up on the job.</span></div>
+        <button type="button" class="btn-secondary ro-notify" id="roNotify">Notify me</button>
+      </div>
+
+      <details class="ro-more" id="roMore"><summary>More ways to reach <span id="roFirst2">them</span></summary><div id="roMoreV"></div></details>
+      <p class="ro-style-note"><span>✦ AI drafts learn from messages you write yourself.</span> <button type="button" class="text-btn" data-style>Your writing style</button></p>
     </div>`;
   document.body.appendChild(wrap);
   const $ = (s) => wrap.querySelector(s);
@@ -44,6 +75,7 @@
   let cur = null; // { candidateId, projectId, name, linkedin, contact }
   let aiDraft = ""; // the last AI draft, to tell the recruiter's own writing from it
   let channel = "email";
+  let toEmail = "";
 
   const post = async (body) => {
     const r = await fetch("/api/me/outreach", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -53,112 +85,135 @@
   };
 
   let prices = { email: 1, phone: 3 };
-  post({ action: "prices" }).then((d) => { if (d.prices) prices = d.prices; if (cur) renderContact(); }).catch(() => {});
+  post({ action: "prices" }).then((d) => { if (d.prices) prices = d.prices; if (cur) render(); }).catch(() => {});
   const cr = (n) => `${n} credit${n === 1 ? "" : "s"}`;
-  let picks = new Set(["email", "phone"]);
+  const first = () => String(cur?.name || "them").split(/\s+/)[0];
+  const copyBtn = (v) => `<button type="button" class="text-btn" data-copy="${esc(v)}">Copy</button>`;
 
-  function renderContact() {
+  // The To line: their personal email, a way to find it, or their LinkedIn profile.
+  function renderTo() {
     const c = cur.contact || {};
-    const unlocked = c.unlocked || {};
-    const notFound = c.notFound || {};
     const personal = c.personalEmails || [];
-    const phones = c.phones || [];
     const work = c.workEmails || cur.workEmails || [];
-    const row = (ic, href, text, tag, copyVal) => `<div class="ro-c"><span class="ro-c-ic">${ic}</span><a href="${esc(href)}">${esc(text)}</a>${tag}<button type="button" class="text-btn" data-copy="${esc(copyVal)}">Copy</button></div>`;
-    const rows = [
-      ...personal.map((e) => row("✉", `mailto:${e}`, e, `<span class="ro-tag">Personal</span>`, e)),
-      ...phones.map((p) => row("☎", `tel:${p.replace(/[^\d+]/g, "")}`, p, `<span class="ro-tag">Mobile</span>`, p)),
-      ...work.map((e) => `<div class="ro-c ro-work"><span class="ro-c-ic">✉</span><span>${esc(e)}</span><span class="ro-tag work" title="Their current employer's inbox. Most people prefer not to be recruited there.">Work · not recommended</span></div>`),
-      cur.linkedin ? `<div class="ro-c"><span class="ro-c-ic li">in</span><a href="${esc(cur.linkedin)}" target="_blank" rel="noopener">LinkedIn profile ↗</a></div>` : "",
-    ].filter(Boolean);
+    if (channel === "linkedin") {
+      $("#roTo").innerHTML = cur.linkedin
+        ? `<a class="ro-chip" href="${esc(cur.linkedin)}" target="_blank" rel="noopener"><span class="ro-li" aria-hidden="true">in</span>${esc(cur.name || "LinkedIn profile")} ↗</a>`
+        : `<span class="muted">No LinkedIn profile on record. Try email instead.</span>`;
+      return;
+    }
+    if (personal.length) {
+      if (!personal.includes(toEmail)) toEmail = personal[0];
+      $("#roTo").innerHTML = personal.length > 1
+        ? `<select class="ro-bare ro-to-sel" id="roToSel" aria-label="Email address">${personal.map((e) => `<option ${e === toEmail ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>${copyBtn(toEmail)}`
+        : `<span class="ro-chip">${esc(toEmail)}</span>${copyBtn(toEmail)}`;
+      return;
+    }
+    toEmail = "";
+    let html;
+    if (cur.busy === "email") html = `<span class="ro-find-busy"><span class="ro-spin" aria-hidden="true"></span>${esc(cur.busyMsg || "Looking for a personal email…")}</span>`;
+    else if (c.notFound?.email) html = `<span class="muted">No personal email on record.</span>${cur.linkedin ? ` <button type="button" class="text-btn" data-channel="linkedin">Message on LinkedIn</button>` : ""}`;
+    else html = `<button type="button" class="ro-find" data-find="email">Find personal email <span>${cr(prices.email)}</span></button><span class="muted sm">Only charged if we find one.</span>`;
+    if (work.length) html += `<span class="muted sm ro-work-note" title="Their current employer's inbox. Most people prefer not to be recruited there.">Work email on file (${esc(work[0])}), not recommended.</span>`;
+    $("#roTo").innerHTML = html;
+  }
 
-    // What's still available to unlock (not unlocked, not already searched without luck).
-    const options = [
-      { f: "email", label: "Personal email" },
-      { f: "phone", label: "Mobile number" },
-    ].filter((o) => !unlocked[o.f] && !notFound[o.f]);
-    for (const f of [...picks]) if (!options.some((o) => o.f === f)) picks.delete(f);
-    if (!picks.size && options.length) options.forEach((o) => picks.add(o.f));
-    const total = [...picks].reduce((n, f) => n + (prices[f] || 0), 0);
-    const busy = !!cur.busy;
-    const missingNote = ["email", "phone"].filter((f) => notFound[f] && !unlocked[f]).map((f) => (f === "email" ? "personal email" : "mobile number"));
+  // More ways to reach them: mobile number (on demand) and the other channel's details.
+  function renderMore() {
+    const c = cur.contact || {};
+    const phones = c.phones || [];
+    const rows = [];
+    for (const p of phones) rows.push(`<div class="ro-c"><span class="ro-c-ic">☎</span><a href="tel:${esc(p.replace(/[^\d+]/g, ""))}">${esc(p)}</a><span class="ro-tag">Mobile</span>${copyBtn(p)}</div>`);
+    if (!phones.length) {
+      if (cur.busy === "phone") rows.push(`<div class="ro-c"><span class="ro-c-ic">☎</span><span class="ro-find-busy"><span class="ro-spin" aria-hidden="true"></span>${esc(cur.busyMsg || "Looking for a mobile number…")}</span></div>`);
+      else if (c.notFound?.phone) rows.push(`<div class="ro-c"><span class="ro-c-ic">☎</span><span class="muted">No mobile number on record.</span></div>`);
+      else rows.push(`<div class="ro-c"><span class="ro-c-ic">☎</span><span>Mobile number</span><button type="button" class="ro-find" data-find="phone">Find <span>${cr(prices.phone)}</span></button></div>`);
+    }
+    if (channel === "email" && cur.linkedin) rows.push(`<div class="ro-c"><span class="ro-c-ic li">in</span><a href="${esc(cur.linkedin)}" target="_blank" rel="noopener">LinkedIn profile ↗</a></div>`);
+    if (channel === "linkedin") for (const e of c.personalEmails || []) rows.push(`<div class="ro-c"><span class="ro-c-ic">✉</span><a href="mailto:${esc(e)}">${esc(e)}</a><span class="ro-tag">Personal</span>${copyBtn(e)}</div>`);
+    $("#roMoreV").innerHTML = rows.join("") + (cur.contactMsg ? `<p class="ro-note">${esc(cur.contactMsg)}</p>` : "");
+    if (phones.length && !$("#roMore").dataset.touched) $("#roMore").open = true;
+  }
 
-    $("#roContact").innerHTML = `${rows.join("")}
-      ${options.length ? `
-        <div class="ro-get">
-          <div class="ro-picks" role="group" aria-label="What to unlock">
-            ${options.map((o) => `<label class="ro-pick${picks.has(o.f) ? " on" : ""}"><input type="checkbox" value="${o.f}" ${picks.has(o.f) ? "checked" : ""} ${busy ? "disabled" : ""}/><span>${o.label}</span><b>${cr(prices[o.f])}</b></label>`).join("")}
-          </div>
-          <button type="button" class="btn-primary" id="roGet" ${!total || busy ? "disabled" : ""}>${busy ? "Looking up…" : `Unlock · ${cr(total)}`}</button>
-          <span class="muted sm" id="roGetNote">${busy ? esc(cur.busyMsg || "Searching…") : "You're only charged for what we find."}</span>
-        </div>` : ""}
-      ${missingNote.length ? `<p class="muted sm">No ${missingNote.join(" or ")} on record for this person.</p>` : ""}
-      ${cur.contactMsg ? `<p class="ro-note">${esc(cur.contactMsg)}</p>` : ""}`;
+  function render() {
+    for (const b of wrap.querySelectorAll("#roChannel button")) { const on = b.dataset.v === channel; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }
+    $("#roSubjLine").classList.toggle("hidden", channel === "linkedin");
+    $("#roBody").placeholder = channel === "linkedin"
+      ? `Write a short note to ${first()}, or let Prospectly draft one from the job and their background.`
+      : `Write to ${first()}, or let Prospectly draft a first email from the job and their background.`;
+    $("#roSoon").classList.toggle("hidden", channel === "linkedin");
+    renderTo();
+    renderMore();
     updateSend();
   }
 
   function updateSend() {
-    const c = cur.contact || {};
-    const email = (c.personalEmails || (c.workEmails ? [] : c.emails || []))[0];
-    const send = $("#roSend");
-    $("#roSubject").classList.toggle("hidden", channel === "linkedin");
+    const send = $("#roSend"), body = $("#roBody").value;
+    const n = body.trim().length;
     if (channel === "linkedin") {
+      $("#roCount").textContent = n ? `${n} characters${n > 300 ? " · over 300 won't fit a connection note" : ""}` : "";
+      $("#roCount").classList.toggle("warn", n > 300);
       send.textContent = "Copy & open LinkedIn";
       send.href = cur.linkedin || "#";
       send.classList.toggle("disabled", !cur.linkedin);
-      send.title = cur.linkedin ? "Copies your message, then opens their LinkedIn profile" : "No LinkedIn profile on record";
+      $("#roApp").classList.add("hidden");
+      $("#roSplit").classList.remove("has-caret");
+      $("#roHow").textContent = cur.linkedin ? "LinkedIn messages are sent on LinkedIn. We copy your message and open their profile." : "";
     } else {
-      send.textContent = "Open in email";
-      const q = new URLSearchParams();
-      if ($("#roSubject").value) q.set("subject", $("#roSubject").value);
-      if ($("#roBody").value) q.set("body", $("#roBody").value);
-      send.href = `mailto:${email ? encodeURIComponent(email) : ""}?${q.toString().replace(/\+/g, "%20")}`;
+      const words = (body.match(/\S+/g) || []).length;
+      $("#roCount").textContent = words ? `${words} word${words === 1 ? "" : "s"}` : "";
+      $("#roCount").classList.remove("warn");
+      const app = getPref();
+      send.textContent = `Open in ${app === "mailto" ? "email app" : MAIL_APPS[app].label}`;
+      send.href = MAIL_APPS[app].url(toEmail, $("#roSubject").value, body);
+      send.target = app === "mailto" ? "_self" : "_blank";
       send.classList.remove("disabled");
-      send.title = email ? `Opens your email app to ${email}` : "Opens your email app; add their address there";
+      $("#roApp").classList.remove("hidden");
+      $("#roSplit").classList.add("has-caret");
+      $("#roHow").textContent = toEmail ? `Opens a ready-to-send draft in ${MAIL_APPS[app].label}. You hit send there.` : "No address yet: you can still open the draft and add one.";
     }
-    for (const b of wrap.querySelectorAll("#roChannel button")) b.classList.toggle("on", b.dataset.v === channel);
+    $("#roMenu").innerHTML = Object.entries(MAIL_APPS).map(([k, a]) => `<button type="button" role="menuitemradio" aria-checked="${k === getPref()}" data-app="${k}">${k === getPref() ? "✓ " : ""}Open in ${k === "mailto" ? "default email app" : a.label}</button>`).join("");
   }
 
-  async function getContact() {
+  async function getContact(field) {
     const mine = cur;
-    const want = [...picks];
-    if (!want.length) return;
-    cur.busy = true; cur.busyMsg = "Searching…"; cur.contactMsg = "";
-    renderContact();
+    cur.busy = field; cur.busyMsg = ""; cur.contactMsg = "";
+    render();
     try {
-      let d = await post({ action: "contact", candidateId: cur.candidateId, want });
+      let d = await post({ action: "contact", candidateId: cur.candidateId, want: [field] });
       // Some sources take up to a minute; keep asking while the sheet stays open on this person.
       const until = Date.now() + 3 * 60e3;
       while (d.pending && cur === mine && Date.now() < until) {
         cur.busyMsg = d.message || "Checking more sources…";
-        renderContact();
+        render();
         await new Promise((r) => setTimeout(r, 5000));
         if (cur !== mine || wrap.classList.contains("hidden")) return;
-        d = await post({ action: "contact", candidateId: cur.candidateId, want });
+        d = await post({ action: "contact", candidateId: cur.candidateId, want: [field] });
       }
       if (cur !== mine) return;
-      cur.busy = false;
-      if (d.pending) { cur.contactMsg = "Still searching. Check back in a minute. You're only charged for what we find."; renderContact(); return; }
+      cur.busy = null;
+      if (d.pending) { cur.contactMsg = "Still searching. Check back in a minute. You're only charged for what we find."; render(); return; }
       if (d.contact) cur.contact = { ...(cur.contact || {}), ...d.contact };
       cur.workEmails = d.contact?.workEmails || [];
       const parts = [];
       if (d.charged) parts.push(`${cr(d.charged)} used.${d.balance != null ? ` ${d.balance} left.` : ""}`);
       if (d.message) parts.push(d.message);
       cur.contactMsg = parts.join(" ");
+      if (field === "email") $("#roStatus").textContent = cur.contactMsg;
       if (d.balance != null) document.dispatchEvent(new CustomEvent("credits-changed", { detail: { balance: d.balance } }));
-      renderContact();
+      render();
     } catch (e) {
       if (cur !== mine) return;
-      cur.busy = false;
+      cur.busy = null;
       cur.contactMsg = e.message;
-      renderContact();
+      $("#roStatus").textContent = e.message;
+      render();
       if (e.status === 402) window.openBuyCredits?.();
     }
   }
 
   async function draft() {
     const btn = $("#roDraft");
-    btn.disabled = true; btn.textContent = "Drafting…";
+    btn.disabled = true; btn.querySelector(".ro-ai-l").textContent = "Writing…";
     $("#roStatus").textContent = "";
     try {
       const me = window.__USER?.profile || {};
@@ -166,12 +221,12 @@
       if (channel === "email") $("#roSubject").value = d.subject || "";
       $("#roBody").value = d.body || "";
       aiDraft = d.body || "";
-      $("#roStatus").textContent = "Drafted from the job and their background. Edit anything before sending.";
+      $("#roStatus").textContent = "Drafted from the job and their background. Make it yours before sending.";
       updateSend();
     } catch (e) {
       $("#roStatus").textContent = e.message;
     } finally {
-      btn.disabled = false; btn.textContent = "✦ Draft with AI";
+      btn.disabled = false; btn.querySelector(".ro-ai-l").textContent = $("#roBody").value.trim() ? "Rewrite with AI" : "Write with AI";
     }
   }
 
@@ -180,15 +235,29 @@
   }
   const messageText = () => (channel === "email" && $("#roSubject").value ? `Subject: ${$("#roSubject").value}\n\n` : "") + $("#roBody").value;
 
+  const closeMenu = () => { $("#roMenu").classList.add("hidden"); $("#roApp").setAttribute("aria-expanded", "false"); };
   wrap.addEventListener("click", async (e) => {
     if (e.target.closest("[data-close]")) return close();
+    if (!e.target.closest("#roSplit")) closeMenu();
     const cp = e.target.closest("[data-copy]");
     if (cp) { await copy(cp.dataset.copy); cp.textContent = "Copied"; setTimeout(() => (cp.textContent = "Copy"), 1500); return; }
-    if (e.target.id === "roGet") return getContact();
+    const f = e.target.closest("[data-find]");
+    if (f) return getContact(f.dataset.find);
     if (e.target.closest("[data-style]")) return window.openWritingStyle?.();
-    const ch = e.target.closest("#roChannel button");
-    if (ch) { channel = ch.dataset.v; updateSend(); return; }
+    const ch = e.target.closest("#roChannel button, [data-channel]");
+    if (ch) { channel = ch.dataset.v || ch.dataset.channel; render(); return; }
+    if (e.target.closest("#roApp")) { const m = $("#roMenu"); m.classList.toggle("hidden"); $("#roApp").setAttribute("aria-expanded", String(!m.classList.contains("hidden"))); return; }
+    const app = e.target.closest("[data-app]");
+    if (app) { setPref(app.dataset.app); closeMenu(); updateSend(); return; }
+    if (e.target.closest("#roNotify")) {
+      const b = $("#roNotify");
+      b.disabled = true;
+      try { await post({ action: "notify", sender: SENDERS[0].id }); b.textContent = "We'll let you know"; b.classList.add("done"); }
+      catch { b.disabled = false; $("#roStatus").textContent = "Couldn't save that. Try again."; }
+    }
   });
+  $("#roMore").addEventListener("toggle", () => { $("#roMore").dataset.touched = "1"; });
+  wrap.addEventListener("change", (e) => { if (e.target.id === "roToSel") { toEmail = e.target.value; updateSend(); renderTo(); } });
   $("#roDraft").addEventListener("click", draft);
   // A message the recruiter wrote (or rewrote) themselves teaches the AI their style.
   const words = (t) => new Set(String(t).toLowerCase().match(/[a-z']+/g) || []);
@@ -206,7 +275,8 @@
     const subject = channel === "email" ? $("#roSubject").value : "";
     post({ action: "sample", channel, subject, body }).catch(() => {});
   }
-  // After a copy or "open in email/LinkedIn", ask; never assume it was sent.
+  // After a copy or "open in…", ask; never assume it was sent.
+  const sentPrompt = () => `<span>Sent it? Mark ${esc(first())} as contacted to keep this job's pipeline up to date.</span><button type="button" class="btn-secondary" id="roMarkSent">Mark as contacted</button>`;
   const askSent = () => { if (cur?.projectId) $("#roSent").classList.remove("hidden"); };
   $("#roCopy").addEventListener("click", async () => {
     learnFromMessage();
@@ -223,31 +293,33 @@
   wrap.addEventListener("click", (e) => {
     if (!e.target.closest("#roMarkSent") || !cur) return;
     document.dispatchEvent(new CustomEvent("outreach-sent", { detail: { candidateId: cur.candidateId, projectId: cur.projectId } }));
-    $("#roSent").innerHTML = `<span>Marked as contacted.</span>`;
-  });
-  wrap.addEventListener("change", (e) => {
-    const box = e.target.closest(".ro-pick input");
-    if (!box) return;
-    if (box.checked) picks.add(box.value); else picks.delete(box.value);
-    if (!picks.size) { picks.add(box.value); box.checked = true; } // keep at least one
-    renderContact();
+    $("#roSent").innerHTML = `<span>✓ Marked as contacted.</span>`;
   });
   for (const id of ["#roSubject", "#roBody"]) $(id).addEventListener("input", updateSend);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !wrap.classList.contains("hidden")) close(); });
+  document.addEventListener("keydown", (e) => {
+    if (wrap.classList.contains("hidden")) return;
+    if (e.key === "Escape") { if (!$("#roMenu").classList.contains("hidden")) closeMenu(); else close(); }
+  });
 
-  function close() { wrap.classList.add("hidden"); document.body.classList.remove("ro-locked"); }
+  function close() { wrap.classList.add("hidden"); closeMenu(); document.body.classList.remove("ro-locked"); }
 
   // opts: { candidateId, projectId, name, title, company, linkedin, contact }
   window.openReachOut = (opts) => {
-    cur = { ...opts, contactMsg: "" };
-    picks = new Set(["email", "phone"]);
+    cur = { ...opts, contactMsg: "", busy: null };
+    toEmail = "";
     channel = (opts.contact?.personalEmails || []).length || !opts.linkedin ? "email" : "linkedin";
-    $("#roTitle").textContent = `Reach out to ${String(opts.name || "this candidate").split(/\s+/)[0]}`;
+    const parts = String(opts.name || "").trim().split(/\s+/).filter(Boolean);
+    $("#roAv").textContent = ((parts[0]?.[0] || "") + (parts.length > 1 ? parts.at(-1)[0] : "")).toUpperCase() || "?";
+    $("#roTitle").textContent = `Message ${first()}`;
+    $("#roFirst2").textContent = first();
     $("#roSub").textContent = [opts.name, [opts.title, opts.company].filter(Boolean).join(" at ")].filter(Boolean).join(" · ");
     $("#roSubject").value = ""; $("#roBody").value = ""; $("#roStatus").textContent = ""; aiDraft = "";
+    $("#roDraft").querySelector(".ro-ai-l").textContent = "Write with AI";
+    $("#roMore").open = false; delete $("#roMore").dataset.touched;
     $("#roSent").classList.add("hidden");
-    $("#roSent").innerHTML = `<span>Sent it? Prospectly doesn't send messages, so mark it yourself to keep track.</span><button type="button" class="btn-secondary" id="roMarkSent">Mark as contacted</button>`;
-    renderContact();
+    $("#roSent").innerHTML = sentPrompt();
+    const nb = $("#roNotify"); nb.disabled = false; nb.textContent = "Notify me"; nb.classList.remove("done");
+    render();
     wrap.classList.remove("hidden");
     document.body.classList.add("ro-locked");
   };
