@@ -219,6 +219,7 @@ Allow: /
 Disallow: /app
 Disallow: /jobs
 Disallow: /candidates
+Disallow: /account
 Disallow: /admin
 Disallow: /review/
 Disallow: /api/

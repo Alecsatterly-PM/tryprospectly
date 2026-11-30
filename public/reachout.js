@@ -31,6 +31,10 @@
           <a class="btn-primary ro-send" id="roSend" target="_blank" rel="noopener">Open in email</a>
         </div>
         <p class="muted sm ro-status" id="roStatus" aria-live="polite"></p>
+        <div class="ro-sent hidden" id="roSent">
+          <span>Sent it? Prospectly doesn't send messages, so mark it yourself to keep track.</span>
+          <button type="button" class="btn-secondary" id="roMarkSent">Mark as contacted</button>
+        </div>
         <p class="ro-style-note"><span>✦ AI drafts learn from messages you write yourself.</span> <button type="button" class="text-btn" data-style>Your writing style</button></p>
       </section>
     </div>`;
@@ -202,15 +206,24 @@
     const subject = channel === "email" ? $("#roSubject").value : "";
     post({ action: "sample", channel, subject, body }).catch(() => {});
   }
+  // After a copy or "open in email/LinkedIn", ask; never assume it was sent.
+  const askSent = () => { if (cur?.projectId) $("#roSent").classList.remove("hidden"); };
   $("#roCopy").addEventListener("click", async () => {
     learnFromMessage();
     const ok = await copy(messageText());
     $("#roStatus").textContent = ok ? "Message copied." : "Couldn't copy; select the text and copy it.";
+    if (ok) askSent();
   });
   $("#roSend").addEventListener("click", async (e) => {
     if ($("#roSend").classList.contains("disabled")) { e.preventDefault(); return; }
     learnFromMessage();
     if (channel === "linkedin") { await copy($("#roBody").value); $("#roStatus").textContent = "Message copied. Paste it into LinkedIn."; }
+    askSent();
+  });
+  wrap.addEventListener("click", (e) => {
+    if (!e.target.closest("#roMarkSent") || !cur) return;
+    document.dispatchEvent(new CustomEvent("outreach-sent", { detail: { candidateId: cur.candidateId, projectId: cur.projectId } }));
+    $("#roSent").innerHTML = `<span>Marked as contacted.</span>`;
   });
   wrap.addEventListener("change", (e) => {
     const box = e.target.closest(".ro-pick input");
@@ -232,6 +245,8 @@
     $("#roTitle").textContent = `Reach out to ${String(opts.name || "this candidate").split(/\s+/)[0]}`;
     $("#roSub").textContent = [opts.name, [opts.title, opts.company].filter(Boolean).join(" at ")].filter(Boolean).join(" · ");
     $("#roSubject").value = ""; $("#roBody").value = ""; $("#roStatus").textContent = ""; aiDraft = "";
+    $("#roSent").classList.add("hidden");
+    $("#roSent").innerHTML = `<span>Sent it? Prospectly doesn't send messages, so mark it yourself to keep track.</span><button type="button" class="btn-secondary" id="roMarkSent">Mark as contacted</button>`;
     renderContact();
     wrap.classList.remove("hidden");
     document.body.classList.add("ro-locked");

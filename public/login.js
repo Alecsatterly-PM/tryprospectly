@@ -4,8 +4,10 @@
   const auth = window.prospectlyAuth;
   const params = new URLSearchParams(location.search);
   // Only same-site paths are allowed as the destination after sign-in.
-  const nextRaw = params.get("next") || "/app";
-  const next = /^\/(?!\/)[\w\-./?=&%#]*$/.test(nextRaw) ? nextRaw : "/app";
+  // Signed-in people start at their jobs; someone who just signed up starts a first job.
+  const nextGiven = !!params.get("next");
+  const nextRaw = params.get("next") || "/jobs";
+  const next = /^\/(?!\/)[\w\-./?=&%#]*$/.test(nextRaw) ? nextRaw : "/jobs";
   const isLogin = location.pathname.startsWith("/login");
 
   function show(id) {
@@ -164,7 +166,7 @@
     btn.disabled = true; btn.classList.add("loading"); btn.textContent = "Setting up…";
     try {
       await auth.saveProfile(await auth.getUser(), { full_name, company, role });
-      location.replace(next);
+      location.replace(nextGiven ? next : "/app?new=1");
     } catch (err) {
       error($("#profileError"), `Couldn't save your details: ${err.message}`);
       btn.disabled = false; btn.classList.remove("loading"); btn.textContent = "Start sourcing";

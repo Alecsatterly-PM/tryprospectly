@@ -1497,3 +1497,53 @@ html:not(.auth-pending):not(.booting) body > main, html:not(.auth-pending):not(.
   button.score-link { padding: 6px 6px !important; margin-top: 0 !important; }
   .text-btn { min-height: 36px; }
 }
+
+/* ==========================================================================
+   App navigation (shell.js): left menu on desktop, bottom tab bar on phones
+   ========================================================================== */
+.shell-side, .shell-tabs { display: none; }
+.shell-link, .shell-tab, .shell-new { text-decoration: none; }
+@media (min-width: 981px) {
+  body.has-shell { padding-left: 232px; }
+  body.has-shell > .topbar { display: none; }
+  .shell-side {
+    display: flex; flex-direction: column; gap: 2px; position: fixed; z-index: 30; left: 0; top: 0; bottom: 0; width: 232px;
+    padding: 20px 14px 18px; box-sizing: border-box; border-right: 1px solid var(--hairline); background: var(--bg);
+  }
+  .shell-brand { padding: 4px 10px 18px; text-decoration: none; }
+  .shell-brand .wordmark { font-size: 23px; }
+  .shell-new {
+    display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 14px; padding: 11px 14px; border-radius: 12px;
+    background: var(--ink); color: var(--on-ink); font-weight: 650; font-size: 14.5px;
+  }
+  .shell-new:hover { opacity: .9; }
+  .shell-new svg { width: 18px; height: 18px; }
+  .shell-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--muted); font-weight: 550; font-size: 14.5px; }
+  .shell-link:hover { background: var(--fill); color: var(--text); }
+  .shell-link.on { background: var(--glass-strong); color: var(--text); box-shadow: inset 0 0 0 1px var(--hairline); font-weight: 650; }
+  .shell-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  .shell-credits { padding: 12px 14px; border-radius: 14px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--hairline); display: flex; flex-direction: column; gap: 2px; }
+  .shell-credits-k { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .shell-credits-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .shell-credits-row b { font-size: 21px; font-variant-numeric: tabular-nums; }
+  .shell-credits .text-btn { padding: 2px 0; font-size: 13.5px; font-weight: 650; }
+}
+@media (max-width: 980px) {
+  body.has-shell { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body.has-shell .app-tabs, body.has-shell .menu-wrap { display: none !important; }
+  .shell-tabs {
+    display: flex; align-items: flex-end; position: fixed; z-index: 50; left: 0; right: 0; bottom: 0;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--glass-strong); border-top: 1px solid var(--hairline);
+  }
+  .shell-tab { flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; color: var(--muted); font-size: 11px; font-weight: 600; }
+  .shell-tab.on { color: var(--text); }
+  .shell-tab.on svg { color: var(--accent); }
+  .shell-tab-new .shell-plus { display: grid; place-items: center; width: 40px; height: 32px; border-radius: 12px; background: var(--ink); color: var(--on-ink); }
+  .shell-tab-new .shell-plus svg { width: 18px; height: 18px; }
+  /* Sticky action bars sit above the tab bar. */
+  body.has-shell .actions { bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
+}
+
+/* Reach out: ask before marking someone contacted (Prospectly doesn't send messages). */
+.ro-sent { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); font-size: 14px; }
+.ro-sent .btn-secondary { padding: 8px 14px; font-size: 14px; }

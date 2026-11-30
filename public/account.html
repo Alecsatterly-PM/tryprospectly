@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" class="auth-pending">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#141513" media="(prefers-color-scheme: dark)" />
+<title>Account · Prospectly</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/candidates.css" />
+<link rel="stylesheet" href="/account.css" />
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<header class="topbar glass-bar">
+  <a class="brand" href="/jobs" aria-label="Prospectly: your jobs"><span class="wordmark">prospectly<span class="wm-dot" aria-hidden="true">.</span></span></a>
+  <div class="topbar-right"><span id="creditsPill" class="pill hidden" title="Credits left. 1 credit per new candidate."></span></div>
+</header>
+
+<main class="cx acct">
+  <section class="cx-head">
+    <h1>Account</h1>
+    <p class="muted" id="acctWho"></p>
+  </section>
+
+  <section class="acct-card" aria-labelledby="hCredits">
+    <div class="acct-card-h"><h2 id="hCredits">Credits</h2><button type="button" class="btn-primary" data-buy>Buy credits</button></div>
+    <div class="acct-balance"><b id="acctBalance">—</b><span class="muted">credits left</span></div>
+    <p class="muted sm">1 credit unlocks a new candidate. Searching, screening, market insights and people you've already unlocked are free. Personal emails are 1 credit and mobile numbers 3, only when found.</p>
+    <div class="acct-row" id="acctAuto"></div>
+  </section>
+
+  <section class="acct-card" aria-labelledby="hHistory">
+    <div class="acct-card-h"><h2 id="hHistory">Credit history</h2></div>
+    <ul class="acct-ledger" id="acctLedger"><li class="muted">Loading…</li></ul>
+  </section>
+
+  <section class="acct-card" aria-labelledby="hStyle">
+    <div class="acct-card-h"><h2 id="hStyle">Writing style</h2><button type="button" class="btn-secondary" id="styleBtn">Open</button></div>
+    <p class="muted sm">Prospectly learns how you write from the outreach you edit, so drafted messages sound like you. Review or edit what it has learned.</p>
+  </section>
+
+  <section class="acct-card" aria-labelledby="hHelp">
+    <div class="acct-card-h"><h2 id="hHelp">Help &amp; policies</h2></div>
+    <nav class="acct-links" aria-label="Help and policies">
+      <a href="mailto:hello@tryprospectly.com">Contact us</a>
+      <a href="/refunds">Refund policy</a>
+      <a href="/terms">Terms of service</a>
+      <a href="/privacy">Privacy policy</a>
+    </nav>
+  </section>
+
+  <button type="button" class="btn-secondary acct-signout" id="signOut">Sign out</button>
+</main>
+
+<script src="/vendor/supabase-2.118.0.js"></script>
+<script src="/auth.js"></script>
+<script src="/shell.js"></script>
+<script src="/buy.js"></script>
+<script src="/reachout.js"></script>
+<script src="/account.js"></script>
+</body>
+</html>

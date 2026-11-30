@@ -31,6 +31,7 @@ app.get("/guides", (_req, res) => res.sendFile(path.join(__dirname, "public", "g
 // The app lives at /app; / is the marketing landing page.
 app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.html")));
 app.get(["/candidates", "/jobs"], (_req, res) => res.sendFile(path.join(__dirname, "public", "candidates.html")));
+app.get("/account", (_req, res) => res.sendFile(path.join(__dirname, "public", "account.html")));
 app.get(["/terms", "/privacy", "/refunds"], (req, res) => res.sendFile(path.join(__dirname, "public", `${req.path.slice(1)}.html`)));
 app.get("/review/:token", (_req, res) => res.sendFile(path.join(__dirname, "public", "review.html")));
 app.get("/api/review", async (req, res) => { try { res.set("Cache-Control", "no-store").json(await reviewView(accountsStore(), String(req.query.token || ""), companyDir())); } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong." }); } });

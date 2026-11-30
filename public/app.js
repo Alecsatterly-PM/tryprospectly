@@ -962,6 +962,8 @@ function showCredits(n) {
   p.textContent = `${n.toLocaleString()} credit${n === 1 ? "" : "s"}`;
   p.classList.toggle("low", n < 5);
   p.classList.remove("hidden");
+  const sc = document.getElementById("shellCredits"); // the menu's balance
+  if (sc) sc.textContent = n.toLocaleString();
   $("#creditHint").innerHTML = `1 credit per new candidate · <b>${n.toLocaleString()} left</b> (<button type="button" class="text-btn inline-buy" onclick="window.openBuyCredits && window.openBuyCredits()">buy more</button>). Candidates already in your account are free; set 0 to only see those.`;
 }
 // Always the account's current balance, straight from the server.
@@ -1026,7 +1028,11 @@ const ICON = {
   starOn: '<svg class="ico fill" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   link: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
 };
-const addBtn = (on) => (on ? `${ICON.check}In project` : `${ICON.plus}Add to project`);
+// Shortlist on a result card; once further along (you marked them contacted or replied), the
+// button shows that stage.
+let stageMap = {};
+const STAGE_LABEL = { shortlisted: "Shortlisted", contacted: "Contacted", replied: "Replied" };
+const addBtn = (on, id) => (on ? `${ICON.check}${STAGE_LABEL[stageMap[id]] || "Shortlisted"}` : `${ICON.plus}Shortlist`);
 
 function cardHtml(s) {
   const { evaluation: e, profile: p, contact: ct } = s;
@@ -1064,7 +1070,7 @@ function cardHtml(s) {
         ${e.headline ? `<div class="why"><div class="headline">${esc(e.headline)}</div></div>` : ""}
         <div class="card-foot">
           <button class="reach" data-act="reach" title="Get contact info and draft a message">${ICON.mail}Reach out</button>
-          <button class="add-proj ${inProject ? "on" : ""}" data-act="add" title="${inProject ? "Remove from this job's project" : "Add to this job's project"}">${addBtn(inProject)}</button>
+          <button class="add-proj ${inProject ? "on" : ""}" data-act="add" title="${inProject ? "Remove from the shortlist" : "Shortlist for this job"}">${addBtn(inProject, p.id)}</button>
           <span class="grow"></span>
           ${links}
           <button class="text-btn more" data-act="details" aria-expanded="false">Full profile<span class="chev" aria-hidden="true"></span></button>
@@ -1073,7 +1079,7 @@ function cardHtml(s) {
     </div>
     <div class="card-note ${inProject ? "" : "hidden"}">
       <div class="note-head">
-        <span class="note-added">${ICON.check}Added to this job's project</span>
+        <span class="note-added">${ICON.check}Shortlisted for this job · <a href="/jobs?project=${encodeURIComponent(lastResult?.account?.projectId || load("projectId", "") || "")}">Open job</a></span>
         <span class="note-status muted sm" aria-live="polite"></span>
       </div>
       ${note ? "" : `<button type="button" class="text-btn note-open" data-act="note-open">+ Add a note</button>`}
@@ -1162,10 +1168,10 @@ async function toggleInProject(card, id, btn) {
   btn.disabled = true;
   try {
     await projectCall({ candidateId: id, add: on });
-    if (on) added.set(id, { note: "" }); else added.delete(id);
+    if (on) { added.set(id, { note: "" }); stageMap[id] = "shortlisted"; } else { added.delete(id); delete stageMap[id]; }
     btn.classList.toggle("on", on);
-    btn.innerHTML = addBtn(on);
-    btn.title = on ? "Remove from this job's project" : "Add to this job's project";
+    btn.innerHTML = addBtn(on, id);
+    btn.title = on ? "Remove from the shortlist" : "Shortlist for this job";
     const noteBox = card.querySelector(".card-note");
     noteBox.classList.toggle("hidden", !on);
     // The note stays a one-line "+ Add a note" until they want it.
@@ -1208,7 +1214,7 @@ $("#cards").addEventListener("focusout", (e) => {
 });
 function updateAddedCount() {
   const b = document.querySelector('#filterSeg button[data-f="added"]');
-  if (b) b.textContent = added.size ? `In project (${added.size})` : "In project";
+  if (b) b.textContent = added.size ? `Shortlisted (${added.size})` : "Shortlisted";
 }
 // Who's already in this job's project (e.g. after coming back to it).
 async function loadProjectShortlist() {
@@ -1218,21 +1224,35 @@ async function loadProjectShortlist() {
     const res = await fetch(`/api/me/projects?id=${encodeURIComponent(pid)}`, { cache: "no-store" });
     if (!res.ok) return;
     const proj = await res.json();
-    added = new Map(Object.entries(proj.shortlisted || {}).map(([k, v]) => [k, { note: v.note || "" }]));
+    added = new Map(Object.entries(proj.shortlisted || {}).map(([k, v]) => [k, { note: (proj.notes || {})[k] ?? v.note ?? "" }]));
+    stageMap = proj.stages || {};
     feedback = proj.feedback || {};
     updateAddedCount();
     if (lastResult) renderResults();
   } catch {}
 }
 
+// Reach out asked "Sent it? Mark as contacted" and the recruiter said yes.
+document.addEventListener("outreach-sent", async (e) => {
+  const { candidateId } = e.detail || {};
+  if (!candidateId || !lastResult) return;
+  try {
+    await projectCall({ candidateId, stage: "contacted" });
+    added.set(candidateId, added.get(candidateId) || { note: "" });
+    stageMap[candidateId] = "contacted";
+    updateAddedCount();
+    renderResults();
+  } catch {}
+});
+
 // ---- CSV export ------------------------------------------------------------
 $("#exportBtn").addEventListener("click", () => {
   if (!lastResult?.shortlist.length) return;
-  const cols = ["Rank", "Name", "Score", "Verdict", "Meets must-haves", "Title", "Company", "Location", "Years exp", "Why", "Strengths", "Gaps", "LinkedIn", "Emails", "In project", "Note"];
+  const cols = ["Rank", "Name", "Score", "Verdict", "Meets must-haves", "Title", "Company", "Location", "Years exp", "Why", "Strengths", "Gaps", "LinkedIn", "Emails", "Stage", "Note"];
   const rows = lastResult.shortlist.map(({ rank, evaluation: e, profile: p, contact: c }) => [
     rank, p.name, e.fit_score, e.verdict, e.meets_must_haves ? "yes" : "no", p.title, p.company, p.location,
     p.years_experience, e.rationale, e.strengths.join("; "), e.gaps.join("; "), c.linkedin, c.emails.join("; "),
-    added.has(p.id) ? "yes" : "", added.get(p.id)?.note || "",
+    added.has(p.id) ? (STAGE_LABEL[stageMap[p.id]] || "Shortlisted") : "", added.get(p.id)?.note || "",
   ]);
   const csv = [cols, ...rows].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a");

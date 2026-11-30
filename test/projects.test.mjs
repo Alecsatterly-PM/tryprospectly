@@ -15,3 +15,32 @@ test("stale project id falls back to the project the candidate was saved in", as
   assert.equal(p.shortlisted["cand-1"].note, "great");
   await assert.rejects(setShortlisted(store, user, { projectId: "proj-stale-999", candidateId: "nobody", add: true }), /not found/i);
 });
+
+test("stages: legacy jobs read correctly, and recruiters move people through the pipeline", async () => {
+  const store = mem(); const user = { id: "u2" };
+  const mk = (id, s) => ({ profile: { id, name: id }, evaluation: { fit_score: s, verdict: "good", headline: "" }, contact: {} });
+  await recordSearch(store, user, { runId: "run-abcdefgh", projectId: "proj-stages-1", job: { title: "RN" }, result: { shortlist: [mk("a", 90), mk("b", 80), mk("c", 70)] } });
+  // A job saved before stages: someone "added" is Shortlisted, the rest Suggested.
+  const raw = await store.get("p/u2/proj-stages-1");
+  raw.shortlisted = { a: { addedAt: 1, note: "old note" } }; delete raw.stages; delete raw.notes;
+  await store.setJSON("p/u2/proj-stages-1", raw);
+  let p = await getProject(store, user, "proj-stages-1");
+  assert.deepEqual(p.stages, { a: "shortlisted", b: "suggested", c: "suggested" });
+  assert.equal(p.notes.a, "old note");
+
+  // Shortlist button; then the recruiter marks them contacted (never automatic).
+  let r = await setShortlisted(store, user, { projectId: "proj-stages-1", candidateId: "b", add: true });
+  assert.equal(r.stage, "shortlisted");
+  r = await setShortlisted(store, user, { projectId: "proj-stages-1", candidateId: "b", stage: "contacted" });
+  assert.equal(r.stage, "contacted");
+  // Saving a note keeps them where they are.
+  r = await setShortlisted(store, user, { projectId: "proj-stages-1", candidateId: "b", add: true, note: "sent on LinkedIn" });
+  assert.equal(r.stage, "contacted");
+  r = await setShortlisted(store, user, { projectId: "proj-stages-1", candidateId: "c", stage: "passed" });
+  assert.deepEqual(r.stageCounts, { suggested: 0, shortlisted: 1, contacted: 1, replied: 0, passed: 1 });
+  // Passed people aren't shared with hiring managers; contacted people are.
+  p = await getProject(store, user, "proj-stages-1");
+  assert.ok(p.shortlisted.b && !p.shortlisted.c);
+  assert.equal(p.notes.b, "sent on LinkedIn");
+  await assert.rejects(setShortlisted(store, user, { projectId: "proj-stages-1", candidateId: "a", stage: "hired" }), /unknown stage/i);
+});
