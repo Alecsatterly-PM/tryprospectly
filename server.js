@@ -25,7 +25,8 @@ const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Keep the raw body too: Stripe webhook signatures are checked against it.
 app.use(express.json({ limit: "200kb", verify: (req, _res, buf) => { req.rawBody = buf; } }));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })); // /pricing -> pricing.html, like Netlify
+app.get("/guides", (_req, res) => res.sendFile(path.join(__dirname, "public", "guides.html")));
 // The app lives at /app; / is the marketing landing page.
 app.get("/app", (_req, res) => res.sendFile(path.join(__dirname, "public", "app.html")));
 app.get(["/candidates", "/jobs"], (_req, res) => res.sendFile(path.join(__dirname, "public", "candidates.html")));

@@ -49,3 +49,114 @@
   from = "/review/*"
   to = "/review.html"
   status = 200
+
+# ---- Search: content pages and indexing (scripts/seo/build.mjs) ----
+[[redirects]]
+  from = "/pricing"
+  to = "/pricing.html"
+  status = 200
+
+[[redirects]]
+  from = "/ai-candidate-sourcing"
+  to = "/ai-candidate-sourcing.html"
+  status = 200
+
+[[redirects]]
+  from = "/linkedin-recruiter-alternative"
+  to = "/linkedin-recruiter-alternative.html"
+  status = 200
+
+[[redirects]]
+  from = "/agency-recruiters"
+  to = "/agency-recruiters.html"
+  status = 200
+
+[[redirects]]
+  from = "/founders-and-hiring-managers"
+  to = "/founders-and-hiring-managers.html"
+  status = 200
+
+[[redirects]]
+  from = "/healthcare-recruiting"
+  to = "/healthcare-recruiting.html"
+  status = 200
+
+[[redirects]]
+  from = "/guides"
+  to = "/guides.html"
+  status = 200
+
+[[redirects]]
+  from = "/guides/*"
+  to = "/guides/:splat.html"
+  status = 200
+
+[[headers]]
+  for = "/app"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/app.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/jobs"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/candidates"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/candidates.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/login"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/login.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/signup"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/review/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/review.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/brand/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

@@ -1,0 +1,13 @@
+# Prospectly
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /jobs
+Disallow: /candidates
+Disallow: /admin
+Disallow: /review/
+Disallow: /api/
+Disallow: /login
+Disallow: /signup
+
+Sitemap: https://tryprospectly.com/sitemap.xml
