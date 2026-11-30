@@ -2,7 +2,7 @@ import type { Config } from "@netlify/functions";
 import { appStore } from "../../lib/netlify-stores.js";
 import { withAuth } from "../../lib/auth.js";
 import { importJob } from "../../lib/importer.js";
-import { nhStatus, startConnect, disconnect, companyJobs, searchJobs, jobPosting } from "../../lib/nexthustle.js";
+import { nhStatus, startConnect, disconnect, companyJobs, cachedCompanyJobs, searchJobs, jobPosting } from "../../lib/nexthustle.js";
 
 // GET -> { connected }.  GET ?view=jobs -> their companies' open jobs.  GET ?q= -> search all live jobs.
 // POST { action: "connect", back } -> { url } to Next Hustle's consent page.
@@ -25,6 +25,10 @@ export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
       return Response.json({ error: "Unknown action." }, { status: 400 });
     }
     const u = new URL(req.url);
+    if (u.searchParams.get("view") === "jobs" && u.searchParams.get("cached")) {
+      const c = await cachedCompanyJobs(store, user);
+      if (c) return Response.json(c, { headers: h });
+    }
     const status = await nhStatus(store, user);
     if (!status.connected) return Response.json({ ...status, companies: [], jobs: [] }, { headers: h });
     if (u.searchParams.get("view") === "jobs") return Response.json(await companyJobs(store, user), { headers: h });

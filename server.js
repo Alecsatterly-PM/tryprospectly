@@ -24,7 +24,7 @@ import { getUserState, patchUserState } from "./lib/user-state.js";
 import { listActivity, unreadCount, markActivitySeen } from "./lib/activity.js";
 import { getAlert, listAlerts, setAlert } from "./lib/alerts.js";
 import { joinWaitlist, waitlistCounts } from "./lib/waitlist.js";
-import { nhStatus, startConnect, disconnect as nhDisconnect, companyJobs, searchJobs, jobPosting, finishConnect } from "./lib/nexthustle.js";
+import { nhStatus, startConnect, disconnect as nhDisconnect, companyJobs, cachedCompanyJobs, searchJobs, jobPosting, finishConnect } from "./lib/nexthustle.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -102,6 +102,7 @@ app.get("/api/nexthustle/callback", async (req, res) => {
 });
 app.get("/api/me/nexthustle", async (req, res) => {
   try {
+    if (req.query.view === "jobs" && req.query.cached) { const c = await cachedCompanyJobs(accountsStore(), req.user); if (c) return res.json(c); }
     const st = await nhStatus(accountsStore(), req.user);
     if (!st.connected) return res.json({ ...st, companies: [], jobs: [] });
     if (req.query.view === "jobs") return res.json(await companyJobs(accountsStore(), req.user));

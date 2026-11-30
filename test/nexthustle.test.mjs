@@ -66,3 +66,16 @@ test("a job becomes importer text with title, company, pay and description", asy
   await assert.rejects(nh.jobPosting("../../etc", { fetchImpl }), /Invalid job/);
   await assert.rejects(nh.jobPosting("gone", { fetchImpl }), /isn't live/);
 });
+
+test("the last company list is kept for an instant first paint, and cleared on disconnect", async () => {
+  const store = mem();
+  await store.setJSON("nh/u1", { access: "a", refresh: "r", exp: Date.now() + 3600e3, connectedAt: 1 });
+  assert.equal(await nh.cachedCompanyJobs(store, user), null);
+  const fetchImpl = async () => json({ companies: [{ id: "o1", name: "Acme", total: 1, jobs: [{ id: "nh-1", title: "Analyst" }] }] });
+  await nh.companyJobs(store, user, { fetchImpl });
+  const c = await nh.cachedCompanyJobs(store, user);
+  assert.equal(c.cached, true);
+  assert.equal(c.companies[0].jobs[0].title, "Analyst");
+  await nh.disconnect(store, user);
+  assert.equal(await nh.cachedCompanyJobs(store, user), null);
+});

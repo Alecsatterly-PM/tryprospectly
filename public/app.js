@@ -667,11 +667,18 @@ async function loadNh(force, justConnected) {
   return nhLoading;
 }
 async function loadNhNow() {
+  // Show the last list straight away (if there is one), then swap in the fresh one.
+  const cached = await nhApi("?view=jobs&cached=1").catch(() => null);
+  if (cached?.cached) { nhState = cached; renderNh(); }
   try {
     nhState = await nhApi("?view=jobs");
   } catch (e) {
+    if (cached?.cached) return;
     nhState = { connected: true, companies: [], error: e.message };
   }
+  renderNh();
+}
+function renderNh() {
   if (!nhState.connected) return showNhState();
   const cos = nhState.companies || [];
   $("#nhSub").textContent = cos.length ? `Connected · ${cos.map((c) => c.name).join(", ")}` : "Connected";
