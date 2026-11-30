@@ -59,7 +59,7 @@
     <!-- Step 1: where the job comes from -->
     <div id="startPanel" class="group start">
       <h2 class="start-title">Which job are you sourcing for?</h2>
-      <p class="start-sub">Start from one of your open jobs, a job posting link, or a blank brief.</p>
+      <p class="start-sub">Start from one of your open jobs, a job posting link, Next Hustle, or a blank brief.</p>
       <div class="src-pick" id="sourceSeg" role="radiogroup" aria-label="Start from">
         <button type="button" data-v="ats" role="radio">
           <span class="src-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18"/></svg></span>
@@ -75,6 +75,11 @@
           <span class="src-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
           <span class="src-t">A new job</span>
           <span class="src-d">Write the brief yourself</span>
+        </button>
+        <button type="button" data-v="nh" role="radio">
+          <span class="src-ic src-ic-nh" aria-hidden="true"><img src="/brand/next-hustle-mark.png" alt="" width="22" height="22" /></span>
+          <span class="src-t">Next Hustle</span>
+          <span class="src-d">Jobs on your Next Hustle account</span>
         </button>
       </div>
 
@@ -107,6 +112,39 @@
           <input id="atsFilter" class="ats-filter" type="search" autocomplete="off" placeholder="Filter by title, location or team" aria-label="Filter jobs" />
           <div id="reqList" class="req-list"></div>
           <p class="muted sm ats-more hidden" id="atsMore"></p>
+        </div>
+      </div>
+
+      <div class="src hidden" id="src-nh">
+        <!-- Not connected -->
+        <div id="nhConnect" class="nh-connect">
+          <div class="nh-hero">
+            <img src="/brand/next-hustle-mark.png" alt="" width="40" height="40" />
+            <div>
+              <h3>Connect your Next Hustle account</h3>
+              <p class="muted">Start a brief from the jobs your company has open on Next Hustle, or from any live job there. Prospectly can only read job listings: not your profile, applicants or settings.</p>
+            </div>
+          </div>
+          <button type="button" class="btn-primary" id="nhConnectBtn">Connect Next Hustle</button>
+          <p class="note err hidden" id="nhError"></p>
+        </div>
+        <!-- Connected -->
+        <div id="nhJobs" class="hidden">
+          <div class="src-head ats-head">
+            <div class="ats-who"><span class="ats-co">Next Hustle</span><span class="ats-sub" id="nhSub">Connected</span></div>
+            <button type="button" class="text-btn" id="nhDisconnect">Disconnect</button>
+          </div>
+          <div id="nhCompanies"></div>
+          <div class="nh-search">
+            <label class="flabel" for="nhQ">Search all live jobs on Next Hustle</label>
+            <div class="ats-row">
+              <input id="nhQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="e.g. investment analyst Boston, remote product designer" />
+              <button type="button" class="btn-secondary" id="nhSearchBtn">Search</button>
+            </div>
+            <p class="muted sm hidden" id="nhUnderstood"></p>
+            <div id="nhResults" class="req-list"></div>
+          </div>
+          <p class="note err hidden" id="nhError2"></p>
         </div>
       </div>
 

@@ -24,6 +24,7 @@ import { getUserState, patchUserState } from "./lib/user-state.js";
 import { listActivity, unreadCount, markActivitySeen } from "./lib/activity.js";
 import { getAlert, listAlerts, setAlert } from "./lib/alerts.js";
 import { joinWaitlist, waitlistCounts } from "./lib/waitlist.js";
+import { nhStatus, startConnect, disconnect as nhDisconnect, companyJobs, searchJobs, jobPosting, finishConnect } from "./lib/nexthustle.js";
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -53,7 +54,7 @@ app.get(["/login", "/signup"], (_req, res) => res.sendFile(path.join(__dirname, 
 
 // Everything under /api needs a signed-in user, except settings and the admin log (passcode).
 const auth = expressAuth();
-app.use("/api", (req, res, next) => (req.path === "/config" || req.path.startsWith("/admin/") || req.path === "/stripe/webhook" || req.path === "/review" ? next() : auth(req, res, next)));
+app.use("/api", (req, res, next) => (req.path === "/config" || req.path.startsWith("/admin/") || req.path === "/stripe/webhook" || req.path === "/review" || req.path === "/nexthustle/callback" ? next() : auth(req, res, next)));
 
 const runs = new Map();
 const memoryStore = {
@@ -94,6 +95,32 @@ app.get("/api/me/alerts", async (req, res) => {
 });
 app.post("/api/me/alerts", async (req, res) => {
   try { res.json(await setAlert(accountsStore(), req.user, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
+app.get("/api/nexthustle/callback", async (req, res) => {
+  const to = await finishConnect(accountsStore(), { code: req.query.code, state: req.query.state, error: req.query.error }).catch(() => "/app?new=1&nh=error");
+  res.redirect(302, to);
+});
+app.get("/api/me/nexthustle", async (req, res) => {
+  try {
+    const st = await nhStatus(accountsStore(), req.user);
+    if (!st.connected) return res.json({ ...st, companies: [], jobs: [] });
+    if (req.query.view === "jobs") return res.json(await companyJobs(accountsStore(), req.user));
+    if (req.query.q !== undefined) return res.json({ connected: true, ...(await searchJobs(String(req.query.q))) });
+    res.json(st);
+  } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong with Next Hustle." }); }
+});
+app.post("/api/me/nexthustle", async (req, res) => {
+  const b = req.body || {};
+  try {
+    if (b.action === "connect") return res.json(await startConnect(accountsStore(), req.user, { back: b.back }));
+    if (b.action === "disconnect") return res.json(await nhDisconnect(accountsStore(), req.user));
+    if (b.action === "import") {
+      const p = await jobPosting(b.id);
+      const out = await importJob({ text: p.text });
+      return res.json({ job: { ...out.job, company: out.job.company || p.job.company || "" }, source: { type: "nexthustle", url: p.job.url, site: "Next Hustle", company: p.job.company } });
+    }
+    res.status(400).json({ error: "Unknown action." });
+  } catch (err) { res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong with Next Hustle." }); }
 });
 app.get("/api/me/projects", async (req, res) => {
   if (req.query.id) { const p = await getProjectWithFeedback(accountsStore(), req.user, String(req.query.id)); return p ? res.json(p) : res.status(404).json({ error: "Not found." }); }

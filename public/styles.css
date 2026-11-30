@@ -1705,3 +1705,20 @@ a.ro-chip:hover { color: var(--accent); }
 }
 .ro-subj-ai { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
 .ro-subj-ai:disabled { opacity: .6; cursor: progress; }
+
+/* Start options: four choices in a 2 x 2 grid; Next Hustle */
+.src-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) { .src-pick { grid-template-columns: 1fr; } }
+.src-ic-nh { background: #fff; }
+.src-ic-nh img { width: 22px; height: 22px; border-radius: 6px; display: block; }
+.src-pick button.on .src-ic-nh { background: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.nh-hero { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
+.nh-hero img { flex: none; border-radius: 10px; }
+.nh-hero h3 { margin: 2px 0 4px; font-size: 17px; }
+.nh-hero p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.nh-co { margin-top: 14px; }
+.nh-co h4 { margin: 0 0 8px; font-size: 15px; }
+.nh-search { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--glass-edge); }
+.nh-search .req-list { margin-top: 10px; }
+.nh-none { margin: 12px 0 0; }
+#nhUnderstood { margin: 8px 0 0; }

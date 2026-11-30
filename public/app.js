@@ -335,7 +335,7 @@ function showChooser(tab) {
 // The job header: hiring company logo, the job title, then where it came from
 // ("Mercury · [Greenhouse mark] Greenhouse").
 const ATS_DOMAINS = { greenhouse: "greenhouse.io", lever: "lever.co", ashby: "ashbyhq.com", smartrecruiters: "smartrecruiters.com",
-  workable: "workable.com", recruitee: "recruitee.com", workday: "workday.com", bamboohr: "bamboohr.com", jobvite: "jobvite.com" };
+  workable: "workable.com", recruitee: "recruitee.com", nexthustle: "nexthustle.com", workday: "workday.com", bamboohr: "bamboohr.com", jobvite: "jobvite.com" };
 let companyDomain = null; // the hiring company's website, once found
 const DOC_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>`;
 function renderSourceBar(source) {
@@ -390,7 +390,8 @@ function showForm(source) {
 }
 function selectSourceTab(v) {
   syncSeg("#sourceSeg", v);
-  for (const k of ["ats", "link", "new"]) $(`#src-${k}`).classList.toggle("hidden", k !== v);
+  for (const k of ["ats", "link", "new", "nh"]) $(`#src-${k}`).classList.toggle("hidden", k !== v);
+  if (v === "nh") loadNh();
 }
 $("#sourceSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-v]");
@@ -632,6 +633,114 @@ $("#blankBtn").addEventListener("click", () => {
   showForm({ kind: "New job", name: "New requisition" });
   form.elements.title.focus();
 });
+
+// ---- Next Hustle: the recruiter's company jobs there, or any live job --------------------
+let nhState = null; // { connected, companies }
+const nhJobRow = (j) => `
+  <button type="button" class="req" data-nh="${esc(j.id)}" data-co="${esc(j.company || "")}">
+    <div class="req-top"><span class="req-title">${esc(j.title)}</span>${j.featured ? `<span class="req-id">Featured</span>` : ""}</div>
+    <div class="req-meta">${[j.company, j.location, j.workplace && j.workplace !== "onsite" ? cap(j.workplace) : "", j.pay, j.postedAt ? fmtAgo(String(j.postedAt).slice(0, 10)) : ""].filter(Boolean).map(esc).join(" · ")}</div>
+  </button>`;
+const cap = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
+async function nhApi(qs = "", body) {
+  const res = await fetch(`/api/me/nexthustle${qs}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || "Something went wrong with Next Hustle.");
+  return d;
+}
+function showNhState() {
+  const on = !!nhState?.connected;
+  $("#nhConnect").classList.toggle("hidden", on);
+  $("#nhJobs").classList.toggle("hidden", !on);
+}
+async function loadNh(force) {
+  if (nhState && !force) return showNhState();
+  $("#nhCompanies").innerHTML = `<p class="muted sm">Loading your Next Hustle jobs…</p>`;
+  try {
+    nhState = await nhApi("?view=jobs");
+  } catch (e) {
+    nhState = { connected: true, companies: [], error: e.message };
+  }
+  showNhState();
+  if (!nhState.connected) return;
+  const cos = nhState.companies || [];
+  $("#nhSub").textContent = cos.length ? `Connected · ${cos.map((c) => c.name).join(", ")}` : "Connected";
+  $("#nhCompanies").innerHTML = nhState.error
+    ? `<p class="note err">${esc(nhState.error)}</p>`
+    : cos.length
+      ? cos.map((c) => `<div class="nh-co"><h4>${esc(c.name)}<span class="muted sm"> · ${c.total} open job${c.total === 1 ? "" : "s"}</span></h4><div class="req-list">${c.jobs.length ? c.jobs.map(nhJobRow).join("") : `<div class="muted sm">No open jobs right now.</div>`}</div></div>`).join("")
+      : `<p class="muted sm nh-none">Your Next Hustle account isn't part of a company yet, so there are no company jobs to show. You can still search every live job below.</p>`;
+}
+$("#nhConnectBtn").addEventListener("click", async (e) => {
+  const btn = e.target;
+  btn.disabled = true; btn.textContent = "Opening Next Hustle…";
+  try {
+    const { url } = await nhApi("", { action: "connect", back: "/app?new=1" });
+    location.href = url;
+  } catch (err) {
+    $("#nhError").textContent = err.message; $("#nhError").classList.remove("hidden");
+    btn.disabled = false; btn.textContent = "Connect Next Hustle";
+  }
+});
+$("#nhDisconnect").addEventListener("click", async () => {
+  if (!confirm("Disconnect Next Hustle? Jobs you already started keep their briefs. To remove Prospectly's access completely, also disconnect it in your Next Hustle settings.")) return;
+  await nhApi("", { action: "disconnect" }).catch(() => {});
+  nhState = { connected: false, companies: [] };
+  showNhState();
+});
+async function nhSearch() {
+  const q = $("#nhQ").value.trim();
+  if (!q) { $("#nhQ").focus(); return; }
+  const btn = $("#nhSearchBtn");
+  btn.disabled = true;
+  $("#nhResults").innerHTML = `<p class="muted sm">Searching…</p>`;
+  try {
+    const d = await nhApi(`?q=${encodeURIComponent(q)}`);
+    $("#nhUnderstood").textContent = d.understood?.length ? `Searching for ${d.understood.join(", ")} · ${d.total.toLocaleString()} live job${d.total === 1 ? "" : "s"}` : "";
+    $("#nhUnderstood").classList.toggle("hidden", !d.understood?.length);
+    $("#nhResults").innerHTML = d.jobs.length ? d.jobs.map(nhJobRow).join("") : `<div class="muted sm">No live jobs match. Try fewer words or a broader place.</div>`;
+  } catch (err) {
+    $("#nhResults").innerHTML = `<p class="note err">${esc(err.message)}</p>`;
+  } finally { btn.disabled = false; }
+}
+$("#nhSearchBtn").addEventListener("click", nhSearch);
+$("#nhQ").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); nhSearch(); } });
+$("#src-nh").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-nh]");
+  if (!b || b.classList.contains("loading")) return;
+  const meta = b.querySelector(".req-meta");
+  const before = meta.innerHTML;
+  b.classList.add("loading"); meta.textContent = "Reading the job…";
+  $("#src-nh").querySelectorAll("[data-nh]").forEach((x) => { x.disabled = true; });
+  try {
+    const d = await nhApi("", { action: "import", id: b.dataset.nh });
+    fillForm(d.job);
+    const co = d.source.company || b.dataset.co || d.job.company || "";
+    showForm({ kind: `From ${co || "a company"} on Next Hustle`, name: d.job.title || "Job", ref: `nexthustle:${b.dataset.nh}`, url: d.source.url || null, company: co });
+  } catch (err) {
+    meta.innerHTML = `<span class="err-text">${esc(err.message)}</span>`;
+    setTimeout(() => { meta.innerHTML = before; }, 4000);
+  } finally {
+    b.classList.remove("loading");
+    $("#src-nh").querySelectorAll("[data-nh]").forEach((x) => { x.disabled = false; });
+  }
+});
+// Back from Next Hustle's consent page.
+{
+  const p = new URLSearchParams(location.search);
+  const nh = p.get("nh");
+  if (nh) {
+    p.delete("nh");
+    history.replaceState(null, "", `${location.pathname}${p.toString() ? `?${p}` : ""}`);
+    setTimeout(() => {
+      showChooser("nh");
+      if (nh !== "connected") {
+        const msg = { cancelled: "Connection cancelled. Nothing was shared.", expired: "That took too long. Try connecting again." }[nh] || "Couldn't connect Next Hustle. Try again.";
+        $("#nhError").textContent = msg; $("#nhError").classList.remove("hidden");
+      }
+    }, 0);
+  }
+}
 
 // Signed-in account (redirects to sign-up if needed).
 window.prospectlyAuth?.requireUser().then((user) => {
