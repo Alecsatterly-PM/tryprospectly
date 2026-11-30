@@ -48,9 +48,8 @@
 <main class="layout">
   <section class="page-head">
     <ol class="page-steps" id="pageSteps" aria-label="Progress">
-      <li data-ps="choose"><span>1</span><em>Choose a job</em></li>
-      <li data-ps="brief"><span>2</span><em>Refine the brief</em></li>
-      <li data-ps="review"><span>3</span><em>Review candidates</em></li>
+      <li data-ps="choose"><span>1</span><em>Start</em></li>
+      <li data-ps="brief"><span>2</span><em>Brief</em></li>
     </ol>
   </section>
 
@@ -227,27 +226,10 @@
         </label>
       </fieldset>
 
-      <details class="group disclosure">
-        <summary><span>Company &amp; pay</span><span class="muted sm">Optional</span></summary>
-        <label class="field">
-          <span class="flabel">About the company</span>
-          <textarea name="company" rows="2" placeholder="Stage, size, industry, culture"></textarea>
-        </label>
-        <label class="field">
-          <span class="flabel">Compensation</span>
-          <input name="compensation" placeholder="$180–210k + bonus" />
-        </label>
-      </details>
-
-      <details class="group disclosure" id="weightsBox">
-        <summary><span>What matters most</span><span class="muted sm" id="weightsSummary"></span></summary>
-        <p class="fhint">Drag to change how much each factor counts. Missing a must-have costs <span id="penalty">15</span> points.</p>
-        <div id="weights" class="weights"></div>
-        <button type="button" id="resetWeights" class="text-btn">Reset to defaults</button>
-      </details>
-
-      <fieldset class="group">
-        <legend>Budget</legend>
+      <details class="group disclosure search-settings" id="searchSettings">
+        <summary><span>Search settings</span><span class="muted sm">Optional · sensible defaults are set</span></summary>
+        <div class="ss-block" id="budgetBlock">
+          <h4 class="ss-h">Credits for this search</h4>
         <div class="stepper-row">
           <div>
             <div class="flabel">New candidates to unlock</div>
@@ -267,9 +249,31 @@
             <button type="button" data-d="1" aria-label="More">+</button>
           </div>
         </div>
-      </fieldset>
+        </div>
+
+      <details class="ss-sub">
+        <summary><span>Company &amp; pay</span><span class="muted sm">Optional</span></summary>
+        <label class="field">
+          <span class="flabel">About the company</span>
+          <textarea name="company" rows="2" placeholder="Stage, size, industry, culture"></textarea>
+        </label>
+        <label class="field">
+          <span class="flabel">Compensation</span>
+          <input name="compensation" placeholder="$180–210k + bonus" />
+        </label>
+      </details>
+
+      <details class="ss-sub" id="weightsBox">
+        <summary><span>What matters most</span><span class="muted sm" id="weightsSummary"></span></summary>
+        <p class="fhint">Drag to change how much each factor counts. Missing a must-have costs <span id="penalty">15</span> points.</p>
+        <div id="weights" class="weights"></div>
+        <button type="button" id="resetWeights" class="text-btn">Reset to defaults</button>
+      </details>
+
+      </details>
 
       <div class="actions">
+        <p class="run-cost" id="runCost"></p>
         <button type="submit" id="runBtn" class="btn-primary">Find candidates</button>
         <button type="button" id="clearBtn" class="text-btn">Start over</button>
       </div>

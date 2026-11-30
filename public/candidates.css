@@ -287,3 +287,44 @@
   .cx-jtabs button { font-size: 14px; }
 }
 @media (min-width: 981px) { .jb-strip .jb-new { display: none; } }
+
+/* Jobs list: full-width rows on desktop (name and details · pipeline · actions); stacked
+   cards on phones. */
+.jb-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (min-width: 900px) {
+  .jb-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .jb-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px) 150px; align-items: center; column-gap: 28px; padding: 18px 22px 18px 24px; }
+  .jb-card::before { inset: 0 auto 0 0; width: 4px; height: auto; background: var(--accent); }
+  .jb-card:hover { transform: none; }
+  .jb-info { gap: 6px; }
+  .jb-top { justify-content: flex-start; gap: 8px; }
+  .jb-title { font-size: 19px; -webkit-line-clamp: 1; }
+  .jb-loc { margin-top: 0; }
+  .jb-pipe { margin-top: 0; }
+  .jb-foot { flex-direction: column; align-items: flex-end; justify-content: center; gap: 10px; margin: 0; padding: 0; border: 0; }
+  .jb-foot .jb-actions { display: flex; gap: 14px; }
+  .jb-strip { padding: 0 2px; background: none; border: 0; margin-bottom: 12px; }
+}
+
+/* A search running for this job */
+.run-card { margin: 4px 0 18px; padding: 16px 18px; border-radius: 18px; background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: var(--shadow); }
+.run-card-main { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.run-card-t { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.run-card-t b { font-size: 15.5px; }
+.run-spin { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--accent-soft); border-top-color: var(--accent); animation: runSpin .9s linear infinite; }
+@keyframes runSpin { to { transform: rotate(360deg); } }
+.run-ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-weight: 800; background: var(--strong-soft); color: var(--strong); }
+.run-ic.error { background: var(--possible-soft); color: var(--possible); }
+.run-steps { list-style: none; display: flex; gap: 6px; margin: 8px 0 0; padding: 0; flex-wrap: wrap; }
+.run-steps li { font-size: 12px; font-weight: 650; padding: 3px 10px; border-radius: 999px; background: var(--fill); color: var(--faint); }
+.run-steps li.done { color: var(--muted); }
+.run-steps li.on { background: var(--accent-soft); color: var(--accent); }
+.run-card .btn-secondary { text-decoration: none; }
+/* A brand-new job has nothing to show until its first results arrive. */
+#vProject.is-new .cx-jtabs, #vProject.is-new #jtCandidates, #vProject.is-new #jtDetails, #vProject.is-new #jtInsights, #vProject.is-new #jtFeedback { display: none; }
+@media (prefers-reduced-motion: reduce) { .run-spin { animation-duration: 3s; } }
+.cx-addjob { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-edge); display: flex; flex-direction: column; gap: 6px; }
+.cx-addjob label { font-size: 13.5px; font-weight: 650; }
+.cx-addjob-row { display: flex; gap: 8px; }
+.cx-addjob-row select { flex: 1; min-width: 0; }
+.cx-addjob .muted { margin: 0; }

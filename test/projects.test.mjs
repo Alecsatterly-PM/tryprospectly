@@ -44,3 +44,20 @@ test("stages: legacy jobs read correctly, and recruiters move people through the
   assert.equal(p.notes.b, "sent on LinkedIn");
   await assert.rejects(setShortlisted(store, user, { projectId: "proj-stages-1", candidateId: "a", stage: "hired" }), /unknown stage/i);
 });
+
+test("add someone already unlocked to another job, free and unscored", async () => {
+  const { addToProject } = await import("../lib/accounts.js");
+  const store = mem(); const user = { id: "u3" };
+  const mk = (id) => ({ profile: { id, name: id }, evaluation: { fit_score: 80, verdict: "good", headline: "" }, contact: { linkedin: "https://linkedin.com/in/x" } });
+  await recordSearch(store, user, { runId: "run-11111111", projectId: "proj-first-1", job: { title: "RN" }, result: { shortlist: [mk("a")] } });
+  await recordSearch(store, user, { runId: "run-22222222", projectId: "proj-other-2", job: { title: "LPN" }, result: { shortlist: [mk("b")] } });
+  const r = await addToProject(store, user, { projectId: "proj-other-2", candidateId: "a" });
+  assert.equal(r.stage, "shortlisted"); assert.ok(r.added);
+  const p = await getProject(store, user, "proj-other-2");
+  const item = p.items.find((x) => x.profile.id === "a");
+  assert.equal(item.evaluation.fit_score, null);
+  assert.equal(p.stages.a, "shortlisted");
+  // Again: no duplicate, no change.
+  assert.equal((await addToProject(store, user, { projectId: "proj-other-2", candidateId: "a" })).added, false);
+  await assert.rejects(addToProject(store, user, { projectId: "proj-other-2", candidateId: "nobody" }), /isn't in your account/);
+});

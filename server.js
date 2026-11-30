@@ -19,7 +19,7 @@ import { getStyle, publicStyle, saveStyle, addSample } from "./lib/style.js";
 import { revealContact, draftMessage, contactPrices } from "./lib/outreach.js";
 import { createCheckout, verifyEvent, handleEvent, setAutoTopup, publicAutoTopup } from "./lib/billing.js";
 import { canSee, publicRun } from "./lib/runs.js";
-import { getAccount, publicAccount, listProjects, getProject, getProjectWithFeedback, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits } from "./lib/accounts.js";
+import { getAccount, publicAccount, listProjects, getProject, getProjectWithFeedback, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits, addToProject } from "./lib/accounts.js";
 import { getUserState, patchUserState } from "./lib/user-state.js";
 
 const app = express();
@@ -87,7 +87,7 @@ app.get("/api/me/projects", async (req, res) => {
   res.json({ projects: await listProjects(accountsStore(), req.user, companyDir()) });
 });
 app.post("/api/me/projects", async (req, res) => {
-  try { res.json(await setShortlisted(accountsStore(), req.user, req.body || {})); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+  try { const b = req.body || {}; res.json(b.action === "add" ? await addToProject(accountsStore(), req.user, b) : await setShortlisted(accountsStore(), req.user, b)); } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
 app.get("/api/me/candidates", async (req, res) => {
   if (req.query.id) { const c = await getCandidate(accountsStore(), req.user, String(req.query.id), fileStore(path.join(__dirname, ".data", "pdl-profiles")), companyDir(), fileStore(path.join(__dirname, ".data", "suggest-cache"))); return c ? res.json(c) : res.status(404).json({ error: "Not found." }); }

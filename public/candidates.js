@@ -188,11 +188,13 @@
           const arr = p.arrangement ? `<span class="jb-pill a-${esc(p.arrangement)}">${esc(cap(p.arrangement))}</span>` : "";
           return `
         <article class="jb-card" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="Open ${esc(p.title)}">
-          <div class="jb-top">${sourceBadge(p.source)}${arr}</div>
-          <h3 class="jb-title">${esc(p.title)}</h3>
-          ${p.company ? `<div class="jb-co">${window.coLogo?.(p.company, p.company_domain, "md") || ""}<span>${esc(p.company)}</span></div>` : ""}
-          ${p.location ? `<div class="jb-loc" title="${esc(p.location)}">${esc(p.location)}</div>` : ""}
-          ${p.newFeedback ? `<div class="jb-new-fb">${plural(p.newFeedback, "new feedback", "new feedback")} from your team</div>` : ""}
+          <div class="jb-info">
+            <div class="jb-top">${sourceBadge(p.source)}${arr}</div>
+            <h3 class="jb-title">${esc(p.title)}</h3>
+            ${p.company ? `<div class="jb-co">${window.coLogo?.(p.company, p.company_domain, "md") || ""}<span>${esc(p.company)}</span></div>` : ""}
+            ${p.location ? `<div class="jb-loc" title="${esc(p.location)}">${esc(p.location)}</div>` : ""}
+            ${p.newFeedback ? `<div class="jb-new-fb">${plural(p.newFeedback, "new feedback", "new feedback")} from your team</div>` : ""}
+          </div>
           ${pipeHtml(countsOf(p))}
           <div class="jb-foot">
             <span class="muted">Updated ${esc(ago(p.updatedAt || p.createdAt))}</span>
@@ -434,6 +436,84 @@
     showJobTab(["candidates", "details", "insights", "feedback"].includes(tab) ? tab : "candidates");
   }
 
+  // ---- A search running for this job ---------------------------------------------------
+  // New job and "Find more" both land here: the search's progress, then its candidates.
+  const RUN_STEPS = [["plan", "Plan"], ["search", "Search"], ["rank", "Screen"], ["done", "Shortlist"]];
+  function runCardHtml({ title, msg, step, state = "running", link }) {
+    const idx = RUN_STEPS.findIndex(([k]) => k === step);
+    return `
+      <div class="run-card-main">
+        ${state === "running" ? `<span class="run-spin" aria-hidden="true"></span>` : `<span class="run-ic ${state}" aria-hidden="true">${state === "error" ? "!" : "✓"}</span>`}
+        <div class="run-card-t">
+          <b>${esc(title)}</b>
+          <span class="muted sm">${esc(msg || "")}</span>
+          ${state === "running" ? `<ol class="run-steps">${RUN_STEPS.map(([k, l], i) => `<li class="${i < idx ? "done" : i === idx ? "on" : ""}">${l}</li>`).join("")}</ol>` : ""}
+        </div>
+        ${link || ""}
+      </div>`;
+  }
+  async function watchRun(runId, pid) {
+    setView("project");
+    $("#vProject").classList.add("is-running");
+    const card = $("#runCard");
+    card.classList.remove("hidden");
+    card.innerHTML = runCardHtml({ title: "Starting your search…", msg: "This usually takes a minute or two. You can leave this page; results are saved to the job.", step: "plan" });
+    // The job may already exist (Find more); show it while the search runs.
+    const existing = await fetchProject(pid);
+    if (existing) await openProject(pid);
+    else $("#projectHead").innerHTML = `<div class="cx-ph"><div class="cx-ph-t"><h2>New job</h2><div class="muted">Finding candidates…</div></div></div>`;
+    $("#vProject").classList.toggle("is-new", !existing);
+    const started = Date.now();
+    let title = existing?.title || "";
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const res = await fetch(`/api/source/status?id=${encodeURIComponent(runId)}`, { cache: "no-store" }).catch(() => null);
+      if (!res || res.status === 404) {
+        if (Date.now() - started > 60_000) return runFailed(pid, "The search never started. Please try again.");
+        continue;
+      }
+      if (!res.ok) continue;
+      const run = await res.json();
+      if (!title && run.job?.title) {
+        title = run.job.title;
+        $("#projectHead").innerHTML = `<div class="cx-ph"><div class="cx-ph-t"><h2>${esc(title)}</h2><div class="muted">${esc([run.job.location, run.job.arrangement && cap(run.job.arrangement)].filter(Boolean).join(" · "))}</div></div></div>`;
+        document.title = `${title} · Prospectly`;
+      }
+      const evs = run.events || [];
+      const err = evs.find((e) => e.type === "error");
+      if (err) return runFailed(pid, err.message);
+      const result = evs.find((e) => e.type === "result");
+      if (result) return runDone(pid, result);
+      const last = [...evs].reverse().find((e) => e.type === "status");
+      card.innerHTML = runCardHtml({ title: title ? `Finding candidates for ${title}` : "Finding candidates…", msg: last?.message || "Reading your brief…", step: last?.step || "plan" });
+      if (run.status !== "running" || Date.now() - (run.updatedAt || started) > 5 * 60_000) return runFailed(pid, "The search stopped responding. Please try again.");
+    }
+  }
+  async function runDone(pid, result) {
+    const n = result.shortlist?.length || 0;
+    const card = $("#runCard");
+    $("#vProject").classList.remove("is-running", "is-new");
+    if (result.account?.balance != null) document.dispatchEvent(new CustomEvent("credits-changed", { detail: { balance: result.account.balance } }));
+    if (!n) {
+      card.innerHTML = runCardHtml({ title: "No candidates found", msg: "Try a broader title, a bigger radius, or fewer must-haves.", state: "error", link: `<a class="btn-secondary" href="/app${projectCache.has(pid) || (await fetchProject(pid)) ? `?project=${encodeURIComponent(pid)}` : ""}">Edit the brief</a>` });
+      return;
+    }
+    card.classList.add("hidden");
+    projectCache.delete(pid);
+    const ps = await fetch("/api/me/projects", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (ps?.projects) { projects = ps.projects; renderProjects(); }
+    await openProject(pid, "candidates");
+    stageTab = "suggested";
+    renderProjectList();
+    const charged = result.account?.charged || 0;
+    toast(`${n} candidate${n === 1 ? "" : "s"} found${charged ? ` · ${charged} credit${charged === 1 ? "" : "s"} used` : " · no credits used"}.`);
+  }
+  async function runFailed(pid, msg) {
+    $("#vProject").classList.remove("is-running");
+    const has = await fetchProject(pid);
+    $("#runCard").innerHTML = runCardHtml({ title: "The search didn't finish", msg, state: "error", link: `<a class="btn-secondary" href="/app${has ? `?project=${encodeURIComponent(pid)}` : ""}">Edit the brief</a>` });
+  }
+
   // ---- Candidate drawer -----------------------------------------------------------
   async function openCandidate(id) {
     $("#drawerBody").innerHTML = `<div class="muted" style="padding:30px 4px">Loading…</div>`;
@@ -473,20 +553,23 @@
         return list.map((x) => {
           const pid = x.projectId || x.runId, cur = pid === here;
           return `<div class="cx-d-proj${cur ? " cur" : ""}">
-            <button type="button" class="cx-score v-${esc(x.verdict || verdictOf(x.fit_score))}" data-fs-project="${esc(pid)}" aria-label="Fit score ${x.fit_score} for ${esc(x.title)}. See how it was scored">${x.fit_score}</button>
+            ${x.fit_score == null
+              ? `<span class="cx-score v-weak" title="Not scored for this job yet">—</span>`
+              : `<button type="button" class="cx-score v-${esc(x.verdict || verdictOf(x.fit_score))}" data-fs-project="${esc(pid)}" aria-label="Fit score ${x.fit_score} for ${esc(x.title)}. See how it was scored">${x.fit_score}</button>`}
             <div class="cx-d-proj-t">
               <b>${esc(x.title)}${x.stage && x.stage !== "suggested" ? ` <span class="cx-tag st-${esc(x.stage)}">${esc(stageLabel(x.stage))}</span>` : x.shortlisted ? ` <span class="cx-tag">Shortlisted</span>` : ""}</b>
               ${x.headline ? `<span class="cx-d-hl">${esc(x.headline)}</span>` : ""}
               <span class="muted sm">Scored ${fmtDay(x.at)}</span>
               ${x.note ? `<span class="cx-note">${esc(x.note)}</span>` : ""}
               <span class="cx-d-acts">
-                <button type="button" class="text-btn" data-fs-project="${esc(pid)}">How it was scored ›</button>
+                ${x.fit_score == null ? `<span class="muted sm">Not scored for this job yet</span>` : `<button type="button" class="text-btn" data-fs-project="${esc(pid)}">How it was scored ›</button>`}
                 ${cur ? "" : `<button type="button" class="text-btn cx-d-proj-main" data-project="${esc(pid)}">Open job ›</button>`}
               </span>
             </div>
           </div>`;
         }).join("");
       })()}</div>
+      ${addToJobHtml(c)}
       ${currentProject?.feedback?.[c.id]?.comments?.length ? `<h5>Feedback on ${esc(currentProject.title)}</h5>${window.feedbackBlock(currentProject.feedback[c.id])}` : ""}
       ${c.github?.found ? `<h5>GitHub activity</h5>${window.ghBlock(c.github)}` : ""}
       ${p.license ? `<h5>License</h5>${window.licenseBlock(p.license)}` : ""}
@@ -505,6 +588,38 @@
     renderStagePicker();
   }
   let drawerCandidate = null;
+  // Add someone already unlocked to another job: free, as Shortlisted.
+  function addToJobHtml(c) {
+    const inJobs = new Set((c.projects || []).map((x) => x.projectId || x.runId));
+    const options = projects.filter((p) => !inJobs.has(p.id));
+    if (!options.length) return "";
+    return `<div class="cx-addjob">
+      <label for="addJobSel">Add to another job</label>
+      <div class="cx-addjob-row">
+        <select id="addJobSel">${options.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}${p.location ? ` · ${esc(p.location)}` : ""}</option>`).join("")}</select>
+        <button type="button" class="btn-secondary" id="addJobBtn">Add</button>
+      </div>
+      <p class="muted sm">Free, since they're already unlocked. They're added as Shortlisted.</p>
+    </div>`;
+  }
+  document.addEventListener("click", async (e) => {
+    if (e.target.id !== "addJobBtn" || !drawerCandidate) return;
+    const pid = $("#addJobSel").value, id = drawerCandidate.id, btn = e.target;
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/me/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "add", projectId: pid, candidateId: id }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Couldn't add them.");
+      projectCache.delete(pid);
+      const sum = projects.find((x) => x.id === pid);
+      if (sum && d.stageCounts) sum.stageCounts = d.stageCounts;
+      toast(`Added to ${sum?.title || "the job"} as Shortlisted.`);
+      openCandidate(id);
+    } catch (err) {
+      toast(err.message);
+      btn.disabled = false;
+    }
+  });
   // Stage and note for the job being viewed, at the top of the panel.
   function renderStagePicker() {
     const box = $("#stagePick");
@@ -607,7 +722,9 @@
     }
     if (MODE === "jobs") {
       renderProjects();
-      if (params.get("project")) openProject(params.get("project"), params.get("tab"));
+      const runId = params.get("run");
+      if (params.get("project") && runId) watchRun(runId, params.get("project"));
+      else if (params.get("project")) openProject(params.get("project"), params.get("tab"));
       else setView("projects");
       return;
     }

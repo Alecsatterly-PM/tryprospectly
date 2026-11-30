@@ -410,6 +410,7 @@ function fillForm(job) {
   form.elements.radius.value = r;
   syncSeg("#radiusSeg", String(r));
   syncLocationsFromField();
+  updateCost?.();
   saveDraft();
   // Let assist.js proofread what was just filled in.
   if (Object.values(job).some(Boolean)) document.dispatchEvent(new Event("job-prefilled"));
@@ -662,12 +663,16 @@ if (againId) {
 const startNew = new URLSearchParams(location.search).has("new");
 if (startNew) {
   history.replaceState(null, "", "/app");
+  // A new job gets its own job, even when it starts from the same source as the last one.
+  save("projectId", crypto.randomUUID());
+  save("lastRunId", null);
+  currentSource = null;
+  save(SOURCE_KEY, null);
   showChooser("ats");
 } else if (againId) {
-  // the job/project's brief loads above
+  // the job's brief loads above
 } else if (currentSource && form.elements.title.value) {
   showForm(currentSource);
-  resumeLastRun();
 } else showChooser();
 
 async function resumeLastRun() {
@@ -689,6 +694,26 @@ async function resumeLastRun() {
     for (const evt of run.events) if (evt.type !== "status") handleEvent(evt);
   } catch {} finally { restoring = false; }
 }
+
+// What this search can spend, next to the Find button. Change opens the budget.
+function updateCost() {
+  const el = $("#runCost");
+  if (!el) return;
+  const n = Math.max(0, Math.min(100, Number(form.elements.maxNew.value) || 0));
+  el.innerHTML = n
+    ? `Unlocks up to <b>${n} new ${n === 1 ? "person" : "people"}</b> (${n} credit${n === 1 ? "" : "s"}) · <button type="button" class="text-btn" id="costChange">Change</button><span class="run-cost-sub">Searching and screening are free</span>`
+    : `Uses no credits: only people already in your account · <button type="button" class="text-btn" id="costChange">Change</button>`;
+}
+form.addEventListener("input", (e) => { if (e.target.name === "maxNew") updateCost(); });
+form.addEventListener("click", (e) => {
+  if (e.target.closest(".stepper")) setTimeout(updateCost, 0);
+  if (e.target.id === "costChange") {
+    $("#searchSettings").open = true;
+    $("#budgetBlock").scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => form.elements.maxNew.focus({ preventScroll: true }), 300);
+  }
+});
+updateCost();
 
 let SCORING = null;
 const WEIGHTS_KEY = "sourcing-agent:weights";
@@ -790,10 +815,11 @@ form.addEventListener("submit", async (e) => {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.error || `Request failed (${res.status})`);
     }
-    await pollRun(id);
+    // Results arrive inside the job: it shows the search's progress, then the candidates.
+    location.href = `/jobs?project=${encodeURIComponent(options.projectId)}&run=${encodeURIComponent(id)}`;
+    return;
   } catch (err) {
     showError(err.message);
-  } finally {
     setRunning(false);
   }
 });
