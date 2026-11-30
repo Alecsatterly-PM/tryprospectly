@@ -1,7 +1,7 @@
 import type { Config } from "@netlify/functions";
 import { appStore } from "../../lib/netlify-stores.js";
 import { withAuth } from "../../lib/auth.js";
-import { revealContact, draftMessage, contactPrices } from "../../lib/outreach.js";
+import { revealContact, draftMessage, draftSubject, contactPrices } from "../../lib/outreach.js";
 import { getStyle, publicStyle, saveStyle, addSample } from "../../lib/style.js";
 import { joinWaitlist } from "../../lib/waitlist.js";
 
@@ -24,6 +24,7 @@ export default withAuth(async (req: Request, _ctx: unknown, user: any) => {
     if (body.action === "prices") {
       return Response.json({ prices: contactPrices() });
     }
+    if (body.action === "subject") return Response.json(await draftSubject({ accounts, user, candidateId: body.candidateId, projectId: body.projectId, body: body.body }));
     if (body.action === "draft") {
       return Response.json(await draftMessage({ accounts, user, candidateId: body.candidateId, projectId: body.projectId, channel: body.channel === "linkedin" ? "linkedin" : "email", recruiter: body.recruiter || {} }));
     }

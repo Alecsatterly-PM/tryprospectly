@@ -1703,3 +1703,5 @@ a.ro-chip:hover { color: var(--accent); }
   .ro-compose .ro-hd { padding-right: 44px; }
   .ro-compose.ro-wide { width: 100%; }
 }
+.ro-subj-ai { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.ro-subj-ai:disabled { opacity: .6; cursor: progress; }

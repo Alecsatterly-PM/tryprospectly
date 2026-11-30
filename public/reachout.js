@@ -41,7 +41,7 @@
           </div>
         </div>
         <div class="ro-line ro-to"><span class="ro-k">To</span><div class="ro-v" id="roTo"></div></div>
-        <div class="ro-line" id="roSubjLine"><label class="ro-k" for="roSubject">Subject</label><input id="roSubject" class="ro-bare" type="text" placeholder="Add a subject" autocomplete="off" /></div>
+        <div class="ro-line" id="roSubjLine"><label class="ro-k" for="roSubject">Subject</label><input id="roSubject" class="ro-bare" type="text" placeholder="Add a subject" autocomplete="off" /><button type="button" class="ro-subj-ai" id="roSubjAI" title="Write a subject from your message"><span aria-hidden="true">✦</span> Suggest</button></div>
         <textarea id="roBody" class="ro-bare ro-body" rows="8" aria-label="Message"></textarea>
         <div class="ro-tools">
           <button type="button" class="ro-ai" id="roDraft"><span aria-hidden="true">✦</span> <span class="ro-ai-l">Write with AI</span></button>
@@ -92,6 +92,7 @@
   try { if (localStorage.getItem("pl_ro_wide")) setWide(true); } catch {}
 
   let cur = null; // { candidateId, projectId, name, linkedin, contact }
+  let aiSubject = ""; // the subject from the last AI draft (kept when drafting for LinkedIn)
   let aiDraft = ""; // the last AI draft, to tell the recruiter's own writing from it
   let channel = "email";
   let toEmail = "";
@@ -237,7 +238,8 @@
     try {
       const me = window.__USER?.profile || {};
       const d = await post({ action: "draft", candidateId: cur.candidateId, projectId: cur.projectId, channel, recruiter: { name: me.full_name || "", company: me.company || "" } });
-      if (channel === "email") $("#roSubject").value = d.subject || "";
+      aiSubject = d.subject || "";
+      if (channel === "email" || !$("#roSubject").value.trim()) $("#roSubject").value = aiSubject;
       $("#roBody").value = d.body || "";
       aiDraft = d.body || "";
       $("#roStatus").textContent = "Drafted from the job and their background. Make it yours before sending.";
@@ -278,6 +280,16 @@
   $("#roMore").addEventListener("toggle", () => { $("#roMore").dataset.touched = "1"; });
   wrap.addEventListener("change", (e) => { if (e.target.id === "roToSel") { toEmail = e.target.value; updateSend(); renderTo(); } });
   $("#roDraft").addEventListener("click", draft);
+  // Subject only: written from whatever is in the message box now.
+  $("#roSubjAI").addEventListener("click", async () => {
+    const btn = $("#roSubjAI");
+    btn.disabled = true; btn.lastChild.textContent = " Writing…";
+    try {
+      const d = await post({ action: "subject", candidateId: cur.candidateId, projectId: cur.projectId, body: $("#roBody").value });
+      if (d.subject) { $("#roSubject").value = d.subject; updateSend(); }
+    } catch (e) { $("#roStatus").textContent = e.message; }
+    finally { btn.disabled = false; btn.lastChild.textContent = " Suggest"; }
+  });
   // A message the recruiter wrote (or rewrote) themselves teaches the AI their style.
   const words = (t) => new Set(String(t).toLowerCase().match(/[a-z']+/g) || []);
   function similarity(a, b) {
@@ -332,7 +344,7 @@
     $("#roTitle").textContent = `Message ${first()}`;
     $("#roFirst2").textContent = first();
     $("#roSub").textContent = [opts.name, [opts.title, opts.company].filter(Boolean).join(" at ")].filter(Boolean).join(" · ");
-    $("#roSubject").value = ""; $("#roBody").value = ""; $("#roStatus").textContent = ""; aiDraft = "";
+    $("#roSubject").value = ""; $("#roBody").value = ""; $("#roStatus").textContent = ""; aiDraft = ""; aiSubject = "";
     $("#roDraft").querySelector(".ro-ai-l").textContent = "Write with AI";
     $("#roMore").open = false; delete $("#roMore").dataset.touched;
     $("#roSent").classList.add("hidden");

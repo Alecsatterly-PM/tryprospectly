@@ -16,7 +16,7 @@ import { expressAuth, requireAdmin } from "./lib/auth.js";
 import { createCompanyDirectory } from "./lib/companies.js";
 import { createShare, shareStatus, revokeShare, reviewView, addFeedback } from "./lib/share.js";
 import { getStyle, publicStyle, saveStyle, addSample } from "./lib/style.js";
-import { revealContact, draftMessage, contactPrices } from "./lib/outreach.js";
+import { revealContact, draftMessage, draftSubject, contactPrices } from "./lib/outreach.js";
 import { createCheckout, verifyEvent, handleEvent, setAutoTopup, publicAutoTopup } from "./lib/billing.js";
 import { canSee, publicRun } from "./lib/runs.js";
 import { getAccount, publicAccount, listProjects, getProject, getProjectWithFeedback, setShortlisted, listCandidates, getCandidate, listAccounts, grantCredits, addToProject } from "./lib/accounts.js";
@@ -133,6 +133,7 @@ app.post("/api/me/outreach", async (req, res) => {
     if (b.action === "sample") return res.json(await addSample(accountsStore(), req.user, b));
     if (b.action === "style") return res.json(publicStyle(await getStyle(accountsStore(), req.user)));
     if (b.action === "style-save") return res.json(await saveStyle(accountsStore(), req.user, b));
+    if (b.action === "subject") return res.json(await draftSubject({ accounts: accountsStore(), user: req.user, candidateId: b.candidateId, projectId: b.projectId, body: b.body }));
     if (b.action === "draft") return res.json(await draftMessage({ accounts: accountsStore(), user: req.user, candidateId: b.candidateId, projectId: b.projectId, channel: b.channel === "linkedin" ? "linkedin" : "email", recruiter: b.recruiter || {} }));
     res.status(400).json({ error: "Unknown action." });
   } catch (err) { console.error(err); res.status(err.status || 500).json({ error: err.userFacing ? err.message : "Something went wrong. Please try again." }); }
