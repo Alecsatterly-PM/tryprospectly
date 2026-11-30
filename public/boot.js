@@ -1,5 +1,7 @@
 // Starts the app once we know who's signed in and have loaded their saved workspace.
 // Each account has its own workspace, so nothing is shared between people on one browser.
+// The deploy stamps script links with ?v=<build>; scripts started from here carry the same one.
+const BUILD_V = (document.currentScript?.src.match(/[?&]v=([\w-]+)/) || [])[1] || "";
 (async () => {
   // The workspace loads alongside the sign-in check (not after it).
   const stateP = fetch("/api/me/state", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
@@ -14,7 +16,7 @@
   // The page scripts were already downloading (preloaded in the page head); run them in order.
   const run = (src) => new Promise((resolve) => {
     const s = document.createElement("script");
-    s.src = src;
+    s.src = `/${src}${BUILD_V ? `?v=${BUILD_V}` : ""}`;
     s.async = false;
     s.onload = s.onerror = resolve;
     document.body.appendChild(s);

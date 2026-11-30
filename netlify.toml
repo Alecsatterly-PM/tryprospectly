@@ -1,5 +1,5 @@
 [build]
-  command = "npm install"
+  command = "npm install && node scripts/stamp.mjs"
   publish = "public"
   functions = "netlify/functions"
 
