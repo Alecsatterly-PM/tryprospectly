@@ -1722,3 +1722,5 @@ a.ro-chip:hover { color: var(--accent); }
 .nh-search .req-list { margin-top: 10px; }
 .nh-none { margin: 12px 0 0; }
 #nhUnderstood { margin: 8px 0 0; }
+.nh-loading { display: flex; align-items: center; gap: 10px; margin: 4px 0; color: var(--muted); font-size: 15px; }
+.nh-loading.hidden { display: none; }

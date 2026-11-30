@@ -650,19 +650,29 @@ async function nhApi(qs = "", body) {
 }
 function showNhState() {
   const on = !!nhState?.connected;
+  $("#nhLoading").classList.add("hidden");
   $("#nhConnect").classList.toggle("hidden", on);
   $("#nhJobs").classList.toggle("hidden", !on);
 }
-async function loadNh(force) {
+let nhLoading = null;
+async function loadNh(force, justConnected) {
   if (nhState && !force) return showNhState();
-  $("#nhCompanies").innerHTML = `<p class="muted sm">Loading your Next Hustle jobs…</p>`;
+  if (nhLoading) return nhLoading;
+  // Until we know, show neither "Connect" nor the jobs, so a slow answer never looks like a failed connection.
+  $("#nhConnect").classList.add("hidden");
+  $("#nhJobs").classList.add("hidden");
+  $("#nhLoadingText").textContent = justConnected ? "Connected. Loading your Next Hustle jobs…" : "Checking your Next Hustle connection…";
+  $("#nhLoading").classList.remove("hidden");
+  nhLoading = loadNhNow().finally(() => { nhLoading = null; });
+  return nhLoading;
+}
+async function loadNhNow() {
   try {
     nhState = await nhApi("?view=jobs");
   } catch (e) {
     nhState = { connected: true, companies: [], error: e.message };
   }
-  showNhState();
-  if (!nhState.connected) return;
+  if (!nhState.connected) return showNhState();
   const cos = nhState.companies || [];
   $("#nhSub").textContent = cos.length ? `Connected · ${cos.map((c) => c.name).join(", ")}` : "Connected";
   $("#nhCompanies").innerHTML = nhState.error
@@ -670,6 +680,7 @@ async function loadNh(force) {
     : cos.length
       ? cos.map((c) => `<div class="nh-co"><h4>${esc(c.name)}<span class="muted sm"> · ${c.total} open job${c.total === 1 ? "" : "s"}</span></h4><div class="req-list">${c.jobs.length ? c.jobs.map(nhJobRow).join("") : `<div class="muted sm">No open jobs right now.</div>`}</div></div>`).join("")
       : `<p class="muted sm nh-none">Your Next Hustle account isn't part of a company yet, so there are no company jobs to show. You can still search every live job below.</p>`;
+  showNhState();
 }
 $("#nhConnectBtn").addEventListener("click", async (e) => {
   const btn = e.target;
@@ -733,6 +744,7 @@ $("#src-nh").addEventListener("click", async (e) => {
     p.delete("nh");
     history.replaceState(null, "", `${location.pathname}${p.toString() ? `?${p}` : ""}`);
     setTimeout(() => {
+      if (nh === "connected") { nhState = null; syncSeg("#sourceSeg", "nh"); for (const k of ["ats", "link", "new", "nh"]) $(`#src-${k}`).classList.toggle("hidden", k !== "nh"); loadNh(true, true); return; }
       showChooser("nh");
       if (nh !== "connected") {
         const msg = { cancelled: "Connection cancelled. Nothing was shared.", expired: "That took too long. Try connecting again." }[nh] || "Couldn't connect Next Hustle. Try again.";
