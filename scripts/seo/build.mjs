@@ -165,7 +165,7 @@ for (const f of ["index.html", "terms.html", "privacy.html", "refunds.html"]) {
   const file = join(PUB, "index.html");
   let html = readFileSync(file, "utf8");
   const faq = [...html.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => ({ q: strip(m[1]), a: strip(m[2]) }));
-  const prices = [...html.matchAll(/<h3>([^<]+)<\/h3>\s*<span class="pack-price">\$(\d+)<\/span>\s*<span class="pack-each">(\d+) people/g)].map((m) => ({ name: m[1].trim(), price: m[2], profiles: m[3] }));
+  const prices = [...html.matchAll(/<h3>([^<]+)<\/h3>\s*<span class="pack-price">\$(\d+)<\/span>\s*<span class="pack-each">(\d+) profiles/g)].map((m) => ({ name: m[1].trim(), price: m[2], profiles: m[3] }));
   const graph = [
     ORG,
     { "@type": "WebSite", "@id": `${SITE}/#site`, name: "Prospectly", url: `${SITE}/`, publisher: { "@id": `${SITE}/#org` } },
