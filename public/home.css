@@ -104,9 +104,10 @@ h1, h2, h3 { font-family: var(--disp); font-weight: 700; letter-spacing: -.035em
 .for { border-top: 1px solid var(--line); padding: 28px 0; }
 .for .wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 .for p { color: var(--dim); font-size: 14px; }
-.for ul { display: flex; gap: 10px; flex-wrap: wrap; list-style: none; }
-.for li a, .for li span { display: inline-flex; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--night-2); font-weight: 600; font-size: 15px; color: var(--paper); }
-.for li a:hover { border-color: var(--pulse); }
+.for ul { display: flex; gap: 8px 0; flex-wrap: wrap; list-style: none; }
+.for li { font-weight: 600; font-size: 15px; color: var(--paper); }
+.for li + li::before { content: '·'; color: var(--dim); margin: 0 14px; }
+.for li a:hover { color: var(--pulse); }
 
 /* ATS strip */
 .ats { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 28px 0; }
