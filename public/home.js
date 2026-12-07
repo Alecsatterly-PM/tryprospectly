@@ -62,10 +62,10 @@
   }
   function show() {
     var R = ROLES[k++ % ROLES.length];
-    $("role").textContent = R.r; $("count").textContent = R.n + " matched"; $("cr").textContent = "0";
+    $("role").textContent = R.r;
     list.innerHTML = R.c.map(function (c) { return '<div class="cand">' + ring(c[0]) + '<div><div class="cand-name">' + c[1] + '</div><div class="cand-why">' + c[2] + "</div></div></div>"; }).join("");
     [].forEach.call(list.children, function (el, i) {
-      setTimeout(function () { el.classList.add("in"); $("cr").textContent = String(i + 1); }, reduce ? 0 : 500 + i * 650);
+      setTimeout(function () { el.classList.add("in"); }, reduce ? 0 : 500 + i * 650);
     });
   }
   if (list) { show(); if (!reduce) setInterval(show, 5200); }
@@ -84,13 +84,12 @@
     var n = +rng.value, month = cheapest(n), year = cheapest(n * 12);
     $("out").textContent = n;
     $("cost").textContent = "$" + month;
-    $("per").textContent = "for " + n + " new people this month";
     var html = "";
     for (var i = 0; i < n; i++) html += '<i style="animation-delay:' + Math.min(i, 120) * 4 + 'ms"></i>';
     dots.innerHTML = html;
     $("saving").innerHTML = year < SEAT
-      ? "<b>$" + (SEAT - year).toLocaleString() + " less</b> over a year than one seat."
-      : "<b>At this volume a seat costs less.</b> We’d rather tell you.";
+      ? "<b>$" + (SEAT - year).toLocaleString() + "</b> less a year"
+      : "<b>A seat is cheaper here.</b>";
   }
   if (rng) { rng.addEventListener("input", update); update(); }
 
