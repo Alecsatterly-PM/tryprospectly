@@ -81,6 +81,7 @@ h1, h2, h3 { font-family: var(--disp); font-weight: 700; letter-spacing: -.035em
 .live-top b { color: var(--paper); font-weight: 600; font-size: 15px; }
 .live-meta { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; }
 .live-meta { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.for-line { margin-top: 18px; text-align: center; font-size: 14px; color: var(--dim); letter-spacing: .02em; }
 .live-list { min-height: 240px; }
 .cand { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); opacity: 0; transform: translateY(8px); transition: opacity .45s, transform .45s; }
 .cand.in { opacity: 1; transform: none; }
