@@ -100,15 +100,6 @@ h1, h2, h3 { font-family: var(--disp); font-weight: 700; letter-spacing: -.035em
   .hero::after { background: linear-gradient(180deg, rgba(13, 11, 16, .85), rgba(13, 11, 16, .6) 60%, rgba(13, 11, 16, .9)); }
 }
 
-/* Who it's for */
-.for { border-top: 1px solid var(--line); padding: 28px 0; }
-.for .wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-.for p { color: var(--dim); font-size: 14px; }
-.for ul { display: flex; gap: 8px 0; flex-wrap: wrap; list-style: none; }
-.for li { font-weight: 600; font-size: 15px; color: var(--paper); }
-.for li + li::before { content: '·'; color: var(--dim); margin: 0 14px; }
-.for li a:hover { color: var(--pulse); }
-
 /* ATS strip */
 .ats { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 28px 0; }
 .ats .wrap { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
