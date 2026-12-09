@@ -15,7 +15,7 @@ const strip = (html) => String(html).replace(/<[^>]+>/g, "").replace(/\s+/g, " "
 const url = (slug) => `${SITE}/${slug}`;
 const bySlug = Object.fromEntries(PAGES.map((p) => [p.slug, p]));
 
-const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cstyle%3Etext%7Bfill:%23151515%7Dcircle%7Bfill:%238c1d40%7D%40media %28prefers-color-scheme:dark%29%7Btext%7Bfill:%23f1efe9%7Dcircle%7Bfill:%23ef8fa9%7D%7D%3C/style%3E%3Ctext x='26' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='58' font-weight='800' text-anchor='middle'%3Ep%3C/text%3E%3Ccircle cx='52' cy='44' r='7'/%3E%3C/svg%3E";
+const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cstyle%3Etext%7Bfill:%230d0b10%7Dcircle%7Bfill:%23ff4d6d%7D%40media %28prefers-color-scheme:dark%29%7Btext%7Bfill:%23f6f1e9%7Dcircle%7Bfill:%23ff4d6d%7D%7D%3C/style%3E%3Ctext x='26' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='58' font-weight='800' text-anchor='middle'%3Ep%3C/text%3E%3Ccircle cx='52' cy='44' r='7'/%3E%3C/svg%3E";
 
 // Icons, share image and theme for every public page.
 export const HEAD_COMMON = `<link rel="icon" href="${FAVICON}" />
