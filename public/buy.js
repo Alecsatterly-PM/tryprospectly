@@ -17,7 +17,7 @@
     <div class="buy-sheet" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
       <button type="button" class="buy-x" data-close aria-label="Close">×</button>
       <h2 id="buyTitle">Buy credits</h2>
-      <p class="muted">1 credit unlocks 1 new candidate. Candidates already in your account are always free. No subscription.</p>
+      <p class="muted">1 credit opens 1 new profile. Candidates already in your account are always free. No subscription.</p>
       <div class="buy-grid">${PACKS.map((p) => `
         <button type="button" class="buy-pack ${p.popular ? "pop" : ""}" data-pack="${p.key}">
           ${p.popular ? `<span class="buy-badge">Most popular</span>` : ""}

@@ -1454,11 +1454,11 @@ html { background: var(--bg); }
 html.booting body > :not(.backdrop) { visibility: hidden; }
 html.auth-pending body::after, html.booting body::after {
   content: ""; position: fixed; inset: 0; margin: auto; width: 56px; height: 56px; z-index: 1000; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='26' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='58' font-weight='800' text-anchor='middle' fill='%23151515'%3Ep%3C/text%3E%3Ccircle cx='52' cy='44' r='7' fill='%238c1d40'/%3E%3C/svg%3E") center / contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='26' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='58' font-weight='800' text-anchor='middle' fill='%230d0b10'%3Ep%3C/text%3E%3Ccircle cx='52' cy='44' r='7' fill='%23ff4d6d'/%3E%3C/svg%3E") center / contain no-repeat;
   animation: bootIn .25s ease-out .15s both, bootPulse 1.4s ease-in-out .4s infinite;
 }
 @media (prefers-color-scheme: dark) {
-  html.auth-pending body::after, html.booting body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='26' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='58' font-weight='800' text-anchor='middle' fill='%23f1efe9'%3Ep%3C/text%3E%3Ccircle cx='52' cy='44' r='7' fill='%23ef8fa9'/%3E%3C/svg%3E"); }
+  html.auth-pending body::after, html.booting body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='26' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='58' font-weight='800' text-anchor='middle' fill='%23f6f1e9'%3Ep%3C/text%3E%3Ccircle cx='52' cy='44' r='7' fill='%23ff4d6d'/%3E%3C/svg%3E"); }
 }
 @keyframes bootIn { from { opacity: 0; transform: scale(.92); } }
 @keyframes bootPulse { 50% { opacity: .55; transform: scale(.94); } }
@@ -1730,3 +1730,107 @@ a.ro-chip:hover { color: var(--accent); }
 .nh-field .flabel { margin: 0; }
 .nh-field input { width: 100%; }
 @media (max-width: 640px) { .nh-search-row { grid-template-columns: 1fr; } .nh-search-row .btn-secondary { width: 100%; } }
+
+/* ==========================================================================
+   Brand guidelines (Dec 2026): paper and night grounds, Literata 800 headlines,
+   IBM Plex Sans text, coral only for the logo dot and opened profiles, red for
+   coral-coloured text on paper. Overrides every theme block above.
+   ========================================================================== */
+:root {
+  --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Literata", Georgia, serif;
+  --font-serif: "Literata", Georgia, serif;
+  --font-logo: "Bricolage Grotesque", var(--font);
+  --coral: #FF4D6D;
+  --bg: #F6F1E9;
+  --text: #0D0B10;
+  --muted: #4A4350;
+  --faint: #8A8190;
+  --accent: #D21F4C;
+  --accent-soft: rgba(255, 77, 109, 0.12);
+  --on-accent: #F6F1E9;
+  --ink: #0D0B10;
+  --on-ink: #F6F1E9;
+  --glass: #FBF8F3;
+  --glass-strong: #FFFDF9;
+  --glass-edge: #E2DBCF;
+  --hairline: rgba(13, 11, 16, 0.12);
+  --fill: rgba(13, 11, 16, 0.05);
+  --fill-strong: rgba(13, 11, 16, 0.09);
+  --menu: #FFFDF9;
+  --shadow: none;
+  --shadow-lift: 0 10px 30px rgba(13, 11, 16, 0.10);
+  --weak: #A99FB3;
+  --weak-soft: rgba(169, 159, 179, 0.18);
+  --r-lg: 6px;
+  --r-md: 4px;
+  --r-sm: 3px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0D0B10;
+    --text: #F6F1E9;
+    --muted: #A99FB3;
+    --faint: #7A7183;
+    --accent: #FF4D6D;
+    --accent-soft: rgba(255, 77, 109, 0.14);
+    --on-accent: #0D0B10;
+    --ink: #F6F1E9;
+    --on-ink: #0D0B10;
+    --glass: #16121B;
+    --glass-strong: #1D1823;
+    --glass-edge: #2A2431;
+    --hairline: rgba(246, 241, 233, 0.10);
+    --fill: rgba(246, 241, 233, 0.06);
+    --fill-strong: rgba(246, 241, 233, 0.11);
+    --menu: #1D1823;
+    --shadow-lift: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+body { font-family: var(--font); letter-spacing: 0; }
+h1, h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; }
+.page-head h1 { font-weight: 800; letter-spacing: -0.02em; }
+.results-head h2 { font-weight: 800; }
+
+/* Wordmark: Bricolage 800, -5% tracking, flat coral dot */
+.wordmark { font-family: var(--font-logo); font-weight: 800; letter-spacing: -0.05em; color: var(--text); }
+.wm-dot { color: var(--coral); }
+
+/* Buttons: night on paper (paper on night), square corners, no glow */
+.btn-primary, button.primary { border-radius: 3px; background: var(--ink); color: var(--on-ink); box-shadow: none; }
+.btn-primary:hover { filter: none; opacity: .88; }
+.btn-secondary, button.ghost, .card-actions a, .card-actions button { border-radius: 3px; }
+.shell-new, .shell-tab-new .shell-plus { border-radius: 3px; }
+.shell-link, .menu-btn, .menu-pop, .menu-pop a, .menu-pop button.menu-item, .shell-credits { border-radius: 4px; }
+.ats-row .btn-primary { border-radius: 3px; }
+
+/* Action bar: solid, square, no frosted glass */
+.actions {
+  background: var(--glass-strong) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 1px solid var(--glass-edge) !important; box-shadow: var(--shadow-lift) !important;
+}
+.actions, .layout[data-step="brief"] .actions { border-radius: 6px !important; }
+.actions .btn-primary, .layout[data-step="brief"] .actions .btn-primary {
+  background: var(--ink) !important; color: var(--on-ink) !important; box-shadow: none !important; border-radius: 3px !important;
+}
+.actions .text-btn, .layout[data-step="brief"] .actions .text-btn {
+  background: transparent !important; color: var(--text) !important; border: 1px solid var(--glass-edge) !important;
+  box-shadow: none !important; border-radius: 3px !important;
+}
+@media (max-width: 980px) { .actions .btn-primary, .actions .text-btn { border-radius: 3px !important; } }
+
+/* Scores and counts read in the headline face, like a printed ledger */
+.score span, .fs-hero .score span, .shell-credits-row b, .ins-hero { font-family: var(--font-display); font-weight: 800; }
+
+/* Fields */
+input:focus, textarea:focus { box-shadow: inset 0 0 0 1.5px var(--text), 0 0 0 4px var(--fill-strong); }
+.seg, .seg button, .stepper, .stepper button { border-radius: 4px; }
+
+/* Page steps: night for the current one, coral ring once done */
+.page-steps li.done span, .steps li.done .dot { border-color: var(--coral); }
+.page-steps li.done span, .steps li.done .dot::after { color: var(--accent); }
+.steps li.done::before, .steps li.active::before { background: var(--coral); }
+.m-fill { background: var(--coral); }
+.tag.new { background: var(--accent-soft); color: var(--accent); }
+.empty-mark { background: var(--accent-soft); }
+.empty-mark::after { border-color: var(--coral); }

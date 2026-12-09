@@ -15,7 +15,7 @@
 /* Buttons */
 .l-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; white-space: nowrap;
-  border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 600; transition: opacity .15s, background .15s;
+  border-radius: 3px; padding: 10px 18px; font-size: 15px; font-weight: 600; transition: opacity .15s, background .15s;
 }
 .l-btn-ink { background: var(--ink); color: var(--on-ink); }
 .l-btn-ink:hover { opacity: .88; }
@@ -35,13 +35,13 @@
 .l-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .l-proof { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 0; margin: 28px 0 0; color: var(--muted); font-size: 14.5px; }
 .l-proof li { display: flex; align-items: center; gap: 8px; }
-.l-proof li::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2 7 10.6l4.5-5' fill='none' stroke='%238c1d40' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
-@media (prefers-color-scheme: dark) { .l-proof li::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2 7 10.6l4.5-5' fill='none' stroke='%23ef8fa9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); } }
+.l-proof li::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2 7 10.6l4.5-5' fill='none' stroke='%23d21f4c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
+@media (prefers-color-scheme: dark) { .l-proof li::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2 7 10.6l4.5-5' fill='none' stroke='%23ff4d6d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); } }
 
 /* Hero product preview */
 .l-hero-visual { position: relative; }
 .l-mock {
-  position: relative; z-index: 1; background: var(--glass-strong); border: 1px solid var(--glass-edge); border-radius: 26px;
+  position: relative; z-index: 1; background: var(--glass-strong); border: 1px solid var(--glass-edge); border-radius: 6px;
   box-shadow: 0 30px 70px rgba(40, 32, 18, 0.14), 0 2px 6px rgba(40, 32, 18, 0.05); padding: 22px;
 }
 .l-mock-back { position: absolute; inset: 22px -14px -18px 26px; z-index: 0; background: var(--accent-soft); border: 0; box-shadow: none; transform: rotate(2.2deg); }
@@ -65,7 +65,7 @@
 
 .l-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 860px) { .l-steps { grid-template-columns: 1fr; } }
-.l-steps li { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 24px; padding: 24px; }
+.l-steps li { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 6px; padding: 24px; }
 .l-num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font-weight: 650; font-size: 15px; }
 .l-steps h3, .l-feat h3 { margin: 16px 0 8px; font-size: 19px; letter-spacing: -0.015em; }
 .l-steps p, .l-feat p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.55; }
@@ -73,14 +73,14 @@
 .l-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 960px) { .l-features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .l-features { grid-template-columns: 1fr; } }
-.l-feat { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 24px; padding: 24px; }
+.l-feat { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 6px; padding: 24px; }
 .l-feat h3 { margin-top: 0; }
 .l-feat h3::before { content: ""; display: block; width: 28px; height: 4px; border-radius: 4px; background: var(--accent); margin-bottom: 16px; }
 
 /* Comparison */
 .l-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 @media (max-width: 760px) { .l-compare { grid-template-columns: 1fr; } }
-.l-col { border-radius: 24px; padding: 28px; }
+.l-col { border-radius: 6px; padding: 28px; }
 .l-col h3 { margin: 0 0 16px; font-size: 20px; }
 .l-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 16px; }
 .l-col li { display: flex; gap: 10px; align-items: flex-start; }
@@ -89,8 +89,8 @@
 .l-col-them li::before { content: "–"; color: var(--faint); font-weight: 700; }
 .l-col-us { background: var(--ink); color: var(--on-ink); }
 .l-col-us h3 { color: var(--on-ink); }
-.l-col-us li::before { content: "✓"; color: #ef8fa9; font-weight: 700; }
-@media (prefers-color-scheme: dark) { .l-col-us li::before { color: #8c1d40; } }
+.l-col-us li::before { content: "✓"; color: #D21F4C; font-weight: 700; }
+@media (prefers-color-scheme: dark) { .l-col-us li::before { color: #FF4D6D; } }
 
 /* Pricing */
 .l-prices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
@@ -98,7 +98,7 @@
 @media (max-width: 560px) { .l-prices { grid-template-columns: 1fr; } }
 .l-price {
   position: relative; display: flex; flex-direction: column; background: var(--glass-strong); border: 1px solid var(--glass-edge);
-  border-radius: 24px; padding: 26px 24px 24px;
+  border-radius: 6px; padding: 26px 24px 24px;
 }
 .l-price h3 { margin: 0; font-size: 15px; font-weight: 500; color: var(--muted); }
 .l-amount { margin-top: 10px; font-size: 52px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
@@ -151,7 +151,7 @@
 
 /* Hero: dark talent-orbit panel (same graphic as the sign-in page) */
 .l-hero-dark {
-  position: relative; overflow: hidden; border-radius: 32px; color: #f4f1ea; padding: 40px 32px 44px;
+  position: relative; overflow: hidden; border-radius: 6px; color: #f4f1ea; padding: 40px 32px 44px;
   background:
     radial-gradient(60% 50% at 50% 46%, rgba(239, 143, 169, 0.22), transparent 70%),
     radial-gradient(40% 40% at 85% 8%, rgba(140, 29, 64, 0.38), transparent 70%),
@@ -161,7 +161,7 @@
 .l-hero-dark .tv-stage { max-width: 520px; margin: 0 auto; }
 .l-hero-dark .tv-credit { bottom: 12px; right: 20px; }
 @media (max-width: 960px) {
-  .l-hero-dark { padding: 28px 14px 34px; border-radius: 26px; }
+  .l-hero-dark { padding: 28px 14px 34px; border-radius: 6px; }
   .l-hero-dark .tv-match { min-width: 0; transform-origin: center; scale: .86; }
 }
 @media (max-width: 480px) {
@@ -206,12 +206,12 @@
 .seo-page ol { padding-left: 22px; margin: 8px 0 12px; }
 .seo-page ol li, .seo-page ul li { margin: 8px 0; }
 .seo-page .seo-faq h3 { font-size: 16px; margin: 18px 0 4px; }
-.seo-page .seo-cta { margin-top: 36px; padding: 28px 24px; border: 0; border-radius: 22px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-edge); text-align: center; }
+.seo-page .seo-cta { margin-top: 36px; padding: 28px 24px; border: 0; border-radius: 6px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-edge); text-align: center; }
 .seo-page .seo-cta h2 { font-size: 24px; letter-spacing: -0.02em; }
 .seo-page .seo-cta p { margin: 6px auto 18px; max-width: 460px; color: var(--muted); }
 .seo-page .seo-cta .l-btn { color: var(--on-ink); text-decoration: none; }
 .seo-page .seo-related ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 10px; }
-.seo-page .seo-related li { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-edge); display: flex; flex-direction: column; gap: 4px; }
+.seo-page .seo-related li { margin: 0; padding: 14px 16px; border-radius: 6px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-edge); display: flex; flex-direction: column; gap: 4px; }
 .seo-page .seo-related li a { font-weight: 650; text-decoration: none; }
 .seo-page .seo-related li a:hover { text-decoration: underline; }
 .seo-page .seo-related li span { font-size: 14px; color: var(--muted); line-height: 1.5; }

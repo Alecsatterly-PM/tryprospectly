@@ -34,7 +34,7 @@
     else a.removeAttribute("aria-current");
   }
   const HEAD = {
-    candidates: ["People", "Everyone you've unlocked, across all your jobs. Saved for good, and free to use again."],
+    candidates: ["People", "Everyone you've opened, across all your jobs. Saved for good, and free to use again."],
     jobs: ["Jobs", "Every job you're sourcing for, and where each candidate stands."],
   }[MODE];
   $("#pageTitle").textContent = HEAD[0];
@@ -135,7 +135,7 @@
       note.classList.remove("hidden");
     } else note.classList.add("hidden");
     $("#allList").innerHTML = !candidates.length
-      ? empty("No one here yet", "Start a job and everyone you unlock is saved here for good, ready to reuse for free.")
+      ? empty("No one here yet", "Start a job and everyone you open is saved here for good, ready to reuse for free.")
       : list.length
         ? list.map((c) => `<div class="pp-item${selected.has(c.id) ? " on" : ""}"><label class="pp-check"><input type="checkbox" data-sel="${esc(c.id)}" ${selected.has(c.id) ? "checked" : ""} aria-label="Select ${esc(c.name)}" /></label>${rowHtml(c, filterProject ? { score: filterProject.scores.get(c.id)?.fit_score, note: filterProject.shortlisted[c.id]?.note } : {})}</div>`).join("")
         : `<p class="muted cx-none">${q ? `No one matches “${esc(q)}”.` : "No one from this job yet."}</p>`;
@@ -187,7 +187,7 @@
     picker.innerHTML = `
       <div class="fs-scrim" data-pclose></div>
       <div class="fs-sheet pp-sheet" role="dialog" aria-modal="true" aria-labelledby="ppH">
-        <div class="fs-head"><div><h2 id="ppH">Shortlist ${esc(who)}</h2><div class="muted sm">Pick a job. It's free: they're already unlocked.</div></div><button type="button" class="fs-x" data-pclose aria-label="Close">×</button></div>
+        <div class="fs-head"><div><h2 id="ppH">Shortlist ${esc(who)}</h2><div class="muted sm">Pick a job. It's free: they're already opened.</div></div><button type="button" class="fs-x" data-pclose aria-label="Close">×</button></div>
         <div class="fs-body">
           ${jobs.length > 6 ? `<input type="search" class="pp-q" id="ppQ" placeholder="Find a job" aria-label="Find a job" autocomplete="off" />` : ""}
           <div class="pp-jobs" id="ppJobs" role="radiogroup" aria-label="Jobs">
@@ -698,7 +698,7 @@
       <h5>Skills</h5>
       <div class="cx-skills wrap">${(p.skills || []).map((s) => `<span>${esc(s)}</span>`).join("") || `<span class="muted">Not listed</span>`}</div>
       <h5>Contact</h5>
-      <div>${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to unlock their personal email or mobile</span>`}</div>`;
+      <div>${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to open their personal email or mobile</span>`}</div>`;
     renderStagePicker();
   }
   let drawerCandidate = null;
@@ -713,7 +713,7 @@
         <select id="addJobSel">${options.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}${p.location ? ` · ${esc(p.location)}` : ""}</option>`).join("")}</select>
         <button type="button" class="btn-secondary" id="addJobBtn">Shortlist</button>
       </div>
-      <p class="muted sm">Free, since they're already unlocked. They're added as Shortlisted.</p>
+      <p class="muted sm">Free, since they're already opened. They're added as Shortlisted.</p>
     </div>`;
   }
   document.addEventListener("click", async (e) => {

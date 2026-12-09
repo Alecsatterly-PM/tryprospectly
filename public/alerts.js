@@ -52,7 +52,7 @@
     const $ = (s) => wrap.querySelector(s);
     const paint = () => {
       $(".al-cap").disabled = !on;
-      $("#alCost").innerHTML = `Uses up to <b>${cap} credit${cap === 1 ? "" : "s"} a week</b>, only for people you haven't unlocked before. Anyone you've already unlocked is free. If you're out of credits, that week is skipped.`;
+      $("#alCost").innerHTML = `Uses up to <b>${cap} credit${cap === 1 ? "" : "s"} a week</b>, only for profiles you haven't opened before. Anyone you've already opened is free. If you're out of credits, that week is skipped.`;
       $("#alWhen").textContent = [on ? (a.enabled && a.nextRunAt ? `Next search ${day(a.nextRunAt)}.` : "First search a week from today.") : "Off. Nothing runs and no credits are used.", lastLine(a)].filter(Boolean).join(" ");
     };
     paint();
