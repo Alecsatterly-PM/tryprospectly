@@ -28,7 +28,7 @@
 .rv-more h4 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .rv-more ul { margin: 0; padding-left: 18px; }
 .rv-vote { display: flex; gap: 8px; margin-top: 14px; }
-.rv-v { flex: 1; font: inherit; font-weight: 650; font-size: 14.5px; padding: 10px 8px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--text); cursor: pointer; }
+.rv-v { flex: 1; font: inherit; font-weight: 650; font-size: 14.5px; padding: 10px 8px; border-radius: 3px; border: 1px solid var(--hairline); background: transparent; color: var(--text); cursor: pointer; }
 .rv-v.on.yes { background: color-mix(in srgb, var(--strong) 14%, transparent); border-color: var(--strong); color: var(--strong); }
 .rv-v.on.maybe { background: color-mix(in srgb, var(--possible) 12%, transparent); border-color: var(--possible); color: var(--possible); }
 .rv-v.on.no { background: var(--fill); border-color: color-mix(in srgb, var(--text) 40%, transparent); }
@@ -56,7 +56,7 @@
 .rv-clabel { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 650; }
 .rv-comment { margin-top: 0 !important; min-height: 84px !important; font-size: 15px !important; background: var(--glass-strong, #fff); }
 .rv-save-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; min-height: 34px; }
-.rv-save, .rv-retry { font: inherit; font-size: 14px; font-weight: 650; padding: 8px 16px; border-radius: 999px; border: 0; background: var(--text); color: var(--bg); cursor: pointer; }
+.rv-save, .rv-retry { font: inherit; font-size: 14px; font-weight: 650; padding: 8px 16px; border-radius: 3px; border: 0; background: var(--text); color: var(--bg); cursor: pointer; }
 .rv-retry { background: transparent; color: var(--accent); padding: 4px 6px; }
 .rv-status { font-size: 13.5px; }
 .rv-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--strong); font-weight: 650; }

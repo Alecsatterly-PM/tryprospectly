@@ -23,7 +23,7 @@
     $("#startTitle").textContent = login ? "Sign in to Prospectly" : "Create your free account";
     $("#startSub").textContent = login
       ? "Use the same Google account or email you signed up with."
-      : "Searching, screening and market insights are free. You only pay for the profiles you unlock.";
+      : "Searching, screening and market insights are free. You only pay for the profiles you open.";
     $("#switchLine").firstChild.textContent = login ? "New to Prospectly? " : "Already have an account? ";
     $("#switchLink").textContent = login ? "Create an account" : "Sign in";
     $("#switchLink").href = `${login ? "/signup" : "/login"}?next=${encodeURIComponent(next)}`;

@@ -830,7 +830,7 @@ function updateCost() {
   if (!el) return;
   const n = Math.max(0, Math.min(100, Number(form.elements.maxNew.value) || 0));
   el.innerHTML = n
-    ? `Unlocks up to <b>${n} new ${n === 1 ? "person" : "people"}</b> (${n} credit${n === 1 ? "" : "s"}) · <button type="button" class="text-btn" id="costChange">Change</button><span class="run-cost-sub">Searching and screening are free</span>`
+    ? `Opens up to <b>${n} new ${n === 1 ? "profile" : "profiles"}</b> (${n} credit${n === 1 ? "" : "s"}) · <button type="button" class="text-btn" id="costChange">Change</button><span class="run-cost-sub">Searching and screening are free</span>`
     : `Uses no credits: only people already in your account · <button type="button" class="text-btn" id="costChange">Change</button>`;
 }
 form.addEventListener("input", (e) => { if (e.target.name === "maxNew") updateCost(); });
@@ -1263,7 +1263,7 @@ function detailsHtml(p, ct) {
     <h5>Education</h5>
     ${p.education.length ? p.education.map((x) => `<div class="edu-row">${window.coLogo?.(x.school, x.school_domain) || ""}<span>${x.school && window.orgLink ? window.orgLink(x.school, x.school_linkedin, x.school_domain) : esc(x.school || "—")}${x.degrees.length || x.majors.length ? ` · ${esc([...x.degrees, ...x.majors].join(", "))}` : ""}${x.end ? ` <span class="muted">(${esc(fmtDate(x.end))})</span>` : ""}</span></div>`).join("") : `<span class="muted">Not listed</span>`}
     <h5>Skills</h5>${chips(p.skills)}
-    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to unlock their personal email or mobile</span>`}</div>`;
+    <h5>Contact</h5><div class="contact">${contact.length ? contact.join(" · ") : `<span class="muted">Use Reach out to open their personal email or mobile</span>`}</div>`;
 }
 
 // Open or close a card's full profile.
